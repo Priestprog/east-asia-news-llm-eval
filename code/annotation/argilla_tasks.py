@@ -9,9 +9,9 @@ r"""Разметка в Argilla: учётные записи, датасет, в
 evidence span, источник, дата публикации); документ — оригинал и перевод рядом, абзац к абзацу,
 с подсветкой evidence span; топ-20 ретривера — у всех записей, чтобы роли позиций не раскрывались.
 Подсказками из черновика предзаполнены дата-якорь, тип вопроса, категория, сложность, ответ,
-алиасы, тип ответа, evidence span и $S^*$ (протокол разметки, §3, п. 6; решение 30.10). Инвариантность,
-правила исключения, отвечаемость и метка инвариантности не предзаполняются. Роль позиции, заметка
-координатора, проверки черновика и метки модели в Argilla не передаются.
+алиасы, тип ответа, evidence span и $S^*$ (протокол разметки, §3, п. 6; решение 30.10). Пункт 1 формы
+(неизменность ответа и её вид, ADR-029), правила исключения и отвечаемость не предзаполняются. Роль позиции,
+заметка координатора, проверки черновика и метки модели в Argilla не передаются.
 
 Подкоманды:
 
@@ -27,8 +27,15 @@ evidence span, источник, дата публикации); докумен�
   подсказки, метки, инструкция;
 * ``delete`` — удаление тестовой копии (рабочий датасет и датасет с ответами не удаляются);
 * ``retire`` — снятие с сервера прежних объектов: датасета ``--dataset`` в рабочем пространстве
-  (не рабочего и только без ответов, включая черновики ответов), учётных записей ``--user`` и пустых
-  рабочих пространств ``--workspace-name`` (``--dry-run`` — только показать);
+  (не рабочего и только без ответов, включая черновики ответов; с ответами — только если они совпадают с
+  резервной копией ``--backup``), учётных записей ``--user`` и пустых рабочих пространств
+  ``--workspace-name`` (``--dry-run`` — только показать);
+* ``backup`` — все ответы датасета любого статуса в файл ``--backup`` (на сервере ничего не меняется);
+* ``migrate-responses`` — разовый перенос ответов прежней формы из ``--backup`` в датасет конфигурации
+  (ADR-029; ``--dry-run`` — только показать);
+* ``close`` — закрытие разметки в Argilla (ADR-031): рабочий датасет удаляется целиком, только если ответы на
+  сервере совпадают с резервной копией ``--backup``; без ``--yes`` — только показать; рабочее пространство,
+  учётные записи и сервер остаются;
 * ``progress`` — ход разметки по аннотаторам;
 * ``pull`` — отправленные ответы в ``annotations.jsonl``: строки ``{"draft_id", "annotator",
   <поля>}`` (контракт ``export_sheets.import_annotations``) с проверкой допустимости значений.
@@ -45,6 +52,7 @@ import random
 import re
 import secrets
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Sequence
 
@@ -147,11 +155,27 @@ mark { background: var(--mark); color: var(--mark-fg); padding: 0 1px; }
   const box = document.getElementById("box");
   const first = rows.querySelector("tr.ev");
   const toEvidence = () => { if (first) box.scrollTop = Math.max(0, first.offsetTop - 40); };
+  // окно документа целиком помещается в видимую часть левой панели (ADR-029); вне Argilla остаётся высота из стилей
+  const panel = window.frameElement && window.frameElement.closest(".record__content");
+  // вопрос закреплён вверху панели (LAYOUT_CSS): окно документа помещается под ним; :has() в старом браузере — без поправки
+  const pinned = () => {
+    try {
+      const q = panel.querySelector(".fields > div:has(> .text_field_component)");
+      return q && getComputedStyle(q).position === "sticky" ? q.offsetHeight + 8 : 0;
+    } catch (e) { return 0; }
+  };
+  const fitBox = () => {
+    if (panel) box.style.maxHeight = box.classList.contains("full") ? "none"
+      : Math.max(160, panel.clientHeight - pinned() - 90) + "px";
+  };
+  fitBox();
+  if (panel) new ResizeObserver(fitBox).observe(panel);
   toEvidence();
   const toggle = document.getElementById("toggle");
   toggle.addEventListener("click", () => {
     const full = box.classList.toggle("full");
     toggle.textContent = full ? "Свернуть" : "Показать весь документ";
+    fitBox();
     if (!full) toEvidence();
   });
 """ + FIT_JS + """</script></body></html>"""
@@ -228,9 +252,25 @@ summary { cursor: pointer; }
 
 # ---------------------------------------------------------------- настройки датасета
 
-def _same(values: Sequence[str]) -> dict[str, str]:
-    return {v: v for v in values}
-
+# Подписи ответов на русском языке. Ключи меток остаются английскими: на них опираются черновики, подсказки
+# из черновиков, схема записи и расчёт согласия
+EXCLUDE = "exclude"
+INVARIANCE_LABELS = {
+    "never_changing": "1 — не меняется: не зависит от времени (факт)",
+    "slow_changing_anchored": "2 — не меняется: ответ актуален на указанную дату",
+    EXCLUDE: "3 — меняется, исключить из датасета",
+}
+QUESTION_TYPE_LABELS = {"who": "кто", "what": "что", "when": "когда", "where": "где", "how_many": "сколько",
+                        "which": "какой из", "yes_no": "да или нет", "list": "список"}
+CATEGORY_LABELS = {"politics": "политика", "economy": "экономика", "society": "общество",
+                   "international": "международные отношения", "security": "безопасность",
+                   "technology": "наука и технологии", "culture": "культура и спорт", "health": "здравоохранение",
+                   "environment": "экология и климат", "other": "другое"}
+DIFFICULTY_LABELS = {"easy": "низкая", "medium": "средняя", "hard": "высокая"}
+ANSWER_TYPE_LABELS = {"entity": "объект или название", "person": "человек", "organization": "организация",
+                      "location": "место", "date": "дата", "number": "число",
+                      "quantity": "величина с единицей измерения", "percentage": "процент", "boolean": "да или нет",
+                      "list": "список", "short_text": "короткий текст"}
 
 # Поля записи и вопросы формы — общее описание для датасета Argilla и локального предпросмотра
 FIELDS = [
@@ -242,18 +282,24 @@ FIELDS = [
 ]
 
 # Формулировки формы — без обозначений из постановки (z, Inv, G⊥): пояснения даны словами и
-# ссылками на разделы инструкции аннотатора. Пункты формы в текстах для аннотатора называются «пунктами»,
-# а не «вопросами»: «вопрос» — это размечаемый вопрос. Описание (description) — markdown для памятки и полной
-# инструкции: строки «- …» становятся списком, остальные — абзацами
+# ссылками на разделы инструкции аннотатора. Пункты формы в текстах для аннотатора называются «пунктами», их
+# варианты — «ответами», а не «вопросами»: «вопрос» — это размечаемый вопрос. Описание (description) — markdown
+# для памятки и полной инструкции: строки «- …» становятся списком, остальные — абзацами
 QUESTIONS = [
-    {"kind": "label", "name": "z", "title": "1. Ответ на вопрос не меняется со временем? (раздел 2)", "required": True,
-     "description": "- 1 — да: ни одно правило исключения E1–E5 не сработало (правила — в пункте 2 формы и в разделе 2 "
-                    "инструкции).\n"
-                    "- 0 — нет, исключить: сработало хотя бы одно правило. Отметьте его в пункте 2, напишите "
-                    "комментарий в пункте 16; остальные пункты не заполняйте.",
-     "labels": {"1": "1 — да, оставить", "0": "0 — исключить"}},
-    {"kind": "multi", "name": "excl", "title": "2. Сработавшие правила исключения (только при «0» в пункте 1)",
-     "description": "Отмечается, только если в пункте 1 стоит «0», то есть сработало хотя бы одно из правил E1–E5, "
+    {"kind": "label", "name": "invariance", "title": "1. Ответ на вопрос не меняется со временем?", "required": True,
+     "description": "- **1 — не меняется: не зависит от времени (факт)** — правила E1–E5 не сработали, вопрос о том, "
+                    "что случилось или было сказано один раз: событие, решение, заявление.\n"
+                    "- **2 — не меняется: ответ актуален на указанную дату** — правила E1–E5 не сработали, вопрос о "
+                    "меняющейся величине или должности, дата или период есть в самом вопросе. Если даты в вопросе нет, "
+                    "это E3: выберите ответ 3.\n"
+                    "- **3 — меняется, исключить из датасета** — сработало хотя бы одно правило E1–E5, даже если сам "
+                    "факт не меняется (оценочный вопрос, ложная предпосылка). Отметьте правила в пункте 2, напишите "
+                    "комментарий в пункте 15; остальные пункты не заполняйте.\n"
+                    "Как выбрать ответ, с примерами, — раздел 1 памятки и раздел 2 инструкции.",
+     "labels": INVARIANCE_LABELS},
+    {"kind": "multi", "name": "excl",
+     "title": "2. Причина исключения из датасета (только при выборе ответа 3 в пункте 1)?",
+     "description": "Отмечается, только если в пункте 1 выбран ответ 3, то есть сработало хотя бы одно из правил E1–E5, "
                     "описанных в разделе 1 памятки (подробно — раздел 2 инструкции). Можно отметить несколько.",
      "labels": {"E1": "E1 прогноз, суждение о будущем", "E2": "E2 «сейчас», «последний»",
                 "E3": "E3 величина без даты-якоря", "E4": "E4 оценочный, спорный", "E5": "E5 ложная предпосылка"}},
@@ -261,90 +307,96 @@ QUESTIONS = [
      "description": "- 1 — ответ следует из документа-источника или документов топ-20.\n"
                     "- 0 — ответа в них нет; ставится только после просмотра топ-20.",
      "labels": {"1": "1 — ответ есть", "0": "0 — ответа нет"}},
-    {"kind": "label", "name": "ti_label", "title": "4. Тип неизменности ответа (раздел 2)",
-     "description": "- **never_changing** — факт не меняется в принципе (кто, что, когда произошло).\n"
-                    "- **slow_changing_anchored** — величина меняется, но зафиксирована датой (должность на дату, "
-                    "показатель за период).",
-     "labels": _same(LABELS)},
-    {"kind": "text", "name": "anchor_date", "title": "5. Дата-якорь события",
+    {"kind": "text", "name": "anchor_date", "title": "4. Дата-якорь события",
      "description": "Дата события из документа (не дата публикации) с той точностью, что есть в тексте. "
                     "Формат один для всех регионов, меняется только точность:\n"
                     "- **2023** — год\n- **2023-05** — месяц\n- **2023-05-31** — день\n- **2023-Q2** — квартал\n"
                     "- **2023-H1** — полугодие"},
-    {"kind": "label", "name": "question_type", "title": "6. Тип вопроса (раздел 5)",
-     "description": "- **who** — лицо, организация, орган\n"
-                    "- **what** — объект, событие, название, содержание решения\n"
-                    "- **when** — дата, период\n"
-                    "- **where** — место, страна, регион\n"
-                    "- **how_many** — количество, сумма, доля, процент\n"
-                    "- **which** — выбор из явно заданного множества\n"
-                    "- **yes_no** — подтверждение факта\n"
-                    "- **list** — перечисление из 2–5 элементов",
-     "labels": _same(QUESTION_TYPES)},
-    {"kind": "label", "name": "category", "title": "7. Категория (раздел 5)",
+    {"kind": "label", "name": "question_type", "title": "5. Тип вопроса (раздел 5)",
+     "description": "- **кто** — лицо, организация, орган\n"
+                    "- **что** — объект, событие, название, содержание решения\n"
+                    "- **когда** — дата, период\n"
+                    "- **где** — место, страна, регион\n"
+                    "- **сколько** — количество, сумма, доля, процент\n"
+                    "- **какой из** — выбор из явно заданного множества\n"
+                    "- **да или нет** — подтверждение факта\n"
+                    "- **список** — перечисление из 2–5 элементов",
+     "labels": QUESTION_TYPE_LABELS},
+    {"kind": "label", "name": "category", "title": "6. Категория (раздел 5)",
      "description": "Тема того факта, о котором спрашивает вопрос; тема статьи в целом может быть другой. Пример: "
                     "статья о визите премьер-министра КНР в Сингапур относится к международным отношениям, но вопрос "
-                    "о сумме подписанных при визите инвестиционных соглашений — economy.\n"
-                    "- **politics** — внутренняя политика, государственное управление, назначения, законы\n"
-                    "- **economy** — экономика, финансы, торговля, бюджет\n"
-                    "- **society** — общество, образование, социальная политика, происшествия\n"
-                    "- **international** — отношения между странами, визиты, международные организации\n"
-                    "- **security** — оборона, армия, правопорядок\n"
-                    "- **technology** — наука и технологии\n"
-                    "- **culture** — культура, искусство, спорт\n"
-                    "- **health** — здравоохранение, эпидемии\n"
-                    "- **environment** — экология, климат, стихийные бедствия\n"
-                    "- **other** — ничего из перечисленного",
-     "labels": _same(CATEGORIES)},
-    {"kind": "label", "name": "difficulty", "title": "8. Сложность (раздел 6)",
-     "description": "- **easy** — ответ в одном предложении, слова вопроса совпадают со словами документа.\n"
-                    "- **medium** — нужно сопоставить 2–3 фрагмента, пересчитать единицы, понять, к кому относятся "
+                    "о сумме подписанных при визите инвестиционных соглашений — экономика.\n"
+                    "- **политика** — внутренняя политика, государственное управление, назначения, законы\n"
+                    "- **экономика** — экономика, финансы, торговля, бюджет\n"
+                    "- **общество** — общество, образование, социальная политика, происшествия\n"
+                    "- **международные отношения** — отношения между странами, визиты, международные организации\n"
+                    "- **безопасность** — оборона, армия, правопорядок\n"
+                    "- **наука и технологии** — наука и технологии\n"
+                    "- **культура и спорт** — культура, искусство, спорт\n"
+                    "- **здравоохранение** — здравоохранение, эпидемии\n"
+                    "- **экология и климат** — экология, климат, стихийные бедствия\n"
+                    "- **другое** — ничего из перечисленного",
+     "labels": CATEGORY_LABELS},
+    {"kind": "label", "name": "difficulty", "title": "7. Сложность (раздел 6)",
+     "description": "- **низкая** — ответ в одном предложении, слова вопроса совпадают со словами документа.\n"
+                    "- **средняя** — нужно сопоставить 2–3 фрагмента, пересчитать единицы, понять, к кому относятся "
                     "местоимения; либо перевод искажает ключевой термин.\n"
-                    "- **hard** — нужно несколько документов, или ответ есть только в оригинале, или вопрос "
+                    "- **высокая** — нужно несколько документов, или ответ есть только в оригинале, или вопрос "
                     "почти не пересекается с документом по словам.",
-     "labels": _same(DIFFICULTIES)},
-    {"kind": "text", "name": "answer", "title": "9. Канонический ответ (раздел 3)",
+     "labels": DIFFICULTY_LABELS},
+    {"kind": "text", "name": "answer", "title": "8. Канонический ответ (раздел 3)",
      "description": "Кратчайшая проверяемая формулировка; составной ответ — одной строкой через «;»."},
-    {"kind": "text", "name": "aliases", "title": "10. Алиасы — по одному на строку (раздел 3)",
+    {"kind": "text", "name": "aliases", "title": "9. Алиасы — по одному на строку (раздел 3)",
      "description": "Написание в оригинале (иероглифами), латиницей, другие транслитерации, сокращения, другие "
                     "форматы чисел и дат."},
-    {"kind": "label", "name": "answer_type", "title": "11. Тип ответа (раздел 3)",
-     "description": "short_text — только для вопросов о словах конкретного лица или органа; ответ не длиннее "
-                    "25 слов.",
-     "labels": _same(ANSWER_TYPES)},
-    {"kind": "text", "name": "evidence_ru", "title": "12. Evidence span — перевод (≤ 300 знаков)",
+    {"kind": "label", "name": "answer_type", "title": "10. Тип ответа (раздел 3)",
+     "description": "- **объект или название** — предмет, событие, название документа или программы\n"
+                    "- **человек** — имя человека\n"
+                    "- **организация** — организация, орган власти\n"
+                    "- **место** — страна, город, регион\n"
+                    "- **дата** — дата или период\n"
+                    "- **число** — счёт людей, предметов, событий: «12 человек»\n"
+                    "- **величина с единицей измерения** — сумма, вес, площадь, расстояние: «800 млрд юаней»\n"
+                    "- **процент** — доля в процентах: «4,6 %»\n"
+                    "- **да или нет** — ответ на вопрос о подтверждении факта\n"
+                    "- **список** — перечисление элементов\n"
+                    "- **короткий текст** — только для вопросов о словах конкретного лица или органа; ответ не "
+                    "длиннее 25 слов",
+     "labels": ANSWER_TYPE_LABELS},
+    {"kind": "text", "name": "evidence_ru", "title": "11. Evidence span — перевод (≤ 300 знаков)",
      "description": "Фрагмент перевода, из которого следует ответ."},
-    {"kind": "text", "name": "evidence_zh", "title": "13. Evidence span — оригинал (≤ 300 знаков)",
+    {"kind": "text", "name": "evidence_zh", "title": "12. Evidence span — оригинал (≤ 300 знаков)",
      "description": "Заполняет и сверяет читающий по-китайски."},
-    {"kind": "text", "name": "supporting_ids", "title": "14. S*: webpage_id документов, из которых следует ответ (раздел 4)",
+    {"kind": "text", "name": "supporting_ids", "title": "13. S*: webpage_id документов, из которых следует ответ (раздел 4)",
      "description": "По одному на строку; из документа-источника и топ-20."},
-    {"kind": "label", "name": "multi_doc", "title": "15. Нужно больше одного документа?",
-     "description": "Да — если ответ нельзя получить из одного документа; тогда в пункт 14 вносятся все нужные "
+    {"kind": "label", "name": "multi_doc", "title": "14. Нужно больше одного документа?",
+     "description": "Да — если ответ нельзя получить из одного документа; тогда в пункт 13 вносятся все нужные "
                     "документы.",
      "labels": {"no": "нет", "yes": "да"}},
-    {"kind": "text", "name": "comment", "title": "16. Комментарий",
-     "description": "Обязателен, если вы исправили предзаполненное значение или исключили вопрос («0» в пункте 1).\n"
+    {"kind": "text", "name": "comment", "title": "15. Комментарий",
+     "description": "Обязателен, если вы исправили предзаполненное значение или исключили вопрос (ответ 3 в пункте 1).\n"
                     "Сюда же — замечания к переводу и предложенная переформулировка вопроса."},
 ]
 
 # Короткие подсказки для значка ⓘ у пункта формы: всплывающее окно Argilla узкое и не настраивается, поэтому
 # там 1–2 строки (перенос строки сохраняется), а полные пояснения (description) — в памятке и в полной инструкции
 HINTS = {
-    "z": "1 — оставить.\n0 — исключить: сработало правило E1–E5. Подробно — в «Памятке» (кнопка вверху).",
-    "excl": "Только если в пункте 1 стоит «0», то есть сработало правило E1–E5 (раздел 1 памятки).",
+    "invariance": "1 — разовый факт.\n2 — величина на дату из вопроса.\n3 — исключить: любое правило E1–E5.\n"
+                  "Примеры — в «Памятке».",
+    "excl": "Только при ответе 3 в пункте 1: сработавшие правила E1–E5 (раздел 1 памятки).",
     "answerable": "1 — ответ есть в документе или топ-20.\n0 — ответа нет; только после просмотра топ-20.",
-    "ti_label": "never_changing — факт.\nslow_changing_anchored — величина на дату.",
     "anchor_date": "Дата события: 2023 · 2023-05 · 2023-05-31 · 2023-Q2 · 2023-H1.",
-    "question_type": "who, what, when, where, how_many, which, yes_no, list — определения в «Памятке».",
+    "question_type": "Что спрашивается по форме вопроса. Определения — в «Памятке».",
     "category": "Тема спрашиваемого факта; у статьи в целом тема может быть другой. Значения — в «Памятке».",
-    "difficulty": "easy / medium / hard — определения в «Памятке».",
+    "difficulty": "Низкая, средняя, высокая: определения — в «Памятке».",
     "answer": "Кратчайшая проверяемая формулировка; составной ответ — через «;».",
     "aliases": "Оригинал имени, латиница, другие форматы чисел и дат.",
+    "answer_type": "Форма канонического ответа. Определения — в «Памятке».",
     "evidence_ru": "Фрагмент перевода, из которого следует ответ.",
     "evidence_zh": "Фрагмент оригинала; сверяет читающий по-китайски.",
     "supporting_ids": "webpage_id по одному на строку.",
     "multi_doc": "Да — если ответ нельзя получить из одного документа.",
-    "comment": "Обязателен при любом исправлении и при исключении («0» в пункте 1).",
+    "comment": "Обязателен при любом исправлении и при исключении (ответ 3 в пункте 1).",
 }
 HINT_MAX = 120
 
@@ -356,24 +408,37 @@ INTERFACE_NOTES = """## Работа в интерфейсе
 - **Submit** — отправить ответ, запись уходит из списка Pending.
 - **Save as draft** — сохранить, не отправляя.
 - Значок ⓘ у пункта формы — краткая подсказка; полные пояснения — ниже, в разделе «Пояснения к пунктам формы».
+- Левая и правая части экрана прокручиваются отдельно: материалы записи слева, форма справа. Вопрос всегда виден вверху левой части.
 - Работайте сессиями не длиннее 2 часов, не больше двух сессий в день: отправленные ответы и черновики (Save as draft) сохраняются, можно продолжить позже.
 
 > [!CAUTION]
 > **Не используйте**
 > - **Режим списка (☰)** — в нём ответ ставится сразу многим записям.
-> - **Discard** — неподходящий вопрос исключается ответом «0» в пункте 1 формы с комментарием.
+> - **Discard** — неподходящий вопрос исключается ответом 3 в пункте 1 формы с комментарием.
 """
 
 # Памятка: в шапке Argilla (кнопка «Памятка»), в начале полной инструкции и панели Guidelines; правила — как в
-# разделе 2 инструкции. Блок > [!IMPORTANT] выводится крупным жирным шрифтом
+# разделе 2 инструкции. Блок > [!IMPORTANT] выводится крупным жирным шрифтом. Первый блок — объявление о новом
+# датасете (ADR-029): снимается (update-settings), когда перенесённые черновики дозаполнены
 GUIDELINES_MEMO = """# Памятка аннотатора
+
+> [!IMPORTANT]
+> **Обновление 8 ноября: загружен новый датасет с обновлённой формой. Если вы уже размечали, ваши ответы перенесены, а часть из них сохранена как черновики. Переключите фильтр над записями с Pending на Draft, проверьте каждый черновик, заполните пустые пункты и нажмите Submit.**
 
 > [!IMPORTANT]
 > **Предзаполненные значения подготовлены автоматически и могут быть неверными: за итоговую запись отвечает аннотатор.**
 
 Заполняйте форму справа по порядку пунктов.
 
-## 1. Как меняется ответ со временем
+## 1. Пункт 1 формы: как выбрать ответ
+
+| Ответ | Когда выбирать | Пример |
+|---|---|---|
+| 1 | Что-то случилось или было сказано один раз: событие, решение, заявление | «Какой орган одобрил увеличение лимита облигаций в ноябре 2024 года?» |
+| 2 | Меняющаяся величина или должность, и дата или период есть в самом вопросе | «Кто занимал пост главы администрации Гонконга в апреле 2023 года?» |
+| 3 | Сработало любое правило E1–E5, даже если сам факт не меняется | «Кто сейчас возглавляет…?» (E2), «Каков курс юаня?» (E3) |
+
+Подробный порядок выбора и другие примеры — в разделе 2 инструкции.
 
 Вопрос исключается, если срабатывает хотя бы одно правило:
 
@@ -383,7 +448,7 @@ GUIDELINES_MEMO = """# Памятка аннотатора
 - **E4** — оценочный или спорный вопрос («кто прав», «законно ли», «насколько успешной была»), если ответ нельзя свести к словам конкретного лица или органа, сказанным в известную дату. Пример разметки — в разделе 2 инструкции.
 - **E5** — ложная предпосылка: вопрос содержит сведения, которые противоречат документу (неверное имя, дата, сумма, событие), или опирается на то, о чём в документе не говорится.
 
-Если вопрос исключается: в пункте 1 формы поставьте «0», в пункте 2 отметьте сработавшие правила, в пункте 16 напишите комментарий. Остальные пункты не заполняйте.
+Если вопрос исключается: в пункте 1 формы выберите ответ 3, в пункте 2 отметьте сработавшие правила, в пункте 15 напишите комментарий. Остальные пункты не заполняйте.
 
 ## 2. Есть ли ответ в корпусе (пункт 3 формы)
 
@@ -402,12 +467,14 @@ GUIDELINES_MEMO = """# Памятка аннотатора
 
 """
 
-MEMO_TAIL = "Ниже — разделы 2 и 3 инструкции: правила исключения с примерами, канонический ответ и алиасы.\n\n---\n\n"
+MEMO_TAIL = ("Ниже — раздел 2 инструкции: как выбрать ответ в пункте 1 и правила исключения с примерами. Разобранный "
+             "пример и образцы хороших вопросов — в «Полной инструкции».\n\n---\n\n")
 
 # Argilla принимает инструкцию не длиннее 10 000 знаков: на панель Guidelines (запасной вариант — основная
-# инструкция открывается кнопками в шапке) идут памятка и разделы, которые нужны у каждой записи: правила
-# исключения и ответ с алиасами. Разделы 4 и 5 на панель уже не помещаются — они в «Полной инструкции»
-ARGILLA_SECTIONS = ("2", "3")
+# инструкция открывается кнопками в шапке) идут памятка и раздел, который нужен у каждой записи: выбор ответа в
+# пункте 1 и правила исключения. Остальные разделы и блоки PANEL_SKIP на панель не помещаются — они в «Полной инструкции»
+ARGILLA_SECTIONS = ("2",)
+PANEL_SKIP = (r"^\*\*Пример разметки по E4\*\*.*?(?=^### E5)", r"^### Примеры хороших вопросов.*\Z")
 GUIDELINES_LIMIT = 10_000
 
 # Тексты для аннотаторов не должны раскрывать устройство репозитория и методики (замечания к инструкции,
@@ -458,13 +525,18 @@ def _sections(text: str) -> dict[str, str]:
 
 
 def guidelines_for_annotators(markdown: str) -> str:
-    """Инструкция для панели Argilla: памятка и разделы ``ARGILLA_SECTIONS`` с формулами, переведёнными
-    в текст; длиннее ``GUIDELINES_LIMIT`` — ошибка (сервер такую инструкцию не примет)."""
+    """Инструкция для панели Argilla: памятка и разделы ``ARGILLA_SECTIONS`` без блоков ``PANEL_SKIP``, с
+    формулами, переведёнными в текст; длиннее ``GUIDELINES_LIMIT`` — ошибка (сервер такую инструкцию не примет)."""
     sections = _sections(_formulas_to_text(markdown))
     missing = [n for n in ARGILLA_SECTIONS if n not in sections]
     if missing:
         raise ValueError(f"в инструкции нет разделов {missing}")
-    out = GUIDELINES_MEMO + MEMO_TAIL + "".join(sections[n].rstrip() + "\n\n" for n in ARGILLA_SECTIONS)
+    def panel_copy(section: str) -> str:
+        for pattern in PANEL_SKIP:
+            section = re.sub(pattern, "", section, flags=re.S | re.M)
+        return section.rstrip() + "\n\n"
+
+    out = GUIDELINES_MEMO + MEMO_TAIL + "".join(panel_copy(sections[n]) for n in ARGILLA_SECTIONS)
     out += "Остальные разделы — по кнопке «Полная инструкция» вверху страницы."
     out = _plain_alerts(out)
     if len(out) > GUIDELINES_LIMIT:
@@ -574,6 +646,10 @@ html[data-theme="dark"] #ann-memo .ann-panel, html[data-theme="high-contrast"] #
 #ann-memo .ann-panel li { margin: 3px 0; display: list-item; }
 #ann-memo .ann-panel b { font-weight: 600; }
 #ann-memo .ann-panel code { background: rgba(127,127,127,.18); border-radius: 4px; padding: 0 4px; }
+#ann-memo .ann-panel table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13px; }
+#ann-memo .ann-panel th, #ann-memo .ann-panel td { border: 1px solid rgba(127,127,127,.35); padding: 4px 8px;
+  text-align: left; vertical-align: top; }
+#ann-memo .ann-panel th { background: rgba(127,127,127,.12); font-weight: 600; }
 #ann-memo .ann-panel hr { border: 0; border-top: 1px solid rgba(127,127,127,.35); margin: 18px 0; }
 #ann-memo .ann-panel blockquote { margin: 10px 0; padding: 4px 12px; border-left: 4px solid rgba(127,127,127,.45); }
 #ann-memo .ann-panel .important { margin: 6px 0 16px; padding: 10px 14px; border-left: 4px solid #0969da;
@@ -591,7 +667,40 @@ html[data-theme="dark"] #ann-memo .ann-panel .caution p, html[data-theme="high-c
 html[data-theme="high-contrast"] #ann-memo .ann-panel .caution li,
 html[data-theme="high-contrast"] #ann-memo .ann-panel .caution p { color: #ff7b72; }
 """
-BAR_VERSION = "4"         # меняется при правке панели: открытая страница заменит старые кнопки и стили
+
+# Независимая прокрутка документа и формы (ADR-029). При ширине окна меньше 1100 пикселей Argilla складывает панели
+# в одну колонку с общей прокруткой: здесь колонки остаются рядом, разделитель панелей в этом диапазоне скрыт. Подписи
+# кнопок переносятся, а не обрезаются. Вопрос (единственное текстовое поле записи) закреплён вверху левой панели: она
+# прокручивается целиком (.record__content), фон — как у карточки записи; чтобы на невысоком экране вопрос занимал меньше
+# места, подпись «Вопрос» скрыта, шрифт и отступы уменьшены. Страница копирует свои
+# стили в окна полей (Sandbox.vue), поэтому селекторы — только классы Argilla; при сбое подключения остаётся обычный вид
+LAYOUT_CSS = """
+.fields > div:has(> .text_field_component) { position: sticky; top: 0; z-index: 3; background: var(--bg-accent-grey-1); }
+.fields > div:has(> .text_field_component) > .text_field_component { padding: 8px 12px; gap: 0; }
+.fields > div:has(> .text_field_component) .title-area { display: none; }
+.fields > div:has(> .text_field_component) .markdown-render { font-size: 15px; line-height: 1.4; }
+.fields > div:has(> .text_field_component) .markdown-render > :last-child { margin-bottom: 0; }
+.label-text { height: auto !important; }
+.label-text__text { white-space: normal !important; overflow: visible !important; height: auto !important;
+  text-align: left; }
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .resizable-v.wrapper { flex-flow: row nowrap !important; overflow: hidden !important; }
+  .resizable-v.wrapper > .panel.--mobile { display: none !important; }
+  .resizable-v.wrapper > .resizable-v__left { flex: 0 0 60%; width: 60% !important; min-width: 0 !important;
+    height: 100% !important; margin-right: 0; }
+  .resizable-v.wrapper > .resizable-v__right { flex: 1 1 0; min-width: 0 !important; height: 100% !important;
+    margin-left: 0; align-items: center; }
+  .resizable-v.wrapper .wrapper__left, .resizable-v.wrapper .wrapper__right { height: 100% !important;
+    max-height: 100% !important; overflow: hidden !important; }
+  .resizable-v.wrapper .resizable-h__up { flex: 1 1 0; height: auto !important; max-height: 100% !important;
+    min-height: 0 !important; }
+  .resizable-v.wrapper .resizable-h__down { display: flex !important; flex: 0 0 50px; height: 50px !important;
+    min-height: 50px !important; }
+  .resizable-v.wrapper .resizable-h__down.--expanded { flex: 0 0 50%; height: 50% !important; }
+  .resizable-v.wrapper .record__wrapper { height: 100% !important; }
+}
+"""
+BAR_VERSION = "6"         # меняется при правке панели: открытая страница заменит старые кнопки и стили
 
 
 def memo_template(markdown: str) -> str:
@@ -607,7 +716,7 @@ def memo_template(markdown: str) -> str:
                      "<div class='ann-close'>Закрыть — нажмите «Памятка» ещё раз</div>" + core_html + "</div></details>"
                      "<a class='ann-btn ann-full-btn' target='_blank' rel='noopener' href='#FULL#'>Полная инструкция ↗</a>",
                      ensure_ascii=False).replace("</", "<\\/")
-    bar_css = json.dumps(BAR_CSS, ensure_ascii=False).replace("</", "<\\/")
+    bar_css = json.dumps(BAR_CSS + LAYOUT_CSS, ensure_ascii=False).replace("</", "<\\/")
     return ("<!doctype html><html><head><meta charset='utf-8'><style>" + THEME_CSS + DOC_CSS + MEMO_CSS
             + "</style></head><body><div id='root'><div class='bar'>"
             "<button id='toggle' type='button'>▸ Памятка: правила E1–E5, порядок заполнения, пояснения к пунктам формы</button>"
@@ -734,7 +843,7 @@ def card_value(position: dict) -> dict:
 
 
 def suggestions_for(draft: dict) -> list[tuple[str, object]]:
-    """Подсказки из черновика (решение 30.10): без z, правил, отвечаемости и метки инвариантности."""
+    """Подсказки из черновика (решение 30.10): без пункта 1, правил исключения и отвечаемости."""
     out: list[tuple[str, object]] = []
     if draft["anchor_date"]:
         out.append(("anchor_date", draft["anchor_date"]))
@@ -829,6 +938,8 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "PingFang SC",
 .record { flex: 1 1 62%; min-width: 0; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 12px 16px; }
 .form { flex: 0 0 36%; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto;
         background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 12px 16px; }
+.fields > div:has(> h3) { position: sticky; top: 0; z-index: 2; background: #fff; padding-bottom: 6px; }
+html[data-theme=dark] .fields > div:has(> h3) { background: #1b1b1b; }
 .fl { font-size: 12px; color: #57606a; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .03em; }
 .q { margin: 0 0 16px; }
 .qt { font-weight: 600; font-size: 14px; }
@@ -876,8 +987,8 @@ def _preview_form(suggestions: dict[str, object]) -> str:
                 for key, text in q["labels"].items()) + "</div>"
         out.append(f"<div class='q'>{head}{desc}{body}</div>")
     legend = ("<div class='legend'>Голубым отмечены предзаполненные значения: аннотатор принимает или правит их. "
-              "Метки кликабельны (в вопросе 2 можно выбрать несколько). * — обязательный вопрос.</div>")
-    # выбор меток: в одиночном вопросе — одна метка (повторный клик снимает), в вопросе 2 — несколько
+              "Метки кликабельны (в пункте 2 можно выбрать несколько). * — обязательный пункт.</div>")
+    # выбор меток: в одиночном пункте — одна метка (повторный клик снимает), в пункте 2 — несколько
     script = ("<script>document.querySelectorAll('.chips').forEach(g=>g.addEventListener('click',e=>{"
               "const c=e.target.closest('.chip');if(!c)return;if(g.dataset.multi==='1'){c.classList.toggle('on');return;}"
               "const was=c.classList.contains('on');g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));"
@@ -1000,7 +1111,9 @@ def client(cfg: dict):
     a = cfg["argilla"]
     if not a.get("api_url") or not a.get("api_key"):
         raise RuntimeError("нет ARGILLA_API_URL или ARGILLA_API_KEY в .env")
-    return rg.Argilla(api_url=a["api_url"], api_key=a["api_key"], timeout=120)
+    # сервер закрывает простаивающее соединение примерно через 5 секунд, и запрос, отправленный в этот момент,
+    # обрывается (RemoteProtocolError): на каждый запрос — своё соединение
+    return rg.Argilla(api_url=a["api_url"], api_key=a["api_key"], timeout=120, headers={"Connection": "close"})
 
 
 def setup(cfg: dict) -> list[str]:
@@ -1083,9 +1196,16 @@ def build_payloads(cfg: dict) -> list[dict]:
     return payloads
 
 
-def push(cfg: dict, preview: Path | None, record_id: str | None = None, upsert: bool = False) -> str:
+def argilla_record(payload: dict, responses: list | None = None):
+    """Запись Argilla из подготовленной записи: поля и подсказки, при переносе — ещё и ответы."""
     import argilla as rg
 
+    return rg.Record(id=payload["id"], fields=payload["fields"], responses=responses,
+                     suggestions=[rg.Suggestion(question_name=n, value=v, agent="prefill", type="model")
+                                  for n, v in payload["suggestions"]])
+
+
+def push(cfg: dict, preview: Path | None, record_id: str | None = None, upsert: bool = False) -> str:
     payloads = build_payloads(cfg)
     if preview:
         chosen = next((p for p in payloads if p["id"] == record_id), None) if record_id else payloads[0]
@@ -1105,10 +1225,7 @@ def push(cfg: dict, preview: Path | None, record_id: str | None = None, upsert: 
                                "обновить записи — push --upsert (ответы сохраняются)")
         print(f"обновление записей существующего датасета; ответов в нём: {n_resp}", file=sys.stderr)
     ds = get_dataset(cfg, c, create=True)
-    records = [rg.Record(id=p["id"], fields=p["fields"],
-                         suggestions=[rg.Suggestion(question_name=n, value=v, agent="prefill", type="model")
-                                      for n, v in p["suggestions"]])
-               for p in payloads]
+    records = [argilla_record(p) for p in payloads]
     # записи большие (документ, перевод, топ-20): пачка по умолчанию (256) не укладывается в таймаут записи
     ds.records.log(records, batch_size=LOG_BATCH)
     n = sum(1 for _ in ds.records)
@@ -1201,6 +1318,10 @@ def preflight_problems(cfg: dict, payloads: list[dict]) -> list[str]:
         problems.append(f"id записей не совпадают с позициями раунда: лишние {sorted(set(ids) - expected)}, "
                         f"нет {sorted(expected - set(ids))}")
     labels = {q["name"]: q for q in QUESTIONS}
+    for name, keys in (("invariance", [*LABELS, EXCLUDE]), ("question_type", QUESTION_TYPES), ("category", CATEGORIES),
+                       ("difficulty", DIFFICULTIES), ("answer_type", ANSWER_TYPES)):
+        if set(labels[name]["labels"]) != set(keys):
+            problems.append(f"метки пункта {name} не совпадают с ключами черновиков и схемы записи")
     for p in payloads:
         if not any(par["ev"] for par in p["fields"]["document"]["paragraphs"]):
             problems.append(f"{p['id']}: evidence span не найден ни в одном абзаце")
@@ -1232,6 +1353,18 @@ def preflight_problems(cfg: dict, payloads: list[dict]) -> list[str]:
     page = full_guidelines_page(guide_md)
     if "$`" in page or "\\mathrm" in page:
         problems.append("в полной инструкции остались формулы в разметке GitHub")
+    # номера пунктов — в пределах формы; ключи меток аннотатору не показываются; примеры не из размечаемого пула
+    refs = sorted({int(n) for n in re.findall(r"[Пп]ункт\w* (\d+)", texts)})
+    bad_refs = [n for n in refs if not 1 <= n <= len(QUESTIONS)]
+    if bad_refs:
+        problems.append(f"ссылки на несуществующие пункты формы: {bad_refs}")
+    keys = {*LABELS, *QUESTION_TYPES, *CATEGORIES, *DIFFICULTIES, *ANSWER_TYPES}
+    shown = sorted({w for w in re.findall(r"[a-z_]+", texts) if w in keys})
+    if shown:
+        problems.append(f"в текстах для аннотаторов остались ключи меток: {shown}")
+    in_guide = [p["id"] for p in payloads if p["fields"]["question"].strip("*") in texts]
+    if in_guide:
+        problems.append(f"вопросы пула в текстах для аннотаторов: {in_guide}")
     long_hints = [n for n, h in HINTS.items() if len(h) > HINT_MAX]
     if long_hints:
         problems.append(f"подсказки длиннее {HINT_MAX} знаков: {long_hints}")
@@ -1362,10 +1495,11 @@ def delete_dataset(cfg: dict, production: tuple[str, str]) -> str:
 
 
 def retire(cfg: dict, production: tuple[str, str], dataset: str | None, users: Sequence[str],
-           workspaces: Sequence[str], dry_run: bool = False) -> list[str]:
+           workspaces: Sequence[str], dry_run: bool = False, backup_path: Path | None = None) -> list[str]:
     """Снятие с сервера прежних объектов (ADR-027): датасета в рабочем пространстве конфигурации,
     учётных записей и рабочих пространств. Рабочий датасет не удаляется никогда; датасет — только без
-    ответов, включая черновики ответов (значит, никто не начал разметку); рабочее пространство — только
+    ответов, включая черновики ответов (значит, никто не начал разметку), либо с ответами, в точности
+    совпадающими с резервной копией ``backup_path`` (ADR-029); рабочее пространство — только
     пустое и не рабочее; учётная запись — только не из списка аннотаторов конфигурации."""
     a, c = cfg["argilla"], client(cfg)
     report = []
@@ -1377,10 +1511,13 @@ def retire(cfg: dict, production: tuple[str, str], dataset: str | None, users: S
             report.append(f"датасета {dataset} в {a['workspace']} нет")
         else:
             n_resp = count_responses(ds)
-            if n_resp:
+            if n_resp and backup_path is None:
                 raise RuntimeError(f"{dataset}: в датасете есть ответы ({n_resp}, включая черновики) — снятие отменено")
-            report.append(f"датасет {dataset} ({a['workspace']}): записей {sum(1 for _ in ds.records)}, ответов 0"
-                          + ("" if dry_run else " — удалён"))
+            server = response_keys(response_rows(c, ds))
+            if n_resp and server != response_keys(read_backup(backup_path)):
+                raise RuntimeError(f"{dataset}: ответы на сервере не совпадают с резервной копией — снятие отменено")
+            report.append(f"датасет {dataset} ({a['workspace']}): записей {sum(1 for _ in ds.records)}, "
+                          f"ответов {len(server)}" + ("" if dry_run else " — удалён"))
             if not dry_run:
                 ds.delete()
     for username in users:
@@ -1412,25 +1549,139 @@ def retire(cfg: dict, production: tuple[str, str], dataset: str | None, users: S
     return report
 
 
+def close_round(cfg: dict, backup_path: Path | None, confirm: bool) -> str:
+    """Закрытие разметки в Argilla (ADR-031): разметка выполнена на другой платформе, поэтому рабочий датасет
+    удаляется целиком — без датасета аннотаторам нечего размечать. Удаление только при свежей резервной копии,
+    в точности совпадающей с ответами на сервере; рабочее пространство, учётные записи и сервер остаются."""
+    a, c = cfg["argilla"], client(cfg)
+    ds = find_dataset(c, a["workspace"], a["dataset"])
+    if ds is None:
+        return f"датасета {a['dataset']} в {a['workspace']} нет"
+    if backup_path is None or not backup_path.exists():
+        raise RuntimeError("close: нужна резервная копия ответов (сначала backup, затем close --backup <файл>)")
+    server = response_keys(response_rows(c, ds))
+    if server != response_keys(read_backup(backup_path)):
+        raise RuntimeError(f"{a['dataset']}: ответы на сервере не совпадают с резервной копией — закрытие отменено")
+    head = f"{a['dataset']} ({a['workspace']}): ответов {len(server)}, все в {backup_path.name}"
+    if not confirm:
+        return head + "; датасет будет удалён (повторить с --yes)"
+    ds.delete()
+    left = [d.name for d in c.workspaces(a["workspace"]).datasets]
+    return head + f"; датасет удалён; в {a['workspace']} осталось датасетов: {len(left)}"
+
+
 # ---------------------------------------------------------------- ответы
 
 def _lines(value) -> list[str]:
     return [s.strip() for s in str(value or "").splitlines() if s.strip()]
 
 
+def response_rows(c, ds) -> list[dict]:
+    """Все ответы датасета: одна строка на пару «запись — аннотатор», любого статуса."""
+    users = {u.id: u.username for u in c.users}
+    rows = []
+    for rec in ds.records(with_responses=True):
+        by_user: dict = {}
+        for resp in rec.responses:
+            row = by_user.setdefault(resp.user_id, {
+                "record_id": rec.id, "user_id": str(resp.user_id), "username": users.get(resp.user_id, str(resp.user_id)),
+                "status": str(getattr(resp.status, "value", resp.status)), "values": {}})
+            row["values"][resp.question_name] = resp.value
+        rows += by_user.values()
+    return sorted(rows, key=lambda r: (r["record_id"], r["username"]))
+
+
+def read_backup(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def response_keys(rows: Sequence[dict]) -> set[tuple[str, str, str]]:
+    """Отпечаток ответов для сверки с резервной копией."""
+    return {(r["record_id"], r["user_id"], r["status"]) for r in rows}
+
+
+def backup(cfg: dict, path: Path) -> str:
+    """Резервная копия всех ответов датасета; существующий файл не перезаписывается. Ответы содержат
+    комментарии аннотаторов: копия хранится в ``data/_private/`` и в репозиторий не входит."""
+    import hashlib
+
+    if path.exists():
+        raise RuntimeError(f"{path}: файл уже есть, резервная копия не перезаписывается")
+    c = client(cfg)
+    ds = get_dataset(cfg, c)
+    rows = response_rows(c, ds)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    os.chmod(path, 0o600)
+    per = {}
+    for r in rows:
+        per[(r["username"], r["status"])] = per.get((r["username"], r["status"]), 0) + 1
+    report = ", ".join(f"{u} {st} — {n}" for (u, st), n in sorted(per.items()))
+    return (f"{cfg['argilla']['dataset']}: ответов {len(rows)} ({report or 'нет'}); {path}; "
+            f"SHA-256 {hashlib.sha256(path.read_bytes()).hexdigest()}")
+
+
+def migrate_response(row: dict) -> dict:
+    """Ответ прежней формы (пункты ``z`` и ``ti_label``) → ответ новой формы (``invariance``, ADR-029).
+
+    Отправленный ответ без метки неизменности становится черновиком: аннотатор дозаполняет пункт 1 сам,
+    значение за него не подставляется. Остальные значения, включая комментарий, переносятся без изменений."""
+    old = row["values"]
+    values = {k: v for k, v in old.items() if k not in ("z", "ti_label")}
+    if old.get("z") == "0":
+        values["invariance"] = EXCLUDE
+    elif old.get("z") == "1" and old.get("ti_label") in LABELS:
+        values["invariance"] = old["ti_label"]
+    status = row["status"] if "invariance" in values or row["status"] != "submitted" else "draft"
+    return {**row, "values": values, "status": status}
+
+
+def migrate_responses(cfg: dict, path: Path, dry_run: bool = False) -> str:
+    """Перенос ответов из резервной копии в датасет конфигурации (разовая операция, ADR-029). Ответ пишется от
+    имени исходного аннотатора; пара «запись — аннотатор», уже имеющая ответ, останавливает перенос."""
+    import argilla as rg
+    from uuid import UUID
+
+    rows = [migrate_response(r) for r in read_backup(path)]
+    c = client(cfg)
+    ds = get_dataset(cfg, c)
+    payloads = {p["id"]: p for p in build_payloads(cfg)}
+    unknown = sorted({r["record_id"] for r in rows} - set(payloads))
+    if unknown:
+        raise RuntimeError(f"записи резервной копии отсутствуют в датасете: {unknown}")
+    present = {(r["record_id"], r["user_id"]) for r in response_rows(c, ds)}
+    clash = sorted({(r["record_id"], r["username"]) for r in rows if (r["record_id"], r["user_id"]) in present})
+    if clash:
+        raise RuntimeError(f"у этих записей уже есть ответы: {clash}")
+    by_record: dict[str, list] = {}
+    for r in rows:
+        by_record.setdefault(r["record_id"], []).extend(
+            rg.Response(question_name=name, value=value, user_id=UUID(r["user_id"]), status=r["status"])
+            for name, value in r["values"].items() if value is not None)
+    lines = [f"{r['record_id']} {r['username']}: {r['status']}, пункт 1 — {r['values'].get('invariance', 'не заполнен')}"
+             for r in rows]
+    if not dry_run:
+        ds.records.log([argilla_record(payloads[pid], responses) for pid, responses in by_record.items()],
+                       batch_size=LOG_BATCH)
+    return "\n".join([f"{cfg['argilla']['dataset']}: {'будет перенесено' if dry_run else 'перенесено'} "
+                      f"ответов {len(rows)}"] + lines)
+
+
 def normalize_response(values: dict) -> dict:
-    """Значения ответа в типы схемы записи: метки 0/1, списки, целые ``webpage_id``."""
+    """Значения ответа в типы схемы записи: метки 0/1, списки, целые ``webpage_id``. Пункт 1 формы даёт сразу
+    два поля записи: неизменность ответа и её вид (ADR-029)."""
     def as_int(v):
         return int(v) if v not in (None, "") else None
 
     ids, bad_ids = [], []
     for s in _lines(values.get("supporting_ids")):
         (ids if re.fullmatch(r"\d+", s) else bad_ids).append(int(s) if s.isdigit() else s)
+    invariance = values.get("invariance")
     return {
-        "time_invariant": as_int(values.get("z")),
+        "time_invariant": None if invariance is None else int(invariance != EXCLUDE),
         "exclusion_rules": sorted(values.get("excl") or []),
         "answerable": as_int(values.get("answerable")),
-        "label": values.get("ti_label"),
+        "label": invariance if invariance in LABELS else None,
         "anchor_date": (values.get("anchor_date") or "").strip() or None,
         "question_type": values.get("question_type"),
         "category": values.get("category"),
@@ -1450,13 +1701,13 @@ def normalize_response(values: dict) -> dict:
 def validate_annotation(a: dict) -> list[str]:
     """Нарушения порядка разметки (инструкция аннотатора, §1): сообщаются, строки не отбрасываются."""
     problems = []
+    if a["time_invariant"] is None:
+        problems.append("нет ответа в пункте 1")
     if a["time_invariant"] == 0 and not a["exclusion_rules"] and not a["comment"]:
-        problems.append("z = 0 без правила и комментария")
+        problems.append("исключение без правила и комментария")
     if a["time_invariant"] == 1:
         if a["answerable"] is None:
-            problems.append("z = 1 без отвечаемости")
-        if not a["label"]:
-            problems.append("z = 1 без метки инвариантности")
+            problems.append("вопрос оставлен без отвечаемости")
         if not a["anchor_date"] or not ANCHOR_RE.match(a["anchor_date"]):
             problems.append("дата-якорь отсутствует или в неверном формате")
         if a["answerable"] == 1 and not a["answer_canonical_fixed"]:
@@ -1474,23 +1725,15 @@ def validate_annotation(a: dict) -> list[str]:
 def pull(cfg: dict) -> str:
     c = client(cfg)
     ds = get_dataset(cfg, c)
-    users = {u.id: u.username for u in c.users}
     rows, problems = [], []
-    for rec in ds.records(with_responses=True):
-        by_user: dict = {}
-        for resp in rec.responses:
-            by_user.setdefault(resp.user_id, {"values": {}, "status": None})
-            by_user[resp.user_id]["values"][resp.question_name] = resp.value
-            by_user[resp.user_id]["status"] = str(getattr(resp.status, "value", resp.status))
-        for user_id, r in by_user.items():
-            if r["status"] != "submitted":
-                continue
-            username = users.get(user_id, str(user_id))
-            row = {"draft_id": rec.id, "annotator": username.upper(), **normalize_response(r["values"])}
-            issues = validate_annotation(row)
-            row["problems"] = issues
-            problems += [f"{rec.id} {row['annotator']}: {p}" for p in issues]
-            rows.append(row)
+    for r in response_rows(c, ds):
+        if r["status"] != "submitted":
+            continue
+        row = {"draft_id": r["record_id"], "annotator": r["username"].upper(), **normalize_response(r["values"])}
+        issues = validate_annotation(row)
+        row["problems"] = issues
+        problems += [f"{row['draft_id']} {row['annotator']}: {p}" for p in issues]
+        rows.append(row)
     rows.sort(key=lambda r: (r["draft_id"], r["annotator"]))
     out = REPO_ROOT / cfg["paths"]["annotations"]
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
@@ -1498,8 +1741,11 @@ def pull(cfg: dict) -> str:
     for r in rows:
         per[r["annotator"]] = per.get(r["annotator"], 0) + 1
     lines = [f"{out.relative_to(REPO_ROOT)}: ответов {len(rows)} ({', '.join(f'{k} — {v}' for k, v in sorted(per.items()))})"]
-    complete = sum(1 for d in {r["draft_id"] for r in rows} if sum(r["draft_id"] == d for r in rows) >= 3)
-    lines.append(f"записей с тремя ответами: {complete}")
+    counts = Counter(r["draft_id"] for r in rows)
+    lines.append(f"записей с тремя ответами: {sum(n >= 3 for n in counts.values())}")
+    over = sorted(d for d, n in counts.items() if n > 3)
+    if over:
+        lines.append(f"записи с лишними ответами (больше трёх): {over}")
     if problems:
         lines.append(f"нарушения ({len(problems)}):\n  " + "\n  ".join(problems))
     return "\n".join(lines)
@@ -1510,7 +1756,7 @@ def pull(cfg: dict) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["setup", "preflight", "push", "update-settings", "verify", "progress",
-                                            "pull", "delete", "retire"])
+                                            "pull", "delete", "retire", "backup", "migrate-responses", "close"])
     parser.add_argument("--config", default=DEFAULT_CONFIG)
     parser.add_argument("--workspace", default=None, help="рабочее пространство (по умолчанию из конфигурации)")
     parser.add_argument("--dataset", default=None, help="датасет (по умолчанию из конфигурации)")
@@ -1521,7 +1767,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--user", action="append", default=[], help="retire: учётная запись к удалению (можно несколько)")
     parser.add_argument("--workspace-name", action="append", default=[],
                         help="retire: пустое рабочее пространство к удалению (можно несколько)")
-    parser.add_argument("--dry-run", action="store_true", help="retire: только показать, что будет снято")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="retire, migrate-responses: только показать, что будет сделано")
+    parser.add_argument("--backup", type=Path, default=None,
+                        help="backup, migrate-responses, retire, close: файл резервной копии ответов")
+    parser.add_argument("--yes", action="store_true", help="close: действительно удалить рабочий датасет")
     return parser
 
 
@@ -1530,6 +1780,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     load_env()
     cfg = load_config(REPO_ROOT / args.config)
     production = (cfg["argilla"]["workspace"], cfg["argilla"]["dataset"])
+    backup_path = REPO_ROOT / args.backup if args.backup else None      # абсолютный путь остаётся как есть
+    if args.command in ("backup", "migrate-responses") and backup_path is None:
+        raise SystemExit(f"{args.command}: нужен --backup")
     if args.workspace:
         cfg["argilla"]["workspace"] = args.workspace
     if args.dataset:
@@ -1552,7 +1805,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif args.command == "delete":
         print(delete_dataset(cfg, production))
     elif args.command == "retire":
-        print("\n".join(retire(cfg, production, args.dataset, args.user, args.workspace_name, args.dry_run)))
+        print("\n".join(retire(cfg, production, args.dataset, args.user, args.workspace_name, args.dry_run, backup_path)))
+    elif args.command == "backup":
+        print(backup(cfg, backup_path))
+    elif args.command == "migrate-responses":
+        print(migrate_responses(cfg, backup_path, args.dry_run))
+    elif args.command == "close":
+        print(close_round(cfg, backup_path, args.yes))
     return 0
 
 

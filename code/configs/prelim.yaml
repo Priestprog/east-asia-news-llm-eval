@@ -1,0 +1,61 @@
+# Предварительные эксперименты (ADR-030): python -m code.prelim (make prelim).
+# Все случайные величины порождаются генераторами numpy, засеянными seed и номером задачи,
+# поэтому повторный запуск даёт те же таблицы. Бутстреп-интервалы долей — как в аудите: B = 10^4, тот же seed.
+seed: 20260917
+B: 10000
+
+# Фильтр аннотаторов (предложение 2): гамма_1 и гамма_0 моделируются отдельно для нестатических
+# и статических записей, pi_G — по формуле Байеса при заданной pi.
+filter:
+  pi: 0.5                       # пессимистичная доля нестатических черновиков (как в тексте предложения 2)
+  eps_grid: [0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.25, 0.3]   # beta = eps
+  n_mc: 1000000                 # записей каждого класса на точку сетки
+  rho: 0.2                      # внутриклассовая корреляция ошибок для условия correlated
+  pool_size: 15                 # пул A1–A15 (ADR-028): eps_r равномерно на [0, 2 eps], среднее eps
+  min_hits: 10                  # точка моделирования рисуется, если прошедших фильтр нестатических >= min_hits
+
+# Согласие alpha_G по метке статичности в зависимости от pi и eps (парадокс распространённости).
+agreement:
+  pis: [0.05, 0.2, 0.5]
+  eps_grid: [0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]
+  n_records: [30, 300]          # промежуточная проверка (первые 30 записей) и весь пул
+  n_rep: 200
+  rho: 0.2
+  threshold: 0.67               # порог alpha_G (ADR-005, промежуточная проверка ADR-027)
+
+# Оценка (pi, eps, beta) и pi_G по частотам числа голосов (предложение 3).
+estimation:
+  n_records: [30, 100, 300, 1000]
+  n_rep: 500
+  scenarios:
+    - {name: base,       pi: 0.2,  eps: 0.1, beta: 0.1, rho: 0.0}
+    - {name: rare,       pi: 0.05, eps: 0.1, beta: 0.1, rho: 0.0}
+    - {name: correlated, pi: 0.2,  eps: 0.1, beta: 0.1, rho: 0.2}
+    - {name: pool,       pi: 0.2,  eps: 0.1, beta: 0.1, rho: 0.0, pool_size: 15}
+
+# Построение пула (данные репозитория; черновики первой версии — только сводка по типам).
+pool:
+  drafts_main: data/golden_set/drafts/drafts.jsonl
+  drafts_pilot: data/golden_set/v0.1-pilot/drafts.jsonl
+  candidates: data/golden_set/drafts/candidates.jsonl
+  drafts_v1: data/_cache/drafts_main_v1.jsonl          # не в репозитории; публикуется сводка по типам
+  sampled: data/seed_pool/sampled_documents.jsonl
+  corpus_counts: data/corpus_snapshot/netloc_month_counts.csv
+  corpus_meta: data/corpus_snapshot/meta.json
+  progress_snapshot: results/prelim/annotation_progress.json   # снимок хода разметки (make annotation-progress)
+  # Регион домена корпуса: домены выборки — по code/configs/sampling.yaml, остальные — по месту издания.
+  regions:
+    Гонконг: [www.hk01.com, news.mingpao.com, www.etnet.com.hk, www.am730.com.hk, orientaldaily.on.cc,
+              inews.hket.com, topick.hket.com, www2.hkej.com]
+    КНР: [world.people.com.cn, finance.people.com.cn, www.ithome.com]
+    Тайвань: [www.chinatimes.com, news.ltn.com.tw, www.nownews.com, www.cna.com.tw, news.sina.com.tw]
+    Сингапур: [www.zaobao.com.sg]
+    Франция (RFI): [www.rfi.fr]
+    Reuters (кит. служба): [cn.reuters.com]
+
+# Ретривер промышленной системы на черновиках: топ-20 по вопросу и его переводам (make main-topk, topk).
+retrieval:
+  caches:
+    - data/_cache/retrieval/main_top20.jsonl
+    - data/_cache/retrieval/pilot_top20.jsonl
+  ks: [1, 3, 5, 10, 20]

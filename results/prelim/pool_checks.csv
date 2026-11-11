@@ -1,0 +1,7 @@
+check,label,main_pass,main_n,pilot_pass,pilot_n,pilot_controls_n
+date_in_question,дата или период в формулировке вопроса,270,270,25,30,5
+evidence_in_document,цитата-свидетельство дословно есть в документе,270,270,30,30,5
+evidence_len_ok,цитата не длиннее 300 символов,243,270,26,30,5
+anchor_format_ok,формат даты-якоря,270,270,30,30,5
+not_compound,вопрос не составной,270,270,30,30,5
+no_markers,"нет маркеров правил E1, E2, E4",266,270,24,30,5

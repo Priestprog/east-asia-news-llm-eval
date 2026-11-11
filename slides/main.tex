@@ -1,7 +1,5 @@
 \documentclass[t]{beamer}
 
-% \graphicspath{{figs}}  % your figures here
-
 \usepackage{cmap}
 \usepackage[T2A,T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -13,13 +11,14 @@
 \usepackage{csquotes}
 \usepackage{amssymb,amsfonts,amsmath}
 
-% Оформление: тема Warsaw, формат 4:3, шрифт 11pt, содержимое прижато к верху слайда;
-% в шапке разделы и подразделы, в подвале автор, краткое название и номер слайда.
+% Промежуточный доклад (M-talk): титул, цели, работа на одном слайде, постановка, решение,
+% эксперимент, итог; литература — в приложении. Слайды извлечены из paper/main.tex.
+% Оформление: тема Warsaw, формат 4:3, 11pt; в шапке разделы, в подвале автор, краткое название и номер.
 \usetheme{Warsaw}
 \setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}  % без навигации по разделам: место нужно содержимому
 \setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
 \setbeamerfont{title}{size=\large}
-\setbeamerfont{section in toc}{series=\bfseries}
 \setbeamertemplate{footline}{%
     \leavevmode%
     \hbox{%
@@ -34,6 +33,13 @@
 \definecolor{vblue}{rgb}{0.2,0.2,0.7}  % основной цвет темы (structure)
 \newcommand{\key}[1]{\textcolor{red}{\textbf{#1}}}  % «Дано», «Найти», «Критерий»
 \let\mathrm\mathsf  % прямые обозначения в формулах набираются тем же рубленым шрифтом, что и текст
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{caption label separator}{.\ }
+\setbeamerfont{caption}{size=\scriptsize}
+\setlength{\abovecaptionskip}{1ex}
+\newcommand{\done}{\textcolor{green!45!black}{$\checkmark$}}
+\newcommand{\now}{\textcolor{orange!85!black}{$\bullet$}}
+\newcommand{\todo}{\textcolor{gray}{$\circ$}}
 
 % Обозначения стандарта v2 (docs/decisions.md, ADR-016); макросы совпадают с paper/main.tex.
 \newcommand{\I}{\mathbb{I}}
@@ -48,16 +54,12 @@
 \newcommand{\refuse}{\bot}
 \newcommand{\NA}{\mathrm{NA}}
 \newcommand{\mcorr}{m_J^{\mathrm{corr}}}
-\newcommand{\CP}{\mathrm{CP}}
-\newcommand{\AR}{\mathrm{AR}}
-\newcommand{\FAR}{\mathrm{FAR}}
 \newcommand{\rS}{r_{S}}
 \newcommand{\rmin}{r_{\min}}
 \newcommand{\DC}{\Delta_{\mathrm{C}}}
 \newcommand{\Mdet}{M_{\mathrm{det}}}
 \newcommand{\MQ}{M'_{Q}}
 \DeclareMathOperator*{\argmax}{arg\,max}
-\DeclareMathOperator*{\argmin}{arg\,min}
 
 \title[ВКР: оценка ответов LLM по новостям]{\texorpdfstring{%
     \textbullet\ Выпускная квалификационная работа\ \textbullet\\
@@ -69,9 +71,9 @@
     Научный руководитель: д.\,ф.-м.\,н. К.\,В.~Воронцов}%
     {Багров Александр Михайлович}}
 \institute{%
-    Код, данные и текст работы доступны в репозитории\\
+    Промежуточный доклад. Код, данные и текст работы:\\
     \texttt{github.com/Priestprog/east-asia-news-llm-eval}}
-\date{ВМК МГУ\quad\textbullet\quad 2026}
+\date{ВМК МГУ\quad\textbullet\quad ноябрь 2026}
 
 \begin{document}
 
@@ -79,183 +81,227 @@
     \titlepage
 \end{frame}
 
-\begin{frame}[plain,c]{Содержание}
-    \tableofcontents
-\end{frame}
-
 %----------------------------------------------------------------------------------------
-\section{Задача и мотивация}
-\subsection{Объект исследования и проблема}
+\section{Цели}
 
-\begin{frame}{Объект исследования и проблема}
-    Промышленная RAG-система <<Chinese Media Analysis>> (ИВ~РАН) отвечает по-русски на вопросы по 23,9~млн фрагментов китайскоязычных СМИ, но качество её ответов до сих пор оценивалось только качественно.
-
-    \bigskip
-    \textbf{Проблемы:}
-    \begin{itemize}
-        \item готовые средства оценки RAG опираются на невалидированного \emph{LLM-судью};
-        \item существующие наборы вопросов \emph{устаревают}, так как ответы зависят от времени;
-        \item сравнение промышленной системы с открытыми моделями не проводилось.
-    \end{itemize}
-\end{frame}
-
-\subsection{Цель и идея решения}
-
-\begin{frame}{Цель и идея решения}
-    \textbf{Цель:} построить систему оценки качества \emph{ответов} $f(q)=(\hat a,\hat S)$ на вопросы о новостном корпусе: эталонную выборку, валидированные метрики и статистический протокол сравнения.
-
-    \bigskip
-    \textbf{Решение:}
-    \begin{enumerate}
-        \item Ограничиться \emph{статическими} вопросами: $\Inv(q)$~--- ответ не меняется при $t\ge t_0$.
-        \item Построить \emph{эталонную выборку} $G=G^+\sqcup G^{\refuse}$ с разметкой $R=3$ аннотаторами и согласием $\alpha_G$ Криппендорфа.
-        \item Отобрать метрики $M'\subset M$ по согласию с людьми и сравнить 13~систем по $Q(f)$.
-    \end{enumerate}
-\end{frame}
-
-%----------------------------------------------------------------------------------------
-\section{Постановка задачи и методика}
-\subsection{Постановка задачи}
-
-\begin{frame}{Постановка задачи: данные и эталонная выборка}
-    \key{Дано:}
-    \begin{itemize}
-        \item снимок корпуса $D_{t_0}=\{d_j\}_{j=1}^N$, $d_j=(\iota_j,u_j,\tau_j,o_j,x_j^{zh},x_j^{ru})$, $\tau_j\le t_0$;
-        \item пространства $\mathcal{Q}$, $\mathcal{A}=\mathcal{A}^+\sqcup\{\refuse\}$ ($\refuse$~--- отказ), $2^{\mathcal{I}}$;
-        \item \emph{статичность} вопроса и её оценка по $R$ аннотаторам:
-    \end{itemize}
-    \begin{gather*}
-        \Inv(q)\iff\exists\,a^*(q)\in\mathcal{A}^+:\ \forall t\ge t_0\quad a^*(q,t)=a^*(q),\\
-        \widehat{\Inv}(q)=\I\Bigl[\textstyle\sum_{r=1}^{R} z_r(q)=R\Bigr];
-    \end{gather*}
-    \begin{itemize}
-        \item \emph{эталонная выборка} $G=G^+\sqcup G^{\refuse}$,\\
-            $G^+=\{(q_i,A^*_i,S^*_i,\mu_i)\}_{i=1}^{n_+}$, $\widehat{\Inv}(q_i)=1$.
-    \end{itemize}
-\end{frame}
-
-\begin{frame}{Постановка задачи: системы и метрики}
-    \key{Дано} (продолжение):
-    \begin{itemize}
-        \item класс систем $\mathcal{H}=\{f:\mathcal{Q}\to\mathcal{A}\times2^{\mathcal{I}}\}$, $f(q)=(\hat a,\hat S)$;
-        \item оцениваемые системы
-            \[
-                \Heval=\{\fprod\}\cup\{f_0^{(\ell)}\}_{\ell\in\Lm}\cup\{f_\rho^{(\ell)}\}_{\ell\in\Lm},
-            \]
-            где $\fprod(q)=\gprod(q,\rprod(q))$, $f_0^{(\ell)}(q)=(g_\ell(q),\varnothing)$,\\
-            $f_\rho^{(\ell)}(q)=g_\ell(q,\rprod(q))$;
-        \item метрики $M=\{m_k\}$, $m_k:\mathcal{A}\times2^{\mathcal{I}}\times G_i\to[0,1]\cup\{\NA\}$;
-        \item оценки людей $\bar h_{i,f}$ на $G_h\subset G^+$.
-    \end{itemize}
-\end{frame}
-
-\begin{frame}{Постановка задачи: найти и критерий}
-    \small
-    \key{Найти:} выборку $G$; валидированное подсемейство метрик и лучшую систему:
-    \begin{gather*}
-        M'=\{m_k\in M:\ \rS(m_k,\bar h)\ge\rmin\}\cup\Mdet,\quad \rmin=0{,}5;\\
-        Q(f)=\sum_{m_k\in\MQ} w_k\,\bar m_k(f);\\
-        f^\star=\argmax_{f\in\Heval} Q(f)=\argmin_{f\in\Heval}\sum_{m_k\in\MQ} w_k\bigl(1-\bar m_k(f)\bigr)
-    \end{gather*}
-    (взвешенная доля ошибок).
+\begin{frame}{Цель работы и результат}
+    \footnotesize
+    \textbf{Объект:} промышленная RAG-система <<Chinese Media Analysis>> ИВ~РАН отвечает по-русски на вопросы по 23,9~млн фрагментов китайскоязычных СМИ.
 
     \medskip
-    \key{Критерий:} первичная метрика $\mcorr$ (иначе F1); парный бутстреп по вопросам ($B=10^4$), двусторонний критерий Уилкоксона, поправка Холма в четырёх семьях, уровень значимости $0{,}05$, размер эффекта $\DC$~Клиффа; различие установлено при $p_{\mathrm{Holm}}<0{,}05$ и $\bar\delta>0$.
+    \textbf{Цель:} построить систему оценки \emph{ответов} $f(q)=(\hat a,\hat S)$ на вопросы по новостному корпусу: эталонную выборку, метрики, сверенные с оценками людей, и статистический протокол сравнения систем.
 
     \medskip
-    \textbf{Основная гипотеза} $H_1$: $Q(\fprod)>Q(f_0^{(\ell)})$ для всех $\ell\in\Lm$.
+    \textbf{Результат:}
+    \scriptsize
+    \begin{itemize}
+        \setlength\itemsep{1pt}
+        \item подтверждена гипотеза устаревания эталонов: за 30 месяцев сменились правильные ответы у 89\,\% быстро меняющихся вопросов и даже у трети (31\,\%) медленно меняющихся;
+        \item доказаны три утверждения о статическом эталоне: искажение сравнения систем~--- не больше удвоенной доли устаревших ответов; граница доли нестатических вопросов, оставшихся после проверки разметчиками; голоса разметчиков о статичности~--- смесь биномиальных распределений;
+        \item \textbf{эталонная выборка \texttt{v1.0} построена:} 286 статических вопросов, 23 из них с правильным ответом <<не знаю>>; 15 аннотаторов, 900 ответов, спорные записи разобрал эксперт; правильный документ в выдаче поисковика системы есть лишь примерно у четверти вопросов;
+        \item частичный замер 5 открытых моделей без поиска и с поиском на 50 вопросах: F1 не выше 22\,\%, поиск значимо не помогает ни одной модели.
+    \end{itemize}
 \end{frame}
 
-\subsection{Методика построения}
-
-\begin{frame}{Методика: построение эталонной выборки}
-    \small
-    \begin{enumerate}
-        \item \textbf{Отбор и черновики.} Стратифицированный отбор документов (домен $\times$ месяц $\times$ категория, переизбыток $\times2$); черновики $(q,a,S,\text{evidence})$ генератором $\gdraft$ на модели $\ldraft\notin\Lm$; 388 старых вопросов~--- исходный пул.
-        \item \textbf{Разметка.} $R=3$ независимых аннотатора (не менее одного читающего по-китайски); правила исключения $E_1$--$E_5$; классы FreshQA: never-changing и slow-changing с датой-якорем.
-        \item \textbf{Согласие и сборка $G$.} $\alpha_G\ge0{,}67$ Криппендорфа; попарный F1 ответов $\ge0{,}8$; включение при единогласии, иначе адъюдикация; пилот 30 $\to$ полный прогон $\to$ заморозка \texttt{v1.0}.
-    \end{enumerate}
+\begin{frame}{Работа на одном слайде}
+    \input{one_slide_body}
 \end{frame}
 
-\begin{frame}{Методика: метрики и сравнение систем}
-    \small
+%----------------------------------------------------------------------------------------
+\section{Постановка}
+
+\begin{frame}{Постановка: гипотеза, модель, критерии качества}
+    \footnotesize
+    \key{Гипотеза:} на статических вопросах сравнение систем не зависит от даты проверки; статичность надёжно определяет единогласие трёх людей.
+
+    \smallskip
+    \key{Модель:} снимок $D_{t_0}$; системы $f(q)=(\hat a,\hat S)$,
+    \[
+        \Heval=\{\fprod\}\cup\{f_0^{(\ell)}\}_{\ell\in\Lm}\cup\{f_\rho^{(\ell)}\}_{\ell\in\Lm},\quad |\Heval|=13;
+    \]
+    \vspace{-2ex}
+    \begin{gather*}
+        \Inv(q)\iff\exists\,a^*(q):\ \forall t\ge t_0\ \ a^*(q,t)=a^*(q);\\
+        \widehat{\Inv}(q)=\I\Bigl[\textstyle\sum_{r=1}^{3} z_r(q)=3\Bigr],\quad
+        G=G^+\sqcup G^{\refuse},\quad G^+=\{(q_i,A^*_i,S^*_i,\mu_i)\}_{i=1}^{n_+}.
+    \end{gather*}
+    \key{Критерии:} $M'=\{m_k:\ \rS(m_k,\bar h)\ge0{,}5\}\cup\Mdet$,
+    \[
+        f^\star=\argmax_{f\in\Heval} Q(f),\qquad Q(f)=\sum_{m_k\in\MQ} w_k\,\bar m_k(f);
+    \]
+    различие систем: парный бутстреп ($B=10^4$), Уилкоксон, поправка Холма, $p<0{,}05$, $\DC$ Клиффа.
+
+    \smallskip
+    \key{В эксперименте проверяем:} $H_1$: $Q(\fprod)>Q(f_0^{(\ell)})$; $H_2$: $Q(\fprod)>Q(f_\rho^{(\ell)})$; $H_3$: поиск помогает каждой модели; $H_4$: $\rS(\mcorr,\bar h)\ge0{,}5$; $H_5$: самопредпочтение судьи незначимо.
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+\section{Решение}
+
+\begin{frame}{Решение: свойства и алгоритм}
+    \footnotesize
+    \textbf{Утв.~1 (устаревание эталона).} $|\bar\delta-\bar\delta^{(t)}|\le2\bar s(t)$, граница достижима; на статических вопросах $\bar s(t)=0$.
+
+    \smallskip
+    \textbf{Утв.~2 (три аннотатора и эксперт при 2:1).} При независимых ошибках $\varepsilon$, $\beta$:
+    \[
+        \pi_G\le\frac{4\pi\varepsilon^3}{(1-\pi)(1-\beta)^3}\quad(\text{при }\pi=0{,}5,\ \varepsilon=\beta=0{,}1:\ \pi_G\approx0{,}004);
+    \]
+    единогласие без эксперта~--- $0{,}0014$, но теряет 27\,\% статических; большинство 2 из 3~--- $0{,}028$; один аннотатор~--- $0{,}1$.
+
+    \smallskip
+    \textbf{Утв.~3 (оценка по голосам).} $k(q)=\sum_r z_r\sim\pi\,\mathrm{Bin}(3,\bar\varepsilon)+(1-\pi)\,\mathrm{Bin}(3,1-\bar\beta)$; параметры идентифицируемы, $\hat\pi_G$ состоятельна.
+
+    \smallskip
+    \textbf{Алгоритм:}
     \begin{enumerate}
-        \setcounter{enumi}{3}
-        \item \textbf{Метрики $M$.} По эталону: EM, F1, BERTScore, $\mcorr$ (новый критерий); цитирование: $\CP_{\mathrm{id}}$, $\mathrm{CR}_{\mathrm{id}}$, $\CP_{\mathrm{ent}}$; отказы: $\AR$, $1-\FAR$; поиск: Hit@$K$, Recall@$K$, MRR, nDCG@$K$. Существующий судья по семи критериям~--- кандидатное подсемейство.
-        \item \textbf{Валидация $M'$.} Оценки людей на $G_h$ ($n_h=100$); отбор по $\rS\ge\rmin=0{,}5$ с бутстреп-интервалом; согласие людей $\alpha_h$; проверка самопредпочтения судьи ($H_5$).
-        \item \textbf{Прогоны и статистика.} 13 систем при temperature~$0$; $Q(f)$, парный бутстреп, Уилкоксон, Холм, $\DC$~Клиффа; разбивка по стратам.
+        \setlength\itemsep{0pt}
+        \item отбираем 300 статей, поровну по регионам, сайтам и месяцам;
+        \item модель предлагает варианты вопроса по статье; выбираем так, чтобы 8 типов были поровну;
+        \item каждый вопрос независимо проверяют три разметчика из 15;
+        \item вопрос входит в эталон, если все трое единогласно признали его статическим и ответили одинаково; при 2:1 решает эксперт;
+        \item измеряем согласие разметчиков и фиксируем эталон \texttt{v1.0};
+        \item сравниваем 13 систем по метрикам, согласованным с людьми.
     \end{enumerate}
 \end{frame}
 
 %----------------------------------------------------------------------------------------
-\section{Эксперименты}
-\subsection{Базовый эксперимент: аудит FreshQA}
+\section{Эксперимент}
 
-\begin{frame}{Базовый эксперимент: устаревание эталонов FreshQA}
-    \small
-    \textbf{Данные:} FreshQA, 600 вопросов трёх типов; версия от 15.10.2023 против 74 более поздних версий до 21.04.2026.
+\begin{frame}{Эксперимент 1: эталоны существующих наборов устаревают}
+    \footnotesize
+    \textbf{Цель:} проверить корректность постановки. \textbf{Данные:} FreshQA, 600 вопросов трёх типов; версия от 15.10.2023 против 74 поздних версий до 21.04.2026.
     \begin{columns}[c]
-        \begin{column}{0.6\textwidth}
+        \begin{column}{0.62\textwidth}
             \includegraphics[width=\linewidth]{../results/figures/main_message.pdf}
         \end{column}
-        \begin{column}{0.38\textwidth}
-            \footnotesize
-            \setlength{\leftmargini}{1.4em}
+        \begin{column}{0.36\textwidth}
+            \scriptsize
+            \setlength{\leftmargini}{1.2em}
             Через 30 месяцев изменились эталоны:
             \begin{itemize}
-                \item быстро меняющихся:\\ \textbf{89\,\%}
-                \item медленно меняющихся:\\ \textbf{31\,\%}
-                \item неизменных:\\ \textbf{не более 6\,\%}
+                \item быстро меняющихся: \textbf{89\,\%}
+                \item медленно меняющихся: \textbf{31\,\%}
+                \item неизменных: \textbf{не более 6\,\%}
             \end{itemize}
+            CDQA: 78\,\% вопросов времязависимы; ChronoQA: время неявно у 61\,\%; DRAGOn: 0\,\% вопросов первой версии в последней.
         \end{column}
     \end{columns}
     \medskip
-    \textbf{Вывод:} эталон сохраняют только статические вопросы, но разметку статичности нужно проверять: среди изменившихся <<неизменных>> вопросов есть ошибочно размеченные.
+    \textbf{Анализ ошибки:} граница сдвига разности систем $2\bar s(t)$~--- 0,62 и 1,77 у медленно и быстро меняющихся вопросов. Эталон сохраняют только статические вопросы, но разметку статичности нужно проверять: среди изменившихся <<неизменных>> есть ошибочно размеченные.
 \end{frame}
 
-\subsection{План основного эксперимента}
-
-\begin{frame}{План основного эксперимента}
+\begin{frame}{Эксперимент 2: фильтр аннотаторов и согласие (синтетика)}
+    \scriptsize
+    \textbf{Цель:} проверить утверждения 2 и 3 на данных с известной истиной ($10^6$ записей на точку).
+    \begin{center}
+        \includegraphics[width=0.96\linewidth]{../results/figures/prelim_filter.pdf}
+    \end{center}
+    \vspace{-1ex}
     \begin{itemize}
-        \item \textbf{Системы} ($|\Heval|=13$): $\fprod$ (Qdrant + SearchAPI + генератор) и $\Lm$~--- шесть открытых моделей провайдера ИВ~РАН в режимах без поиска $f_0^{(\ell)}$ и с общим ретривером $f_\rho^{(\ell)}$.
-        \item \textbf{Размеры:} $n=200$--$300$ вопросов ($n\ge150$), $n_{\refuse}\approx0{,}1\,n$, $R=3$, $n_h=100$.
-        \item \textbf{Бюджет:} разметка $\approx21$~ч на аннотатора; $\approx4750$ генераций ($\approx40$~ч); судья $\approx25$~ч.
-        \item \textbf{Гипотезы:} $H_1$--$H_3$~--- сравнение по $Q(f)$; $H_4$~--- $\rS(\mcorr,\bar h)\ge0{,}5$, $\alpha_h\ge0{,}67$; $H_5$~--- самопредпочтение судьи незначимо.
+        \setlength\itemsep{0pt}
+        \item расчёт по формуле утверждения~2 совпал с моделированием: нестатический вопрос проходит проверку с вероятностью 0,00104 при расчётной 0,001; случайные тройки из 15 разметчиков дают ту же долю ($\pi_G=0{,}0013$);
+        \item коррелированные ошибки разметчиков поднимают $\pi_G$ в 10 раз;
+        \item оценка $\hat\pi_G$ по голосам точна только на большой выборке~--- от нескольких сотен вопросов.
     \end{itemize}
 \end{frame}
 
-\begin{frame}{План основного эксперимента: таблица результатов}
+\begin{frame}{Эксперимент 3: эталонная выборка \texttt{v1.0}}
+    \scriptsize
+    \textbf{Цель:} построить статический эталон над снимком корпуса и измерить качество разметки. \textbf{Данные:} 300 позиций, 15 аннотаторов, 900 ответов (2--6 ноября 2026), эксперт по 8 спорным записям.
     \begin{center}
-        \footnotesize
+        \includegraphics[width=0.74\linewidth]{../results/figures/golden_composition.pdf}
+    \end{center}
+    \vspace{-1ex}
+    \begin{itemize}
+        \setlength\itemsep{0pt}
+        \item \textbf{286 вопросов}: 263 с ответом и 23 с правильным ответом <<не знаю>>; 30 вопросов для отладки, 256 для итогового сравнения; статьи из 5 регионов (КНР, Тайвань, Гонконг, Сингапур, RFI), 8 типов вопроса по 32--47;
+        \item исключены 14: 5 контрольных, 4 единогласно по $E_5$ (ложная предпосылка), 5 экспертом; по ответам~--- ни одной;
+        \item согласие разметчиков: есть ли ответ в архиве~--- 0,98, тип вопроса~--- 0,97, тема~--- 0,96; статичность~--- 0,75;
+        \item аннотаторы исправили ответ черновика у 24\,\% вопросов, алиасы~--- у 219; ретривер находит опорный документ в топ-20 у 25--36\,\% вопросов (нижняя и верхняя оценки).
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Эксперимент 4: частичный замер открытых моделей}
+    \scriptsize
+    \textbf{Цель:} первое измерение открытых моделей на эталоне (гипотеза $H_3$). \textbf{Данные:} 50 вопросов \texttt{v1.0} (40 из $G^+$, 10 из $G^{\refuse}$); temperature 0; выдача~--- топ-5 плотного $\rprod$; только детерминированные метрики.
+    \begin{center}
         \setlength{\tabcolsep}{4pt}
-        \begin{tabular}{@{}llccccc@{}}
+        \begin{tabular}{@{}lcccccc@{}}
             \toprule
-            Система & Режим & $\mcorr$ & F1 & $\CP_{\mathrm{id}}$ & $\AR$ & $Q(f)$ \\
+            & \multicolumn{2}{c}{F1, \%} & \multicolumn{2}{c}{$1-\mathrm{FAR}$, \%} & \multicolumn{2}{c}{AR, \%} \\
+            Модель & $f_0$ & $f_\rho$ & $f_0$ & $f_\rho$ & $f_0$ & $f_\rho$ \\
             \midrule
-            $\fprod$ & Qdrant + SearchAPI & $\dots$ & $\dots$ & $\dots$ & $\dots$ & $\dots$ \\
-            \midrule
-            $f_0^{(\ell_1)}$ & без поиска & $\dots$ & $\dots$ & $\NA$ & $\dots$ & $\dots$ \\
-            $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ \\
-            $f_0^{(\ell_6)}$ & без поиска & $\dots$ & $\dots$ & $\NA$ & $\dots$ & $\dots$ \\
-            \midrule
-            $f_\rho^{(\ell_1)}$ & $\rho_{\mathrm{prod}}$ & $\dots$ & $\dots$ & $\dots$ & $\dots$ & $\dots$ \\
-            $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ \\
-            $f_\rho^{(\ell_6)}$ & $\rho_{\mathrm{prod}}$ & $\dots$ & $\dots$ & $\dots$ & $\dots$ & $\dots$ \\
+            Qwen3.8-27B & 19 & 22 & 32 & 28 & 90 & 90 \\
+            DeepSeek-R1-Distill-32B & 10 & 13 & 40 & 40 & 80 & 90 \\
+            GigaChat-20B-A3B & 5 & 1 & 78 & 92 & 20 & 10 \\
+            Qwen3.6-27B & 20 & 19 & 50 & 42 & 80 & 60 \\
+            Qwen-AgentWorld-35B & 21 & 13 & 40 & 22 & 80 & 100 \\
+            GLM-4.1V-9B-Thinking & --- & --- & --- & --- & --- & --- \\
             \bottomrule
         \end{tabular}
     \end{center}
-    \small
-    В ячейках~--- $\bar m_k(f)$ с 95\,\%-м бутстреп-интервалом; звёздочка~--- значимое отличие от $\fprod$ после поправки Холма. Значения появятся после прогонов (январь--февраль 2027).
+    \begin{itemize}
+        \setlength\itemsep{0pt}
+        \item модели отвечают плохо: F1 $\le22\,\%$; Qwen и DeepSeek часто отказываются и на вопросах, где ответ есть; GigaChat почти не отказывается, но часто зацикливается~--- повторяет одну строку до предела длины ответа;
+        \item $H_3$ на подвыборке не подтверждается; опорный документ в топ-5 лишь у 16--27\,\% вопросов;
+        \item полный прогон: $\fprod$, судья, 256 вопросов test; GLM-4.1V~--- в процессе.
+    \end{itemize}
 \end{frame}
 
 %----------------------------------------------------------------------------------------
-\begin{frame}[plain]{Заключение}
+\section{Итог}
+
+\begin{frame}{Итог: способы построения эталона, данные, критерии}
+    \begin{center}
+        \scriptsize
+        \setlength{\tabcolsep}{2pt}
+        \begin{tabular}{@{}llccc@{}}
+            \toprule
+            Способ & Данные & \parbox{1.6cm}{\centering Доля устар. / нестатич.} & \parbox{1.1cm}{\centering Сдвиг $\le$} & \parbox{1.2cm}{\centering Потеря статич.} \\
+            \midrule
+            Без фильтра & FreshQA slow/fast & 31/89\,\% & 0,62/1,77 & --- \\
+            Метка авторов & FreshQA never & $\le$5,6\,\% & 0,11 & --- \\
+            Один аннотатор & модель, $\pi=0{,}5$ & 10\,\% & 0,20 & 10\,\% \\
+            Большинство 2/3 & модель & 2,8\,\% & 0,056 & 2,8\,\% \\
+            Единогласие 3/3 & модель & 0,14\,\% & 0,003 & 27\,\% \\
+            \textbf{3/3, при 2:1 эксперт} & модель & \textbf{0,39\,\%} & \textbf{0,008} & 5,2\,\% \\
+            Единогласие, $\eta=0{,}2$ & модель & 1,4\,\% & 0,029 & 23\,\% \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+    \scriptsize
+    \textbf{Выводы:}
     \begin{enumerate}
-        \item Будет формализована задача оценки качества ответов на статические вопросы по новостному корпусу: предикат $\Inv(q)$, класс систем $\Heval$, семейство метрик $M$, показатель $Q(f)$ и критерий сравнения.
-        \item Будет построена и опубликована эталонная выборка $G=G^+\sqcup G^{\refuse}$ ($n=200$--$300$) с разметкой $R=3$ аннотаторами, мерой согласия $\alpha_G$ и стабильными идентификаторами документов.
-        \item Будет получено валидированное подсемейство метрик $M'$, включающее метрику правильности по эталону $\mcorr$ и метрики цитирования и отказов, с оценкой согласия с человеком $\rS$.
-        \item Будет проведено первое систематическое сравнение промышленной системы с открытыми моделями (13~систем) с бутстреп-интервалами и поправкой Холма; проверены гипотезы $H_1$--$H_5$.
+        \setlength\itemsep{0pt}
+        \item ограничение статическими вопросами необходимо: эталон меняющихся вопросов устаревает за 2--3 года;
+        \item спорные вопросы (голоса 2:1) не выбрасываются, а передаются эксперту~--- четвёртому человеку; так теряется лишь 5\,\% хороших статических вопросов вместо 27\,\% при строгом единогласии, а доля нестатических остаётся ниже 0,5\,\%;
+        \item \textbf{эталон \texttt{v1.0} готов:} 286 вопросов, из них 23 с ответом <<не знаю>>; согласие разметчиков 0,96--0,98 по наличию ответа и типу вопроса; доля нестатических по голосам не выше 0,04\,\%;
+        \item ретривер промышленной системы находит опорный документ в топ-20 лишь у 25--36\,\% вопросов.
     \end{enumerate}
+    \textbf{Дальнейшие шаги:} полный прогон 13 систем; выбор судьи и валидация метрик на оценках людей; закрытые модели (Claude, GPT) как опорная группа сверху.
+\end{frame}
+
+%----------------------------------------------------------------------------------------
+\appendix
+\section*{Приложение}
+
+\begin{frame}{Приложение: основная литература}
+    \scriptsize
+    \begin{enumerate}
+        \setlength\itemsep{0pt}
+        \item Vu T. et al. FreshLLMs: Refreshing Large Language Models with Search Engine Augmentation~// ACL Findings, 2024.
+        \item Es S. et al. Ragas: Automated Evaluation of Retrieval Augmented Generation~// EACL Demos, 2024.
+        \item Chen Z. et al. A Question Answering Dataset for Temporal-Sensitive Retrieval-Augmented Generation~// Scientific Data, 2025.
+        \item Chernogorskii F. et al. DRAGOn: Designing RAG On Periodically Updated Corpus~// arXiv:2507.05713, 2025.
+        \item Norman J.\,D., Rivera M.\,U., Hughes D.\,A. Reliability without Validity: A Systematic, Large-Scale Evaluation of LLM-as-a-Judge Models~// arXiv:2606.19544, 2026.
+        \item Krippendorff K. Estimating the Reliability, Systematic Error and Random Error of Interval Data~// Educational and Psychological Measurement, 1970.
+        \item Artstein R., Poesio M. Inter-Coder Agreement for Computational Linguistics~// Computational Linguistics, 2008.
+        \item Dawid A.\,P., Skene A.\,M. Maximum Likelihood Estimation of Observer Error-Rates Using the EM Algorithm~// Applied Statistics, 1979.
+        \item Feinstein A.\,R., Cicchetti D.\,V. High Agreement but Low Kappa: I. The Problems of Two Paradoxes~// J. Clin. Epidemiol., 1990.
+        \item Bowyer S., Aitchison L., Ivanova D.\,R. Position: Don't Use the CLT in LLM Evals With Fewer Than a Few Hundred Datapoints~// arXiv:2503.01747, 2025.
+    \end{enumerate}
+    Полный список (59 работ с вердиктами по гипотезам)~--- \texttt{LINKREVIEW.md} в репозитории.
 \end{frame}
 
 \end{document}

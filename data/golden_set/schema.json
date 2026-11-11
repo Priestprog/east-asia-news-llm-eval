@@ -192,9 +192,9 @@
           "description": "Стабильный идентификатор документа ι_j в webmedia.webpages (колонка id)."
         },
         "urn_uuid": {
-          "type": "string",
+          "type": ["string", "null"],
           "format": "uuid",
-          "description": "UUID записи WARC (WARC-Record-ID без обёртки urn:uuid:)."
+          "description": "UUID записи WARC (WARC-Record-ID без обёртки urn:uuid:); null — у документа S*, найденного аннотатором в топ-20 ретривера, если его WARC-UUID не выгружался (документ однозначно задаётся webpage_id)."
         },
         "uri": {
           "type": "string",
@@ -212,10 +212,9 @@
           "description": "Источник o_j: доменное имя (netloc) издания."
         },
         "evidence_span_ru": {
-          "type": "string",
-          "minLength": 1,
+          "type": ["string", "null"],
           "maxLength": 300,
-          "description": "Короткий фрагмент машинного перевода, влекущий ответ (не более 300 символов)."
+          "description": "Короткий фрагмент машинного перевода, влекущий ответ (не более 300 символов). Задаётся у одного документа записи — документа-источника, если он входит в S*, иначе у первого документа S*; у остальных документов S* — null."
         },
         "evidence_span_zh": {
           "type": ["string", "null"],
@@ -242,8 +241,8 @@
           "type": "array",
           "minItems": 3,
           "maxItems": 3,
-          "items": { "const": 1 },
-          "description": "Метки инвариантности z_r(q) трёх аннотаторов (R = 3) в порядке provenance.annotators; у включённой записи все равны 1 (единогласие, ADR-027)."
+          "items": { "enum": [0, 1] },
+          "description": "Метки инвариантности z_r(q) трёх аннотаторов (R = 3) в порядке provenance.annotators. При включении по правилу все равны 1 (единогласие, ADR-027); у записи, включённой по решению эксперта (provenance.adjudicated = true), может быть 0 — голос аннотатора, не принятый экспертом."
         },
         "exclusion_rules_checked": {
           "type": "array",
@@ -284,8 +283,8 @@
           "type": "array",
           "minItems": 3,
           "maxItems": 3,
-          "items": { "const": 0 },
-          "description": "Метки отвечаемости трёх аннотаторов для записи G∅: все равны 0 (единогласие, ADR-027)."
+          "items": { "enum": [0, null] },
+          "description": "Метки отвечаемости трёх аннотаторов для записи G∅ в порядке provenance.annotators: все равны 0 (единогласие, ADR-027); null — аннотатор исключил вопрос по E1–E5 и отвечаемость не ставил (только у записей с provenance.adjudicated = true)."
         },
         "checked_at": {
           "type": "string",
@@ -346,6 +345,15 @@
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^A[0-9]+$" },
           "description": "Обезличенные идентификаторы трёх аннотаторов записи из пула A1–A15 (например, A2, A7, A11); порядок задаёт порядок голосов."
+        },
+        "adjudicated": {
+          "type": "boolean",
+          "description": "true — позиция была спорной (нет единогласия по инвариантности или отвечаемости) и включена по решению эксперта — четвёртого человека, решение которого окончательно; итоговые поля — из разметки эксперта."
+        },
+        "expert": {
+          "type": ["string", "null"],
+          "pattern": "^X[0-9]+$",
+          "description": "Обезличенный идентификатор эксперта (X1–X5) у записи с adjudicated = true; иначе null."
         },
         "created_at": {
           "type": "string",

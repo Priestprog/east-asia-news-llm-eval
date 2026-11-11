@@ -1,0 +1,301 @@
+position_id,source_webpage_id,role,question_type,region,origin,pilot,retriever,k,checked_at,n_results,source_rank,source_score,source_langs,top1_score
+p-002,159115484,answerable,when,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:28:13+00:00,20,,,,0.6931
+p-003,159116536,answerable,where,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:28:23+00:00,20,,,,0.6084
+p-004,159116819,answerable,what,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:28:32+00:00,20,,,,0.5816
+p-005,159068480,dynamic_control,what,Гонконг,seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:06:54+00:00,20,,,,0.7962
+p-006,159068994,answerable,when,Гонконг,seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:07:10+00:00,20,,,,0.6526
+p-007,159148929,answerable,what,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:28:45+00:00,20,9,0.5717,ru;zh,0.6725
+p-008,159149430,answerable,which,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:29:00+00:00,20,,,,0.7158
+p-009,159438451,answerable,list,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:29:15+00:00,20,,,,0.6195
+p-011,159172487,answerable,what,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:29:32+00:00,20,,,,0.6337
+p-012,159172921,answerable,which,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:29:44+00:00,20,11,0.5552,en;ru;zh,0.6062
+p-014,159438640,answerable,which,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:30:01+00:00,20,,,,0.553
+p-015,159439709,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:30:10+00:00,20,10,0.6084,en;ru;zh,0.6815
+p-016,159308004,answerable,yes_no,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:30:36+00:00,20,,,,0.7696
+p-017,159308415,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:30:45+00:00,20,12,0.5405,zh,0.6019
+p-018,159309273,answerable,what,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:31:01+00:00,20,,,,0.5882
+p-019,159309737,answerable,where,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:31:14+00:00,20,8,0.587,en;ru,0.6367
+p-020,159311326,dynamic_control,what,Гонконг,seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:07:20+00:00,20,,,,0.5477
+p-021,159311803,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:31:25+00:00,20,4,0.6914,en;ru;zh,0.7262
+p-022,159312474,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:31:44+00:00,20,,,,0.5502
+p-023,159312932,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:31:55+00:00,20,1,0.6152,en;zh,0.6152
+p-024,159314064,answerable,where,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:32:28+00:00,20,,,,0.6078
+p-025,159314395,answerable,list,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:32:42+00:00,20,,,,0.6101
+p-026,159314878,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:32:55+00:00,20,,,,0.5761
+p-027,159315348,answerable,how_many,Гонконг,seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:07:29+00:00,20,1,0.7788,ru;zh,0.7788
+p-028,159315958,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:33:08+00:00,20,,,,0.5942
+p-030,159349029,answerable,list,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:33:27+00:00,20,,,,0.6216
+p-031,92970630,answerable,what,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:33:40+00:00,20,,,,0.5721
+p-032,92987737,answerable,how_many,Франция (RFI),seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:07:40+00:00,20,,,,0.8166
+p-033,93019115,answerable,list,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:34:02+00:00,20,,,,0.6643
+p-034,93019136,answerable,which,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:34:31+00:00,20,,,,0.6274
+p-035,93019298,dynamic_control,what,Франция (RFI),seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:07:58+00:00,20,5,0.608,en;ru;zh,0.62
+p-036,93019362,answerable,when,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:35:06+00:00,20,1,0.6477,en;zh,0.6477
+p-037,93019418,answerable,yes_no,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:36:00+00:00,20,,,,0.6213
+p-038,93019525,answerable,what,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:38:40+00:00,20,,,,0.5117
+p-039,93055853,dynamic_control,what,Франция (RFI),seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:08:11+00:00,20,,,,0.6491
+p-040,93055933,answerable,yes_no,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:39:48+00:00,20,,,,0.6132
+p-041,93055978,answerable,which,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:40:48+00:00,20,,,,0.5888
+p-042,93056039,answerable,where,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:42:11+00:00,20,1,0.6809,en;ru;zh,0.6809
+p-043,93056267,answerable,what,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:43:36+00:00,20,,,,0.6697
+p-044,93056362,answerable,yes_no,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:45:24+00:00,20,1,0.6688,en;ru;zh,0.6688
+p-045,93056488,answerable,which,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:46:25+00:00,20,,,,0.666
+p-046,93056545,answerable,how_many,Франция (RFI),seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:08:24+00:00,20,,,,0.5791
+p-047,93056595,answerable,which,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:47:56+00:00,20,,,,0.6559
+p-048,93073884,answerable,how_many,Франция (RFI),seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:08:35+00:00,20,,,,0.5294
+p-049,93073950,answerable,when,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:49:15+00:00,20,,,,0.6796
+p-050,93074021,answerable,what,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:51:28+00:00,20,,,,0.661
+p-051,93074098,answerable,list,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:52:51+00:00,20,,,,0.6934
+p-052,93074308,answerable,what,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:53:55+00:00,20,,,,0.6785
+p-053,93135571,answerable,when,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:54:33+00:00,20,,,,0.6257
+p-054,93135647,answerable,when,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:54:56+00:00,20,1,0.7707,en,0.7707
+p-055,93135709,answerable,list,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:55:07+00:00,20,,,,0.6534
+p-056,93138588,answerable,list,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:55:17+00:00,20,,,,0.688
+p-057,93138656,answerable,which,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:55:24+00:00,20,17,0.5729,en;zh,0.6116
+p-058,93207892,dynamic_control,list,Франция (RFI),seed,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:08:46+00:00,20,2,0.5589,ru;zh,0.5621
+p-059,93207898,answerable,who,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:55:37+00:00,20,,,,0.6374
+p-060,93208035,answerable,list,Франция (RFI),seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:55:47+00:00,20,15,0.549,en;ru;zh,0.6196
+p-061,4011243,unanswerable_candidate,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:55:56+00:00,20,2,0.6068,ru;zh,0.6129
+p-062,5787060,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:56:05+00:00,20,,,,0.7424
+p-063,20860229,answerable,yes_no,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:56:13+00:00,20,,,,0.5774
+p-064,22491917,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:56:27+00:00,20,,,,0.7071
+p-066,83451565,unanswerable_candidate,list,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:56:36+00:00,20,,,,0.7473
+p-067,97297243,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:56:49+00:00,20,,,,0.6176
+p-068,176768118,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:57:08+00:00,20,,,,0.4871
+p-069,164832571,answerable,where,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:57:21+00:00,20,,,,0.7374
+p-070,143174349,unanswerable_candidate,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:57:32+00:00,20,,,,0.6268
+p-072,128969961,answerable,yes_no,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:57:42+00:00,20,,,,0.7272
+p-073,190422624,answerable,where,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:57:51+00:00,20,,,,0.6307
+p-074,181481457,answerable,list,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:58:03+00:00,20,,,,0.6489
+p-075,193746647,answerable,list,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:58:18+00:00,20,,,,0.5796
+p-076,174469903,answerable,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:58:38+00:00,20,,,,0.557
+p-077,169115674,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:58:48+00:00,20,,,,0.5406
+p-078,169213753,answerable,where,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T11:59:03+00:00,20,,,,0.6268
+p-080,155351849,answerable,when,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:12:46+00:00,20,1,0.5557,en;ru;zh,0.5557
+p-082,125873683,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:29+00:00,20,,,,0.5725
+p-083,126561667,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:04+00:00,20,,,,0.6425
+p-084,135418313,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:14+00:00,20,,,,0.5839
+p-085,59185300,answerable,when,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:25+00:00,20,,,,0.5762
+p-086,74250645,answerable,when,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:45+00:00,20,,,,0.713
+p-087,89021326,answerable,how_many,Гонконг,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:08:59+00:00,20,,,,0.6055
+p-088,89195190,answerable,where,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:41+00:00,20,,,,0.7799
+p-090,104611919,answerable,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:42+00:00,20,,,,0.5864
+p-091,178191237,answerable,where,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:13:46+00:00,20,,,,0.635
+p-092,184688554,unanswerable_candidate,when,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:14:38+00:00,20,,,,0.6203
+p-093,174712178,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:15:02+00:00,20,,,,0.5419
+p-094,142718768,answerable,yes_no,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:15:03+00:00,20,,,,0.5696
+p-095,114608596,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:15:32+00:00,20,1,0.5375,en,0.5375
+p-096,133689122,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:15:21+00:00,20,10,0.6633,en;ru;zh,0.7723
+p-097,2825745,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:15:25+00:00,20,,,,0.5218
+p-098,9889125,answerable,how_many,Гонконг,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:09:11+00:00,20,,,,0.5567
+p-099,13112866,answerable,what,Гонконг,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:09:19+00:00,20,,,,0.5584
+p-100,19561906,unanswerable_candidate,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:16:49+00:00,20,7,0.6033,zh,0.6655
+p-101,62725996,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:16:55+00:00,20,,,,0.6165
+p-103,97333469,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:17:08+00:00,20,,,,0.6567
+p-104,184404555,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:16:54+00:00,20,,,,0.5936
+p-105,165684997,answerable,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:17:10+00:00,20,,,,0.6458
+p-106,147939102,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:16:55+00:00,20,,,,0.6475
+p-108,127275695,answerable,list,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:17:43+00:00,20,15,0.5075,zh,0.5608
+p-109,5473865,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:17:56+00:00,20,,,,0.5691
+p-110,9396841,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:18:09+00:00,20,,,,0.5872
+p-112,18891628,unanswerable_candidate,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:18:39+00:00,20,,,,0.5184
+p-113,68760089,answerable,list,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:20:06+00:00,20,,,,0.6924
+p-114,92435195,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:18:34+00:00,20,,,,0.5934
+p-115,93815506,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:20:36+00:00,20,,,,0.5706
+p-118,144571320,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:20:45+00:00,20,,,,0.5163
+p-119,112722028,answerable,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:21:39+00:00,20,,,,0.5179
+p-120,132076326,unanswerable_candidate,how_many,Гонконг,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:09:32+00:00,20,,,,0.5326
+p-121,11062205,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:21:47+00:00,20,,,,0.6293
+p-122,11063111,answerable,which,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:22:47+00:00,20,,,,0.7306
+p-123,11063819,answerable,list,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:22:52+00:00,20,,,,0.6506
+p-124,15311052,answerable,list,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:24:02+00:00,20,,,,0.5742
+p-125,18835601,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:24:15+00:00,20,1,0.7062,en;ru;zh,0.7062
+p-126,22991054,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:25:21+00:00,20,1,0.6544,en;ru,0.6544
+p-127,60454594,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:25:29+00:00,20,,,,0.5774
+p-128,67484179,answerable,list,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:26:14+00:00,20,,,,0.5356
+p-129,79180569,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:26:19+00:00,20,1,0.652,en;ru;zh,0.652
+p-130,81897116,answerable,which,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:27:04+00:00,20,,,,0.5731
+p-131,103471025,unanswerable_candidate,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:27:25+00:00,20,1,0.7119,en;zh,0.7119
+p-132,104787326,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:27:46+00:00,20,,,,0.6225
+p-133,159277626,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:28:02+00:00,20,,,,0.5319
+p-134,166917935,answerable,how_many,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:28:33+00:00,20,,,,0.6426
+p-135,149688746,answerable,which,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:28:49+00:00,20,,,,0.7207
+p-136,155256267,answerable,who,КНР,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:09:42+00:00,20,,,,0.5504
+p-137,116385620,answerable,how_many,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:28:52+00:00,20,14,0.5576,ru,0.6533
+p-138,124391180,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:29:17+00:00,20,4,0.5898,en;ru;zh,0.6514
+p-139,134114423,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:29:46+00:00,20,1,0.5792,en;ru;zh,0.5792
+p-140,139205567,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:30:01+00:00,20,,,,0.6347
+p-141,5616271,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:30:26+00:00,20,,,,0.7409
+p-142,9417351,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:30:33+00:00,20,,,,0.6787
+p-143,15824918,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:30:37+00:00,20,,,,0.6418
+p-144,21676168,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:31:04+00:00,20,1,0.7314,ru;zh,0.7314
+p-145,68102237,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:30:56+00:00,20,,,,0.6117
+p-146,69805287,unanswerable_candidate,what,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:30:58+00:00,20,,,,0.5554
+p-147,74771897,answerable,which,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:31:14+00:00,20,,,,0.5729
+p-148,77197118,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:13+00:00,20,,,,0.6511
+p-149,97485130,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:01+00:00,20,,,,0.6468
+p-150,104777902,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:33+00:00,20,1,0.7574,ru;zh,0.7574
+p-151,186771760,unanswerable_candidate,which,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:04+00:00,20,,,,0.46
+p-152,192781432,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:31+00:00,20,19,0.5343,en;ru,0.6298
+p-153,160703268,answerable,what,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:28+00:00,20,1,0.6208,en;ru;zh,0.6208
+p-154,164948180,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:37+00:00,20,1,0.6722,en;ru;zh,0.6722
+p-155,149868881,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:32:51+00:00,20,,,,0.6373
+p-156,154171712,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:33:09+00:00,20,1,0.6217,ru;zh,0.6217
+p-157,113234831,answerable,where,КНР,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:09:53+00:00,20,17,0.4587,en,0.5124
+p-158,123991221,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:33:27+00:00,20,,,,0.5639
+p-159,127352269,answerable,where,КНР,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:03+00:00,20,1,0.6797,en;ru;zh,0.6797
+p-160,127355427,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:33:41+00:00,20,,,,0.4958
+p-162,10227226,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:33:44+00:00,20,8,0.5531,en;ru,0.5911
+p-163,11146978,answerable,how_many,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:33:51+00:00,20,,,,0.5888
+p-164,11946755,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:34:03+00:00,20,3,0.5388,ru;zh,0.5739
+p-165,16803984,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:34:24+00:00,20,3,0.5397,en;ru;zh,0.6756
+p-166,23126758,unanswerable_candidate,how_many,КНР,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:13+00:00,20,,,,0.5536
+p-167,66825404,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:34:32+00:00,20,,,,0.6897
+p-168,68098982,answerable,how_many,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:34:38+00:00,20,,,,0.5482
+p-169,71055303,unanswerable_candidate,list,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:35:21+00:00,20,,,,0.4606
+p-170,108363406,answerable,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:35:01+00:00,20,,,,0.6065
+p-171,109486509,answerable,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:38:18+00:00,20,1,0.7208,ru;zh,0.7208
+p-172,110237824,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:35:38+00:00,20,1,0.659,en;ru;zh,0.659
+p-173,166689915,answerable,what,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:38:21+00:00,20,9,0.4355,ru,0.4835
+p-175,174014773,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:37:17+00:00,20,,,,0.5622
+p-176,143329713,answerable,what,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:35:56+00:00,20,,,,0.6436
+p-177,145112453,unanswerable_candidate,who,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:36:17+00:00,20,18,0.5606,zh,0.6778
+p-178,145387792,answerable,where,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:36:22+00:00,20,1,0.5435,zh,0.5435
+p-179,129501589,answerable,what,КНР,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:21+00:00,20,1,0.7213,en;ru;zh,0.7213
+p-180,137631077,unanswerable_candidate,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:36:26+00:00,20,,,,0.544
+p-181,29815141,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:36:41+00:00,20,1,0.8361,en;ru;zh,0.8361
+p-182,30404397,answerable,who,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:36:49+00:00,20,2,0.7625,zh,0.7625
+p-183,30919302,answerable,where,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:37:22+00:00,20,7,0.6354,en;ru;zh,0.7559
+p-184,32264303,unanswerable_candidate,how_many,Сингапур,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:31+00:00,20,1,0.6136,en,0.6136
+p-185,33438421,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:37:54+00:00,20,1,0.755,en;ru;zh,0.755
+p-186,34053821,answerable,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:38:22+00:00,20,,,,0.7171
+p-187,35870762,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:38:12+00:00,20,,,,0.7038
+p-188,36379346,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:38:24+00:00,20,,,,0.6004
+p-189,41180309,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:38:54+00:00,20,,,,0.6948
+p-190,41180468,answerable,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:39:57+00:00,20,,,,0.5172
+p-191,43856290,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:40:10+00:00,20,,,,0.5741
+p-192,44353390,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:40:21+00:00,20,2,0.6354,en;zh,0.6731
+p-193,47572260,unanswerable_candidate,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:40:17+00:00,20,1,0.6096,ru,0.6096
+p-195,48997594,answerable,who,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:39:53+00:00,20,1,0.5755,en,0.5755
+p-196,49731994,answerable,who,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:40:07+00:00,20,,,,0.6455
+p-197,55076680,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:40:29+00:00,20,,,,0.6539
+p-198,55743527,answerable,who,Сингапур,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:39+00:00,20,,,,0.6232
+p-199,56538325,answerable,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:42:06+00:00,20,,,,0.5476
+p-200,56826821,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:42:09+00:00,20,,,,0.5636
+p-201,397007,answerable,what,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:41:42+00:00,20,,,,0.6849
+p-202,1621071,answerable,where,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:41:43+00:00,20,,,,0.5965
+p-203,6381989,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:41:59+00:00,20,,,,0.6728
+p-204,6938310,unanswerable_candidate,where,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:41:52+00:00,20,,,,0.6043
+p-205,12132968,answerable,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:43:03+00:00,20,12,0.6073,en;ru;zh,0.6456
+p-206,12408906,unanswerable_candidate,where,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:42:48+00:00,20,,,,0.4932
+p-207,13291292,unanswerable_candidate,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:43:11+00:00,20,,,,0.4797
+p-208,16833774,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:43:29+00:00,20,,,,0.7253
+p-209,57060091,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:43:41+00:00,20,,,,0.6464
+p-210,61457427,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:43:44+00:00,20,,,,0.5953
+p-211,65434432,answerable,what,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:44:21+00:00,20,,,,0.6525
+p-212,67388070,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:44:13+00:00,20,,,,0.5722
+p-213,74676805,answerable,who,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:44:40+00:00,20,,,,0.6504
+p-215,75707074,unanswerable_candidate,what,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:45:22+00:00,20,,,,0.5776
+p-216,79260536,answerable,who,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:45:01+00:00,20,,,,0.6463
+p-217,96598880,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:45:25+00:00,20,,,,0.6406
+p-218,104867318,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:45:30+00:00,20,,,,0.7848
+p-219,106769457,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:46:00+00:00,20,,,,0.53
+p-220,107413794,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:45:56+00:00,20,8,0.5739,zh,0.6311
+p-221,176740718,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:46:20+00:00,20,,,,0.5559
+p-222,183848595,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:46:36+00:00,20,1,0.6837,ru;zh,0.6837
+p-223,183872661,answerable,what,Сингапур,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:48+00:00,20,,,,0.6723
+p-224,185996301,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:47:01+00:00,20,1,0.6727,en,0.6727
+p-225,159398960,unanswerable_candidate,who,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:47:00+00:00,20,1,0.5685,en;zh,0.5685
+p-227,172988977,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:47:13+00:00,20,,,,0.491
+p-228,172957922,answerable,what,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:47:14+00:00,20,1,0.6173,en;ru,0.6173
+p-229,145074100,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:47:22+00:00,20,,,,0.6337
+p-230,145457143,answerable,who,Сингапур,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:10:59+00:00,20,9,0.6455,en;zh,0.7062
+p-231,149692708,answerable,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:47:43+00:00,20,,,,0.7077
+p-232,154703519,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:48:05+00:00,20,,,,0.6243
+p-233,115133422,answerable,what,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:48:24+00:00,20,,,,0.6575
+p-234,120206369,answerable,how_many,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:48:35+00:00,20,,,,0.6335
+p-235,120207116,answerable,which,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:48:45+00:00,20,,,,0.5737
+p-236,123544108,answerable,list,Сингапур,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:11:11+00:00,20,,,,0.662
+p-237,129959964,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:48:59+00:00,20,,,,0.6315
+p-238,132082354,answerable,when,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:49:00+00:00,20,,,,0.6076
+p-239,132538463,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:48:58+00:00,20,,,,0.6129
+p-240,133190290,answerable,yes_no,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:49:47+00:00,20,,,,0.4845
+p-241,25060767,answerable,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:49:58+00:00,20,,,,0.5617
+p-242,25266875,unanswerable_candidate,how_many,Тайвань,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:11:20+00:00,20,1,0.7129,en;ru;zh,0.7129
+p-243,31158801,answerable,how_many,Тайвань,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:11:31+00:00,20,2,0.6029,en;ru;zh,0.6272
+p-245,45017093,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:50:04+00:00,20,,,,0.5901
+p-246,51547838,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:50:09+00:00,20,1,0.7052,en;ru;zh,0.7052
+p-247,54017911,answerable,how_many,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:50:09+00:00,20,,,,0.5892
+p-248,11101266,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:50:21+00:00,20,,,,0.5725
+p-249,22419531,answerable,what,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:37+00:00,20,,,,0.6234
+p-250,57907275,unanswerable_candidate,what,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:13+00:00,20,,,,0.6495
+p-251,83097802,answerable,how_many,Тайвань,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:11:44+00:00,20,,,,0.6308
+p-252,95959202,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:17+00:00,20,,,,0.6282
+p-253,183378802,answerable,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:41+00:00,20,2,0.6547,ru;zh,0.6574
+p-254,169501402,answerable,what,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:34+00:00,20,18,0.5521,zh,0.5883
+p-255,152153984,answerable,yes_no,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:41+00:00,20,,,,0.5861
+p-257,25603463,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:51:59+00:00,20,,,,0.5264
+p-258,29269333,unanswerable_candidate,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:52:04+00:00,20,1,0.6283,en;ru;zh,0.6283
+p-259,34809563,answerable,how_many,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:52:38+00:00,20,2,0.6193,en;ru;zh,0.6561
+p-260,42014871,answerable,yes_no,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:10+00:00,20,,,,0.634
+p-262,56167895,unanswerable_candidate,how_many,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:03+00:00,20,,,,0.571
+p-263,1204532,answerable,where,Тайвань,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:11:54+00:00,20,18,0.6741,ru;zh,0.7698
+p-264,22490472,answerable,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:05+00:00,20,4,0.6619,en;ru;zh,0.7841
+p-265,72173370,answerable,list,Тайвань,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:12:04+00:00,20,,,,0.5581
+p-266,77838539,answerable,how_many,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:25+00:00,20,,,,0.5722
+p-267,98293641,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:31+00:00,20,3,0.5939,ru,0.6639
+p-268,185095887,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:32+00:00,20,,,,0.7061
+p-269,173117023,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:53:57+00:00,20,15,0.5511,en,0.6248
+p-270,152055847,unanswerable_candidate,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:54:41+00:00,20,,,,0.6631
+p-271,573051,answerable,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:54:44+00:00,20,,,,0.6126
+p-272,3071375,answerable,which,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:54:45+00:00,20,,,,0.5218
+p-273,6076997,answerable,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:54:49+00:00,20,,,,0.5685
+p-274,19509606,answerable,what,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:55:02+00:00,20,1,0.6373,zh,0.6373
+p-275,24585540,answerable,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:55:28+00:00,20,,,,0.6592
+p-276,66531440,answerable,yes_no,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:55:53+00:00,20,,,,0.5641
+p-277,70489110,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:56:01+00:00,20,,,,0.6306
+p-278,80622733,answerable,how_many,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:56:03+00:00,20,,,,0.6702
+p-279,84813519,unanswerable_candidate,yes_no,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:56:26+00:00,20,,,,0.5608
+p-280,97434318,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:56:47+00:00,20,,,,0.5758
+p-281,103098467,answerable,which,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:57:06+00:00,20,,,,0.6853
+p-282,178082051,answerable,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:59:17+00:00,20,,,,0.636
+p-283,182952507,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:57:42+00:00,20,,,,0.7152
+p-284,167343695,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:57:57+00:00,20,,,,0.585
+p-285,172166322,answerable,yes_no,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:58:43+00:00,20,,,,0.5418
+p-286,4357645,unanswerable_candidate,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:58:42+00:00,20,,,,0.4925
+p-287,7325336,answerable,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:58:20+00:00,20,,,,0.7808
+p-289,14148796,answerable,what,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:58:45+00:00,20,8,0.5667,zh,0.6248
+p-290,60584547,answerable,how_many,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:58:59+00:00,20,,,,0.6194
+p-291,61251007,answerable,which,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:59:04+00:00,20,,,,0.597
+p-293,88385301,answerable,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:59:44+00:00,20,,,,0.621
+p-294,93321259,answerable,yes_no,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T12:59:48+00:00,20,,,,0.6252
+p-296,187370876,answerable,list,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:00:33+00:00,20,,,,0.436
+p-297,175201774,answerable,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:00:37+00:00,20,,,,0.6795
+p-300,128446191,answerable,which,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:00:43+00:00,20,,,,0.5361
+r-001,69439865,answerable,when,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:00:40+00:00,20,,,,0.6514
+r-002,76399028,unanswerable_candidate,yes_no,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:01:02+00:00,20,,,,0.6088
+r-004,158657543,answerable,how_many,Гонконг,new,True,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-10-30T12:12:13+00:00,20,,,,0.6022
+r-005,112122337,answerable,who,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:00:58+00:00,20,,,,0.6026
+r-007,173435801,answerable,what,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:02:24+00:00,20,,,,0.5476
+r-010,61315185,answerable,yes_no,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:02:25+00:00,20,,,,0.5549
+r-011,82790839,answerable,when,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:02:41+00:00,20,,,,0.6148
+r-012,96141464,answerable,how_many,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:02:36+00:00,20,,,,0.5378
+r-013,60683666,answerable,which,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:02:23+00:00,20,,,,0.6461
+r-014,81554432,answerable,yes_no,Гонконг,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:02:44+00:00,20,,,,0.6267
+r-027,24542733,unanswerable_candidate,yes_no,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:03:36+00:00,20,1,0.5919,en;ru,0.5919
+r-030,137693707,answerable,when,КНР,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:03:35+00:00,20,,,,0.6287
+r-034,47903360,answerable,where,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:03:44+00:00,20,,,,0.6042
+r-039,77042178,answerable,where,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:04:02+00:00,20,,,,0.5532
+r-042,170074801,answerable,list,Сингапур,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:04:13+00:00,20,1,0.6716,en;zh,0.6716
+r-047,25663726,answerable,what,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:05:08+00:00,20,,,,0.5862
+r-048,113232203,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:04:25+00:00,20,,,,0.6337
+r-050,24995487,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:04:45+00:00,20,19,0.5363,en,0.5861
+r-051,25789478,answerable,when,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:05:24+00:00,20,6,0.4884,en;zh,0.5022
+r-053,138187476,answerable,where,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:06:17+00:00,20,,,,0.5958
+r-057,176407518,answerable,which,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:06:07+00:00,20,,,,0.6177
+r-059,157122197,answerable,which,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:07:07+00:00,20,,,,0.6094
+r-060,116893906,answerable,who,Тайвань,new,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:06:13+00:00,20,,,,0.6472
+s-001,159114610,answerable,what,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:07:05+00:00,20,,,,0.6094
+s-002,159116068,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:06:52+00:00,20,,,,0.5941
+s-004,159255858,answerable,how_many,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:07:12+00:00,20,,,,0.6067
+s-005,159307973,answerable,list,Гонконг,seed,False,prod_qdrant/distiluse-base-multilingual-cased-v2,20,2026-11-02T13:08:15+00:00,20,,,,0.5468

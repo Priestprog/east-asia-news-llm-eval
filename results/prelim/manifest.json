@@ -1,0 +1,447 @@
+{
+  "filter": {
+    "B": null,
+    "command": "python -m code.prelim --stage all",
+    "config": {
+      "agreement": {
+        "eps_grid": [
+          0.02,
+          0.05,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3
+        ],
+        "n_records": [
+          30,
+          300
+        ],
+        "n_rep": 200,
+        "pis": [
+          0.05,
+          0.2,
+          0.5
+        ],
+        "rho": 0.2,
+        "threshold": 0.67
+      },
+      "estimation": {
+        "n_records": [
+          30,
+          100,
+          300,
+          1000
+        ],
+        "n_rep": 500,
+        "scenarios": [
+          {
+            "beta": 0.1,
+            "eps": 0.1,
+            "name": "base",
+            "pi": 0.2,
+            "rho": 0.0
+          },
+          {
+            "beta": 0.1,
+            "eps": 0.1,
+            "name": "rare",
+            "pi": 0.05,
+            "rho": 0.0
+          },
+          {
+            "beta": 0.1,
+            "eps": 0.1,
+            "name": "correlated",
+            "pi": 0.2,
+            "rho": 0.2
+          },
+          {
+            "beta": 0.1,
+            "eps": 0.1,
+            "name": "pool",
+            "pi": 0.2,
+            "pool_size": 15,
+            "rho": 0.0
+          }
+        ]
+      },
+      "filter": {
+        "eps_grid": [
+          0.02,
+          0.03,
+          0.05,
+          0.07,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3
+        ],
+        "min_hits": 10,
+        "n_mc": 1000000,
+        "pi": 0.5,
+        "pool_size": 15,
+        "rho": 0.2
+      }
+    },
+    "config_file": "code/configs/prelim.yaml",
+    "config_sha256": "fdb4e5f358168f829794be0dc2e2bd9f81a6289bc1f5a0455efc66d41de30b33",
+    "created_at": "2026-11-08T14:09:09+00:00",
+    "git_dirty": true,
+    "git_sha": "7802ee3c3d976c48dd582051c87ef7f224c9f77c",
+    "inputs": [],
+    "outputs": [
+      {
+        "path": "results/prelim/filter_rules.csv",
+        "sha256": "f5115f7732d19c2c62a09fca10bda186262eb1a0b354a1d9d0308276e5e4d569"
+      },
+      {
+        "path": "results/prelim/agreement_alpha.csv",
+        "sha256": "578d3c6829f21e85ed838acf59cf992757af3e1833d075ff4f1c4b36f47a8684"
+      },
+      {
+        "path": "results/prelim/estimation.csv",
+        "sha256": "57d49db7e1b712bb04cc50c3c8d578a2aaf89a2cbff8790e6ba77642c60df189"
+      },
+      {
+        "path": "results/prelim/estimation_reps.csv",
+        "sha256": "3c2cdc3a3a6088de550b32af0d88585d4e5a479db3254589e65a770dfa8a5099"
+      }
+    ],
+    "seed": 20260917,
+    "versions": {
+      "argilla": "2.8.0",
+      "krippendorff": "0.9.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "python": "3.12.2",
+      "pyyaml": "6.0.3",
+      "scipy": "1.18.1"
+    }
+  },
+  "plots": {
+    "B": null,
+    "command": "python -m code.prelim --stage plots",
+    "config": {},
+    "config_file": "code/configs/prelim.yaml",
+    "config_sha256": "fdb4e5f358168f829794be0dc2e2bd9f81a6289bc1f5a0455efc66d41de30b33",
+    "created_at": "2026-11-08T14:09:22+00:00",
+    "git_dirty": true,
+    "git_sha": "7802ee3c3d976c48dd582051c87ef7f224c9f77c",
+    "inputs": [
+      {
+        "path": "results/prelim/agreement_alpha.csv",
+        "public": true,
+        "sha256": "578d3c6829f21e85ed838acf59cf992757af3e1833d075ff4f1c4b36f47a8684"
+      },
+      {
+        "path": "results/prelim/draft_v1_types.csv",
+        "public": true,
+        "sha256": "122d8fdc435febcd10b9bf6f258775170af1377f4cf838832667cda5771fb993"
+      },
+      {
+        "path": "results/prelim/estimation.csv",
+        "public": true,
+        "sha256": "57d49db7e1b712bb04cc50c3c8d578a2aaf89a2cbff8790e6ba77642c60df189"
+      },
+      {
+        "path": "results/prelim/estimation_reps.csv",
+        "public": true,
+        "sha256": "3c2cdc3a3a6088de550b32af0d88585d4e5a479db3254589e65a770dfa8a5099"
+      },
+      {
+        "path": "results/prelim/filter_rules.csv",
+        "public": true,
+        "sha256": "f5115f7732d19c2c62a09fca10bda186262eb1a0b354a1d9d0308276e5e4d569"
+      },
+      {
+        "path": "results/prelim/pool_checks.csv",
+        "public": true,
+        "sha256": "e3426c25fcf40a1a560870904dd04680a99ab7d6e1ec9a17de6f9b316c7e813a"
+      },
+      {
+        "path": "results/prelim/pool_composition.csv",
+        "public": true,
+        "sha256": "cf5a9a85fc73e8251d8d47cb7a5d8b1c650b3967483b71680357248a64b2dc23"
+      },
+      {
+        "path": "results/prelim/pool_funnel.csv",
+        "public": true,
+        "sha256": "34ed324e6228f42a48a673f7608a339710fab8001deb07ab8553f6f61be0b02b"
+      },
+      {
+        "path": "results/prelim/pool_types.csv",
+        "public": true,
+        "sha256": "821d4933abc1b5edd65d74b3fe0fccc6c5b8d25f4f3acbeaae34e2c3f7507f14"
+      },
+      {
+        "path": "results/prelim/retrieval_curve.csv",
+        "public": true,
+        "sha256": "55ca1de2e2fdc2db5367c2235b49bcc1e3acf2fe3a86706d8cd7035417a319ae"
+      },
+      {
+        "path": "results/prelim/retrieval_positions.csv",
+        "public": true,
+        "sha256": "62f32b9671da4155b24980dce3bb270d0a6078d3cd44bb97c85296b2386c9d0e"
+      },
+      {
+        "path": "results/prelim/retrieval_summary.csv",
+        "public": true,
+        "sha256": "f5a7711290ca6e32fd787695353c589696cd23a46f5d6d3ac7fe8375ea4019d3"
+      },
+      {
+        "path": "results/prelim/retrieval_top20_ids.csv",
+        "public": true,
+        "sha256": "410176f6d5ac014ca229c76164447650eddc03d46aa6a23833fec213feacea90"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/figures/prelim_filter.pdf",
+        "sha256": "49b69ae1673e1f3c0c9e46acdbb84cbfc6b262f0e1b7914a0ca73e33590f227f"
+      },
+      {
+        "path": "results/figures/prelim_filter.png",
+        "sha256": "928f9ccc28cac2b7dc0183579ddd4703ba633d3f9e10a757c09c04e0e0cf64e9"
+      },
+      {
+        "path": "results/figures/prelim_estimation.pdf",
+        "sha256": "0d9b3ca86f6a6f5a7c5912492946b7ae71fb9c4e530f85415c3b261dfbd8ca9f"
+      },
+      {
+        "path": "results/figures/prelim_estimation.png",
+        "sha256": "1c36bb7772aeb28d8bdee7093ced88a0a6a4550417915c521874034439ecd6fb"
+      },
+      {
+        "path": "results/figures/prelim_pool.pdf",
+        "sha256": "c831e3bdfd0be1519b94bf30b463e94325f580a3b44ee3346f58dd855f77e418"
+      },
+      {
+        "path": "results/figures/prelim_pool.png",
+        "sha256": "7bc93b397d3f1b450b14d402b70a6265d40c80e1f6673608671d0058b9d2f11b"
+      },
+      {
+        "path": "results/figures/prelim_retrieval.pdf",
+        "sha256": "730757ffb4b84110ab81d9e875acf1cc7f3111d4c563ca63d0b418dbdd82480d"
+      },
+      {
+        "path": "results/figures/prelim_retrieval.png",
+        "sha256": "19fabb79c0d622db1a9b1d9a1425c6b9d6c4173521042a75050642c2344ec36a"
+      }
+    ],
+    "seed": null,
+    "versions": {
+      "argilla": "2.8.0",
+      "krippendorff": "0.9.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "python": "3.12.2",
+      "pyyaml": "6.0.3",
+      "scipy": "1.18.1"
+    }
+  },
+  "pool": {
+    "B": null,
+    "command": "python -m code.prelim --stage all",
+    "config": {
+      "candidates": "data/golden_set/drafts/candidates.jsonl",
+      "corpus_counts": "data/corpus_snapshot/netloc_month_counts.csv",
+      "corpus_meta": "data/corpus_snapshot/meta.json",
+      "drafts_main": "data/golden_set/drafts/drafts.jsonl",
+      "drafts_pilot": "data/golden_set/v0.1-pilot/drafts.jsonl",
+      "drafts_v1": "data/_cache/drafts_main_v1.jsonl",
+      "progress_snapshot": "results/prelim/annotation_progress.json",
+      "regions": {
+        "Reuters (кит. служба)": [
+          "cn.reuters.com"
+        ],
+        "Гонконг": [
+          "www.hk01.com",
+          "news.mingpao.com",
+          "www.etnet.com.hk",
+          "www.am730.com.hk",
+          "orientaldaily.on.cc",
+          "inews.hket.com",
+          "topick.hket.com",
+          "www2.hkej.com"
+        ],
+        "КНР": [
+          "world.people.com.cn",
+          "finance.people.com.cn",
+          "www.ithome.com"
+        ],
+        "Сингапур": [
+          "www.zaobao.com.sg"
+        ],
+        "Тайвань": [
+          "www.chinatimes.com",
+          "news.ltn.com.tw",
+          "www.nownews.com",
+          "www.cna.com.tw",
+          "news.sina.com.tw"
+        ],
+        "Франция (RFI)": [
+          "www.rfi.fr"
+        ]
+      },
+      "sampled": "data/seed_pool/sampled_documents.jsonl"
+    },
+    "config_file": "code/configs/prelim.yaml",
+    "config_sha256": "fdb4e5f358168f829794be0dc2e2bd9f81a6289bc1f5a0455efc66d41de30b33",
+    "created_at": "2026-11-08T14:09:09+00:00",
+    "git_dirty": true,
+    "git_sha": "7802ee3c3d976c48dd582051c87ef7f224c9f77c",
+    "inputs": [
+      {
+        "path": "data/golden_set/drafts/drafts.jsonl",
+        "public": true,
+        "sha256": "0ef66ed738aaa5084b6d1a2d302dd81458b8a52d92ec277a492e75ac5dce6e90"
+      },
+      {
+        "path": "data/golden_set/v0.1-pilot/drafts.jsonl",
+        "public": true,
+        "sha256": "72d96bb6ecbb3d83ac72d5cd8df892af64c155026491164d794a0510006d985a"
+      },
+      {
+        "path": "data/golden_set/drafts/candidates.jsonl",
+        "public": true,
+        "sha256": "5e719326ed822975eef7d1844b6aa84b672ac96ea4920448b488df239271154f"
+      },
+      {
+        "path": "data/seed_pool/sampled_documents.jsonl",
+        "public": true,
+        "sha256": "3abedab57f84ca7a85d01efee14e227949b2ac314a60bc450d8556b9667aaea4"
+      },
+      {
+        "path": "data/corpus_snapshot/netloc_month_counts.csv",
+        "public": true,
+        "sha256": "c4a260d5ccc6213aad6df097d7e4097aa902593547aab92c5b77a61f04dea632"
+      },
+      {
+        "path": "data/corpus_snapshot/meta.json",
+        "public": true,
+        "sha256": "783b59bd70038664bfb06ed7b63692b2fe573bf357a624a3b2aa0d9ea69b7308"
+      },
+      {
+        "path": "data/_cache/drafts_main_v1.jsonl",
+        "public": false,
+        "sha256": "072d235bb1481185c275a9bc0d85565eabede4a96b4f0d472adc9e4170d9659d"
+      },
+      {
+        "path": "results/prelim/annotation_progress.json",
+        "public": true,
+        "sha256": "9a06c76847b18b3a4786f85f4776b9cc8fd565d0de70635e1cd8f5d638341e30"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/pool_types.csv",
+        "sha256": "821d4933abc1b5edd65d74b3fe0fccc6c5b8d25f4f3acbeaae34e2c3f7507f14"
+      },
+      {
+        "path": "results/prelim/pool_composition.csv",
+        "sha256": "cf5a9a85fc73e8251d8d47cb7a5d8b1c650b3967483b71680357248a64b2dc23"
+      },
+      {
+        "path": "results/prelim/pool_checks.csv",
+        "sha256": "e3426c25fcf40a1a560870904dd04680a99ab7d6e1ec9a17de6f9b316c7e813a"
+      },
+      {
+        "path": "results/prelim/pool_funnel.csv",
+        "sha256": "34ed324e6228f42a48a673f7608a339710fab8001deb07ab8553f6f61be0b02b"
+      },
+      {
+        "path": "results/prelim/draft_v1_types.csv",
+        "sha256": "122d8fdc435febcd10b9bf6f258775170af1377f4cf838832667cda5771fb993"
+      }
+    ],
+    "seed": null,
+    "versions": {
+      "argilla": "2.8.0",
+      "krippendorff": "0.9.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "python": "3.12.2",
+      "pyyaml": "6.0.3",
+      "scipy": "1.18.1"
+    }
+  },
+  "retrieval": {
+    "B": 10000,
+    "command": "python -m code.prelim --stage all",
+    "config": {
+      "caches": [
+        "data/_cache/retrieval/main_top20.jsonl",
+        "data/_cache/retrieval/pilot_top20.jsonl"
+      ],
+      "ks": [
+        1,
+        3,
+        5,
+        10,
+        20
+      ]
+    },
+    "config_file": "code/configs/prelim.yaml",
+    "config_sha256": "fdb4e5f358168f829794be0dc2e2bd9f81a6289bc1f5a0455efc66d41de30b33",
+    "created_at": "2026-11-08T14:09:10+00:00",
+    "git_dirty": true,
+    "git_sha": "7802ee3c3d976c48dd582051c87ef7f224c9f77c",
+    "inputs": [
+      {
+        "path": "data/_cache/retrieval/main_top20.jsonl",
+        "public": false,
+        "sha256": "8a249c1809cb60a632c28724ddac89aacf9158b7a97493948b0a99f6a3542f97"
+      },
+      {
+        "path": "data/_cache/retrieval/pilot_top20.jsonl",
+        "public": false,
+        "sha256": "fd7c3e5ea463cdad777af960be6811ee7b539190d5183690f6be3c63b02700fe"
+      },
+      {
+        "path": "data/golden_set/drafts/drafts.jsonl",
+        "public": true,
+        "sha256": "0ef66ed738aaa5084b6d1a2d302dd81458b8a52d92ec277a492e75ac5dce6e90"
+      },
+      {
+        "path": "data/golden_set/v0.1-pilot/drafts.jsonl",
+        "public": true,
+        "sha256": "72d96bb6ecbb3d83ac72d5cd8df892af64c155026491164d794a0510006d985a"
+      },
+      {
+        "path": "data/seed_pool/sampled_documents.jsonl",
+        "public": true,
+        "sha256": "3abedab57f84ca7a85d01efee14e227949b2ac314a60bc450d8556b9667aaea4"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/retrieval_top20_ids.csv",
+        "sha256": "410176f6d5ac014ca229c76164447650eddc03d46aa6a23833fec213feacea90"
+      },
+      {
+        "path": "results/prelim/retrieval_positions.csv",
+        "sha256": "62f32b9671da4155b24980dce3bb270d0a6078d3cd44bb97c85296b2386c9d0e"
+      },
+      {
+        "path": "results/prelim/retrieval_summary.csv",
+        "sha256": "f5a7711290ca6e32fd787695353c589696cd23a46f5d6d3ac7fe8375ea4019d3"
+      },
+      {
+        "path": "results/prelim/retrieval_curve.csv",
+        "sha256": "55ca1de2e2fdc2db5367c2235b49bcc1e3acf2fe3a86706d8cd7035417a319ae"
+      }
+    ],
+    "seed": 20260917,
+    "versions": {
+      "argilla": "2.8.0",
+      "krippendorff": "0.9.0",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.4",
+      "python": "3.12.2",
+      "pyyaml": "6.0.3",
+      "scipy": "1.18.1"
+    }
+  }
+}

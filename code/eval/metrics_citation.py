@@ -18,7 +18,28 @@ r"""Метрики цитирования (ALCE, Gao et al., 2023; адапта�
 
 from __future__ import annotations
 
+import re
 from typing import Callable
+
+BRACKET_CITATION = re.compile(r"\[\s*(\d{4,}(?:\s*[,;]\s*\d{4,})*)\s*\]")
+r"""Цитата открытых систем $f_\rho^{(\ell)}$: ``[webpage_id]`` или ``[id1, id2]`` (идентификаторы документов
+показываются в промпте в том же виде)."""
+
+
+def parse_bracket_citations(text: str | None) -> list[int]:
+    r"""Идентификаторы из цитат ``[webpage_id]`` в порядке появления, без повторов — $\hat S$ открытых систем."""
+    seen: list[int] = []
+    for group in BRACKET_CITATION.findall(text or ""):
+        for token in re.split(r"[,;\s]+", group):
+            if token and int(token) not in seen:
+                seen.append(int(token))
+    return seen
+
+
+def strip_bracket_citations(text: str | None) -> str:
+    """Текст ответа без цитат ``[webpage_id]`` — вход метрик по эталону (EM, F1)."""
+    stripped = BRACKET_CITATION.sub(" ", text or "")
+    return re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"[ \t]+", " ", stripped)).strip()
 
 
 def citation_precision_id(cited_ids: set[int], supporting_ids: set[int], n_unresolved: int = 0) -> float | None:
@@ -27,7 +48,10 @@ def citation_precision_id(cited_ids: set[int], supporting_ids: set[int], n_unres
     Неразрешённые номера цитат входят в знаменатель как ложные ссылки.
     ``None``, если $|\hat S| + n_{\text{unresolved}} = 0$ (цитат нет).
     """
-    raise NotImplementedError("реализация — часть работы")
+    denom = len(cited_ids) + n_unresolved
+    if denom == 0:
+        return None
+    return len(set(cited_ids) & set(supporting_ids)) / denom
 
 
 def citation_recall_id(cited_ids: set[int], supporting_ids: set[int]) -> float | None:
@@ -36,7 +60,9 @@ def citation_recall_id(cited_ids: set[int], supporting_ids: set[int]) -> float |
     0 при $\hat S = \varnothing$ (без поиска или ответ без цитат); ``None`` при
     $S^*_i = \varnothing$ (запись из $G^{\bot}$).
     """
-    raise NotImplementedError("реализация — часть работы")
+    if not supporting_ids:
+        return None
+    return len(set(cited_ids) & set(supporting_ids)) / len(supporting_ids)
 
 
 def citation_precision_entailment(

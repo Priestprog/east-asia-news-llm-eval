@@ -18,7 +18,7 @@ ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
 
-.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs run judge validate stats tables check
+.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge run-subset score-subset validate stats tables check prelim prelim-progress test paper slides reproduce
 
 help: ## список целей
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -27,6 +27,14 @@ help: ## список целей
 
 audit: ## загрузка FreshQA, RGB, CDQA, ChronoQA, DRAGOn в data/external/, таблицы results/audit/, рисунки results/figures/
 	$(PYTHON) -m code.audit --stage all
+
+# --- Предварительные эксперименты (ADR-030) --------------------------------------------------
+
+prelim: ## фильтр аннотаторов и согласие (синтетика), построение пула, ретривер на черновиках → results/prelim/, results/figures/prelim_*
+	$(PYTHON) -m code.prelim --stage all
+
+prelim-progress: ## снимок хода разметки из Argilla (только счётчики) → results/prelim/annotation_progress.json
+	$(PYTHON) -m code.prelim --stage progress
 
 # --- Построение эталонной выборки G = G+ ⊔ G⊥ -------------------------------------------
 
@@ -91,6 +99,12 @@ build-gs: ## сведение разметки трёх аннотаторов (
 	$(PYTHON) -m code.annotation.aggregate --config $(ANNOTATION_CONFIG)
 	$(PYTHON) -m code.annotation.build_golden_set --config $(EVAL_CONFIG) --version $(GS_VERSION)
 
+golden: ## разметка Яндекс Заданий (data/_private/yatasks/, если есть) → annotations.jsonl; сведение с решениями экспертов, сборка GS_VERSION, сводка results/golden/ и рисунок golden_composition
+	$(PYTHON) -m code.annotation.yatasks
+	$(PYTHON) -m code.annotation.aggregate --config $(ANNOTATION_CONFIG)
+	$(PYTHON) -m code.annotation.build_golden_set --config $(EVAL_CONFIG) --version $(GS_VERSION)
+	$(PYTHON) -m code.annotation.golden_report --version $(GS_VERSION)
+
 # --- Прогоны систем H_eval и судьи --------------------------------------------------------
 
 run: ## генерации системы SYSTEM на split из eval.yaml → results/runs/RUN_ID/{generations.jsonl, meta.json}
@@ -98,6 +112,17 @@ run: ## генерации системы SYSTEM на split из eval.yaml → r
 
 judge: ## оценка генераций прогона RUN_ID судьёй ℓ_J (рубрика из 8 критериев) → results/runs/RUN_ID/judge.jsonl
 	$(PYTHON) -m code.eval.run_judge --config $(EVAL_CONFIG) --judge-config $(JUDGE_CONFIG) --run-id $(RUN_ID)
+
+# Предварительный прогон 12 открытых систем {f_0, f_ρ} × 6 моделей на подвыборке 40 G+ / 10 G⊥ (без f_prod
+# и судьи, только детерминированные метрики). Прерванный прогон продолжается тем же SUBSET_RUN_ID.
+SUBSET_CONFIG ?= code/configs/run_subset.yaml
+SUBSET_RUN_ID ?= $(shell date +%Y%m%d-%H%M%S)-open12-subset
+
+run-subset: ## 6 моделей × {f_0, f_ρ} на подвыборке results/subsets/open12-v1.jsonl → results/runs/SUBSET_RUN_ID/{generations.jsonl, meta.json}
+	$(PYTHON) -m code.eval.run_generation --config $(SUBSET_CONFIG) --run-id $(SUBSET_RUN_ID)
+
+score-subset: ## EM, F1, CP_id, CR_id, AR, 1−FAR и H3 (f_ρ против f_0) прогона SUBSET_RUN_ID → per_item.csv, summary.csv, h3.csv, summary.md
+	$(PYTHON) -m code.eval.score_run --config $(SUBSET_CONFIG) --run-id $(SUBSET_RUN_ID)
 
 # --- Валидация метрик, статистика, таблицы -----------------------------------------------
 
@@ -137,3 +162,22 @@ check: ## py_compile всех модулей, импорт пакетов, ва�
 	  echo "  pyyaml не установлен — проверка YAML пропущена (pip install -r code/requirements.txt)"; \
 	fi
 	@echo "check: успешно"
+
+test: ## pytest: модель аннотаторов (предложения 2 и 3), метрики поиска, ответов, цитирования, отказа и статистика
+	$(PYTHON) -m pytest tests -q
+
+# --- Статья и слайды -----------------------------------------------------------------------
+
+LATEX = pdflatex -interaction=nonstopmode -halt-on-error
+
+paper: ## paper/main.pdf: pdflatex → bibtex → pdflatex ×2
+	cd paper && $(LATEX) main.tex >/dev/null && bibtex main >/dev/null && $(LATEX) main.tex >/dev/null && $(LATEX) main.tex >/dev/null
+	@grep -E "Warning: (Citation|Reference).*undefined" paper/main.log || echo "paper: ссылки разрешены"
+
+slides: ## slides/main.pdf и slides/one_slide.pdf
+	cd slides && $(LATEX) main.tex >/dev/null && $(LATEX) main.tex >/dev/null && $(LATEX) one_slide.tex >/dev/null
+
+reproduce: ## всё заново из закреплённых входов: аудит (расчёт и рисунки), предварительные эксперименты, тесты, статья, слайды
+	$(PYTHON) -m code.audit --stage compute
+	$(PYTHON) -m code.audit --stage plots
+	$(MAKE) prelim test paper slides PYTHON=$(PYTHON)

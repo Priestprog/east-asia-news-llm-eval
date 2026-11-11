@@ -71,7 +71,31 @@ def exact_match(answer: str | None, aliases: Sequence[str]) -> float | None:
 
     Возвращает 0 при отказе, ``None`` при пустом ``aliases`` (запись из $G^{\bot}$).
     """
-    raise NotImplementedError("реализация — часть работы")
+    refs = [normalize(a) for a in aliases if normalize(a)]
+    if not refs:
+        return None
+    if _is_abstention(answer):
+        return 0.0
+    norm = normalize(answer)
+    return 1.0 if any(norm == ref for ref in refs) else 0.0
+
+
+def _is_abstention(answer: str | None) -> bool:
+    from code.systems.prod_api import detect_abstention
+
+    return answer is None or detect_abstention(answer)
+
+
+def _f1_tokens(pred: list[str], gold: list[str]) -> float:
+    from collections import Counter
+
+    if not pred or not gold:
+        return 0.0
+    common = sum((Counter(pred) & Counter(gold)).values())
+    if common == 0:
+        return 0.0
+    precision, recall = common / len(pred), common / len(gold)
+    return 2 * precision * recall / (precision + recall)
 
 
 def token_f1(answer: str | None, aliases: Sequence[str]) -> float | None:
@@ -80,8 +104,16 @@ def token_f1(answer: str | None, aliases: Sequence[str]) -> float | None:
     $P = |T(\hat a) \cap T(a)| / |T(\hat a)|$, $R = |T(\hat a) \cap T(a)| / |T(a)|$,
     $\mathrm{F1} = 2PR / (P + R)$ по мультимножествам лемм ($\cap$ — пересечение мультимножеств);
     $\mathrm{F1} = \max_{a \in A^*_i}$. 0 при отказе или пустом пересечении; ``None`` на $G^{\bot}$.
+    Стоп-слова ``STOPWORDS_RU`` снимаются с обеих сторон (пока список пуст).
     """
-    raise NotImplementedError("реализация — часть работы")
+    golds = [[t for t in lemmatize_tokens(a) if t not in STOPWORDS_RU] for a in aliases]
+    golds = [g for g in golds if g]
+    if not golds:
+        return None
+    if _is_abstention(answer):
+        return 0.0
+    pred = [t for t in lemmatize_tokens(answer) if t not in STOPWORDS_RU]
+    return max(_f1_tokens(pred, gold) for gold in golds)
 
 
 def bertscore_f1(

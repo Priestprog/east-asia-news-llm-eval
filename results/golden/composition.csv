@@ -1,0 +1,52 @@
+dimension,value,n,n_plus,n_refuse
+answer_type,location,34,34,0
+answer_type,date,32,32,0
+answer_type,list,31,31,0
+answer_type,boolean,30,30,0
+answer_type,person,25,25,0
+answer_type,short_text,23,23,0
+answer_type,— (G⊥),23,0,23
+answer_type,organization,22,22,0
+answer_type,entity,19,19,0
+answer_type,quantity,19,19,0
+answer_type,number,14,14,0
+answer_type,percentage,14,14,0
+category,economy,88,81,7
+category,society,38,36,2
+category,politics,33,28,5
+category,technology,30,28,2
+category,culture,29,27,2
+category,health,23,20,3
+category,international,23,22,1
+category,security,15,14,1
+category,environment,6,6,0
+category,other,1,1,0
+difficulty,easy,177,173,4
+difficulty,medium,105,90,15
+difficulty,hard,4,0,4
+label,never_changing,240,222,18
+label,slow_changing_anchored,46,41,5
+origin,основной пул,261,239,22
+origin,резерв,21,20,1
+origin,seed pool,4,4,0
+question_type,how_many,47,41,6
+question_type,what,36,35,1
+question_type,when,36,32,4
+question_type,where,35,32,3
+question_type,who,35,34,1
+question_type,list,33,30,3
+question_type,which,32,29,3
+question_type,yes_no,32,30,2
+region,Гонконг,88,81,7
+region,Тайвань,58,52,6
+region,КНР,57,52,5
+region,Сингапур,56,51,5
+region,Франция (RFI),27,27,0
+requires_multi_doc,false,286,263,23
+s_size,1,206,206,0
+s_size,2,25,25,0
+s_size,0,23,0,23
+s_size,4+,22,22,0
+s_size,3,10,10,0
+split,test,256,235,21
+split,dev,30,28,2

@@ -1,0 +1,60 @@
+# Предварительный прогон 12 открытых систем H_open = {f_0^{(ℓ)}, f_ρ^{(ℓ)}}_{ℓ ∈ L} на подвыборке вопросов
+# (make run-subset). Без f_prod и без LLM-судьи: только детерминированные метрики (EM, F1, CP_id, CR_id, AR, 1 − FAR).
+# Значения вида ${VAR} подставляются из .env (code/README.md).
+
+seed: 20260917
+
+# Подвыборка: позиции основного пула, где все три аннотатора отметили вопрос статическим
+# (invariance ≠ exclude, исключений E1–E5 нет) и единогласны по answerable; из них seeded-выбор
+# n_answerable записей с 1/1/1 (G+) и n_unanswerable с 0/0/0 (G⊥). Вопросы — черновики (аннотаторы их не правят).
+subset:
+  assignments: data/_private/yatasks/markup_yatasks_assignments.json   # не в git; выгрузка заданий разметки
+  path: results/subsets/open12-v1.jsonl                                 # position_id, role, question_ru (в git)
+  n_answerable: 40
+  n_unanswerable: 10
+
+# Эталон: Golden Set v1.0 при наличии (сопоставление по position_id, записи вне v1.0 отбрасываются);
+# до заморозки — промежуточный эталон по единогласным ответам аннотаторов: A* — объединение канонических
+# ответов и алиасов трёх аннотаторов, S* — объединение их supporting_ids.
+reference:
+  golden_set: data/golden_set/v1.0/golden_set.jsonl
+
+provider:
+  base_url: ${IVRAN_LLM_BASE_URL}
+  api_key: ${IVRAN_LLM_API_KEY}
+  timeout_s: 180          # 12.11: 900 с привели к зависанию четырёх запросов на 25 мин; ответы моделей — до 60 с
+  max_retries: 3          # повторы при сетевых ошибках, 5xx и таймаутах (экспоненциальная пауза)
+  concurrency: 4          # параллельных запросов к одной модели; при ошибках упавшие повторяются по одному
+
+# Порядок моделей задаёт порядок прогона: модель за моделью (все вопросы, оба режима), чтобы llama-swap
+# не перезагружал веса между запросами.
+models:
+  - Qwen3.8-27B
+  - DeepSeek-R1-Distill-Qwen-32B-Q5_K_M
+  - GigaChat-20B-A3B-instruct-v1.5-q8_0
+  - Qwen3.6-27B-Q6_K
+  - Qwen-AgentWorld-35B-A3B
+  - GLM-4.1V-9B-Thinking-BF16
+
+modes:
+  closed_book:
+    system_template: code/configs/systems/open_closed_book.yaml
+    prompt_version: closed_book-subset-v1
+  with_retrieval:
+    system_template: code/configs/systems/open_with_retrieval.yaml
+    prompt_version: with_retrieval-subset-v1
+    k: 5                          # top-5 фрагментов ρ_prod, одинаковых для всех моделей
+    doc_max_chars: 1500           # длина одного документа в промпте
+    retriever_cache:              # top-20 ρ_prod по вопросам позиций (code.annotation.retrieve_topk), не в git
+      - data/_cache/retrieval/main_top20.jsonl
+      - data/_cache/retrieval/pilot_top20.jsonl
+
+generation:
+  temperature: 0.0
+  seed: 20260917
+  max_tokens: 2048                # с запасом на рассуждения reasoning-моделей; блок <think> отбрасывается
+  prompts: code/configs/prompts/open_subset_v1.yaml
+
+scoring:
+  B: 10000
+  significance_level: 0.05

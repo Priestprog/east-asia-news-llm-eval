@@ -27,8 +27,16 @@ def detect_abstention(text: str | None, marker: str = ABSTENTION_MARKER) -> bool
     Отказом считается пустой ответ либо ответ, нормализованная форма которого совпадает
     с маркером «Я не знаю.» или начинается с него (модель иногда добавляет пояснение).
     Правило фиксируется здесь один раз и используется всеми метриками отказа.
+    Сравнение идёт после ``normalize`` (регистр, ``ё``, пунктуация), поэтому «я не знаю»,
+    «Я не знаю.» и «Я не знаю. [123456]» — отказ, а «Не знаю точно, но…» — нет.
     """
-    raise NotImplementedError("реализация — часть работы")
+    from code.eval.metrics_reference import normalize
+
+    norm = normalize(text or "")
+    if not norm:
+        return True
+    target = normalize(marker)
+    return norm == target or norm.startswith(target + " ")
 
 
 def parse_inline_citations(text: str) -> list[int]:

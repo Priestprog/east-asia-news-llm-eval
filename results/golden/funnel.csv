@@ -1,0 +1,10 @@
+step,count
+positions,300
+excluded:control,5
+excluded:excluded_by_annotators,4
+excluded:expert_exclude,5
+n,286
+n_plus,263
+n_refuse,23
+dev,30
+test,256

@@ -92,7 +92,14 @@ def composite_score(means: Mapping[str, float | None], weights: Mapping[str, flo
     Веса перенормируются на множество метрик, для которых $\bar m_k(f) \ne \mathrm{NA}$
     (например, retrieval-метрики у $f_0^{(\ell)}$), и факт перенормировки отмечается в таблице.
     """
-    raise NotImplementedError("реализация — часть работы")
+    known = {k: v for k, v in means.items() if v is not None}
+    if not known:
+        raise ValueError("нет ни одной метрики с известным средним")
+    w = {k: (1.0 if weights is None else float(weights.get(k, 0.0))) for k in known}
+    total = sum(w.values())
+    if total <= 0:
+        raise ValueError("сумма весов по известным метрикам равна нулю")
+    return sum(w[k] * known[k] for k in known) / total
 
 
 def paired_bootstrap_ci(
@@ -115,7 +122,17 @@ def wilcoxon_signed_rank(x: Sequence[float], y: Sequence[float], alternative: st
     r"""Двусторонний критерий Уилкоксона знаковых рангов для $\delta_i = x_i - y_i$ (``scipy.stats.wilcoxon``,
     нулевые разности делятся между знаками — ``zero_method='zsplit'``). Направление эффекта для $H_1$–$H_3$
     проверяется знаком $\bar\delta$, а не односторонней альтернативой (ADR-018)."""
-    raise NotImplementedError("реализация — часть работы")
+    import numpy as np
+    from scipy import stats as sps
+
+    if len(x) != len(y):
+        raise ValueError("x и y должны быть выровнены по общим вопросам")
+    d = np.asarray(x, dtype=float) - np.asarray(y, dtype=float)
+    n_nonzero = int(np.count_nonzero(d))
+    if n_nonzero == 0:
+        return WilcoxonResult(statistic=0.0, p_value=1.0, n=0)
+    res = sps.wilcoxon(d, zero_method="zsplit", alternative=alternative)
+    return WilcoxonResult(statistic=float(res.statistic), p_value=float(res.pvalue), n=n_nonzero)
 
 
 def holm_correction(p_values: Sequence[float], significance_level: float = 0.05) -> list[float]:
@@ -123,14 +140,29 @@ def holm_correction(p_values: Sequence[float], significance_level: float = 0.05)
     $\tilde p_{(j)} = \max_{l \le j} \min\{1, (m - l + 1)\, p_{(l)}\}$; возвращает скорректированные
     $p$ в исходном порядке. Отклонение при $\tilde p \le$ ``significance_level``. Семьи поправки — четыре
     (см. докстринг модуля); функция применяется к каждой семье отдельно."""
-    raise NotImplementedError("реализация — часть работы")
+    idx = [i for i, p in enumerate(p_values) if p is not None]
+    adjusted: list[float] = [None] * len(p_values)  # type: ignore[list-item]
+    order = sorted(idx, key=lambda i: p_values[i])
+    m = len(order)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * float(p_values[i])))
+        adjusted[i] = running
+    return adjusted
 
 
 def cliffs_delta(x: Sequence[float], y: Sequence[float]) -> float:
     r"""$\Delta_{\mathrm{C}} = \frac{\#\{(i, j): x_i > y_j\} - \#\{(i, j): x_i < y_j\}}{|x| \cdot |y|} \in [-1, 1]$ — размер эффекта Клиффа;
     интерпретация $|\Delta_{\mathrm{C}}|$: $< 0.147$ пренебрежимый, $< 0.33$ малый, $< 0.474$ средний, иначе большой
     (Romano et al., 2006)."""
-    raise NotImplementedError("реализация — часть работы")
+    import numpy as np
+
+    a = np.asarray(x, dtype=float)
+    b = np.asarray(y, dtype=float)
+    if a.size == 0 or b.size == 0:
+        raise ValueError("пустая выборка")
+    diff = a[:, None] - b[None, :]
+    return float((np.sum(diff > 0) - np.sum(diff < 0)) / (a.size * b.size))
 
 
 def compare_to_prod(
@@ -148,14 +180,77 @@ def compare_to_prod(
 
     ``per_question[system_id][question_id]`` — значение метрики (``None`` = NA).
     """
-    raise NotImplementedError("реализация — часть работы")
+    pairs = [(sid, prod_id) for sid in sorted(per_question) if sid != prod_id]
+    return _family(per_question, metric, pairs, B, significance_level, holm, seed)
 
 
 def mcnemar_exact(x: Sequence[float], y: Sequence[float]) -> float:
     r"""Точный критерий Мак-Немара для бинарных метрик ($\mathrm{EM}$, $\mathrm{AR}$, $1 - \mathrm{FAR}$):
     $p$-значение по биномиальному распределению числа дискордантных пар $(1, 0)$ и $(0, 1)$;
     заменяет критерий Уилкоксона, который на разностях из $\{-1, 0, 1\}$ вырождается (ADR-018)."""
-    raise NotImplementedError("реализация — часть работы")
+    from scipy import stats as sps
+
+    if len(x) != len(y):
+        raise ValueError("x и y должны быть выровнены по общим вопросам")
+    b = sum(1 for a, c in zip(x, y) if a == 1 and c == 0)
+    c = sum(1 for a, c_ in zip(x, y) if a == 0 and c_ == 1)
+    if b + c == 0:
+        return 1.0
+    return float(sps.binomtest(b, b + c, 0.5, alternative="two-sided").pvalue)
+
+
+BINARY_METRICS = frozenset({"em", "ar", "one_minus_far", "abstained"})
+
+
+def paired_comparison(
+    x_values: Mapping[str, float | None],
+    y_values: Mapping[str, float | None],
+    metric: str,
+    B: int = 10000,
+    significance_level: float = 0.05,
+    seed: int = 20260917,
+) -> dict:
+    r"""Одно парное сравнение $(f, f')$ на общих вопросах (оба значения не NA): $\bar\delta$, бутстреп-интервал,
+    $p$ (Мак-Немар для бинарной метрики, иначе Уилкоксон), $\Delta_{\mathrm{C}}$ Клиффа, $n$."""
+    common = sorted(q for q in x_values if q in y_values and x_values[q] is not None and y_values[q] is not None)
+    row: dict = {"metric": metric, "n": len(common)}
+    if not common:
+        return row | {"mean_x": None, "mean_y": None, "delta": None, "ci_low": None, "ci_high": None,
+                      "test": None, "p_value": None, "cliffs_delta": None}
+    x = [float(x_values[q]) for q in common]
+    y = [float(y_values[q]) for q in common]
+    boot = paired_bootstrap_ci(x, y, B=B, significance_level=significance_level, seed=seed)
+    if metric in BINARY_METRICS:
+        test, p = "mcnemar_exact", mcnemar_exact(x, y)
+    else:
+        test, p = "wilcoxon_zsplit", wilcoxon_signed_rank(x, y).p_value
+    return row | {
+        "mean_x": sum(x) / len(x), "mean_y": sum(y) / len(y), "delta": boot.mean_delta,
+        "ci_low": boot.ci_low, "ci_high": boot.ci_high, "test": test, "p_value": p,
+        "cliffs_delta": cliffs_delta(x, y),
+    }
+
+
+def _family(
+    per_question: Mapping[str, Mapping[str, float | None]],
+    metric: str,
+    pairs: Sequence[tuple[str, str]],
+    B: int,
+    significance_level: float,
+    holm: bool,
+    seed: int,
+) -> list[dict]:
+    rows = []
+    for sys_x, sys_y in pairs:
+        if sys_x not in per_question or sys_y not in per_question:
+            continue
+        rows.append({"system": sys_x, "baseline": sys_y} | paired_comparison(
+            per_question[sys_x], per_question[sys_y], metric, B=B, significance_level=significance_level, seed=seed))
+    adjusted = holm_correction([r["p_value"] for r in rows], significance_level) if holm else [r["p_value"] for r in rows]
+    for row, p_adj in zip(rows, adjusted):
+        row["p_holm"] = p_adj
+        row["significant"] = bool(p_adj is not None and p_adj < significance_level)
+    return rows
 
 
 def compare_retrieval_gain(
@@ -169,7 +264,7 @@ def compare_retrieval_gain(
 ) -> list[dict]:
     r"""Семья $H_3$: для каждой пары $(f_\rho^{(\ell)}, f_0^{(\ell)})$, $\ell \in \mathcal{L}$ (6 сравнений), —
     те же величины, что в ``compare_to_prod``; поправка Холма применяется внутри этой семьи отдельно."""
-    raise NotImplementedError("реализация — часть работы")
+    return _family(per_question, metric, pairs, B, significance_level, holm, seed)
 
 
 def build_parser() -> argparse.ArgumentParser:

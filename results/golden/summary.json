@@ -1,0 +1,1581 @@
+{
+ "version": "v1.0",
+ "sha256": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a",
+ "bootstrap": {
+  "B": 10000,
+  "seed": 20260917
+ },
+ "funnel": {
+  "positions": 300,
+  "assignments": 900,
+  "excluded": {
+   "control": 5,
+   "excluded_by_annotators": 4,
+   "expert_exclude": 5
+  },
+  "excluded_by_annotators_rules": {
+   "E5": 4
+  },
+  "answer_disagreement": 0,
+  "n": 286,
+  "n_plus": 263,
+  "n_refuse": 23,
+  "dev": 30,
+  "test": 256,
+  "dev_plus": 28,
+  "adjudicated_included": 2
+ },
+ "s_size": {
+  "1": 206,
+  "2": 25,
+  "3": 10,
+  "4": 10,
+  "5": 4,
+  "6": 4,
+  "8": 1,
+  "9": 2,
+  "14": 1
+ },
+ "agreement": [
+  {
+   "field": "invariance",
+   "categories": 2,
+   "units": 300,
+   "units_3_labels": 300,
+   "alpha": 0.7486,
+   "alpha_ci_low": 0.5097,
+   "alpha_ci_high": 0.8999,
+   "kappa": 0.7483,
+   "kappa_ci_low": 0.5092,
+   "kappa_ci_high": 0.8998,
+   "observed_agreement": 0.9822
+  },
+  {
+   "field": "answerable",
+   "categories": 2,
+   "units": 291,
+   "units_3_labels": 284,
+   "alpha": 0.9843,
+   "alpha_ci_low": 0.9437,
+   "alpha_ci_high": 1.0,
+   "kappa": 1.0,
+   "kappa_ci_low": 1.0,
+   "kappa_ci_high": 1.0,
+   "observed_agreement": 0.9966
+  },
+  {
+   "field": "question_type",
+   "categories": 9,
+   "units": 300,
+   "units_3_labels": 300,
+   "alpha": 0.9672,
+   "alpha_ci_low": 0.9492,
+   "alpha_ci_high": 0.9824,
+   "kappa": 0.9672,
+   "kappa_ci_low": 0.9491,
+   "kappa_ci_high": 0.9823,
+   "observed_agreement": 0.9711
+  },
+  {
+   "field": "category",
+   "categories": 11,
+   "units": 300,
+   "units_3_labels": 300,
+   "alpha": 0.9608,
+   "alpha_ci_low": 0.9405,
+   "alpha_ci_high": 0.979,
+   "kappa": 0.9607,
+   "kappa_ci_low": 0.9404,
+   "kappa_ci_high": 0.979,
+   "observed_agreement": 0.9667
+  },
+  {
+   "field": "difficulty",
+   "categories": 4,
+   "units": 300,
+   "units_3_labels": 300,
+   "alpha": 0.7687,
+   "alpha_ci_low": 0.7106,
+   "alpha_ci_high": 0.8229,
+   "kappa": 0.7684,
+   "kappa_ci_low": 0.7102,
+   "kappa_ci_high": 0.8227,
+   "observed_agreement": 0.88
+  },
+  {
+   "field": "label",
+   "categories": 2,
+   "units": 291,
+   "units_3_labels": 284,
+   "alpha": 0.9397,
+   "alpha_ci_low": 0.8909,
+   "alpha_ci_high": 0.9798,
+   "kappa": 0.938,
+   "kappa_ci_low": 0.8872,
+   "kappa_ci_high": 0.9792,
+   "observed_agreement": 0.984
+  }
+ ],
+ "answer_f1": {
+  "units": 267,
+  "mean_pairwise_f1": {
+   "n": 267,
+   "mean": 1.0,
+   "ci_low": 1.0,
+   "ci_high": 1.0
+  },
+  "share_units_any_pair_ge_0_8": {
+   "n": 267,
+   "mean": 1.0,
+   "ci_low": 1.0,
+   "ci_high": 1.0
+  },
+  "share_units_all_pairs_ge_0_8": {
+   "n": 267,
+   "mean": 1.0,
+   "ci_low": 1.0,
+   "ci_high": 1.0
+  },
+  "units_with_3_answers": 262,
+  "canonical_only_mean_pairwise_f1": {
+   "n": 267,
+   "mean": 0.9554697917699869,
+   "ci_low": 0.9412660579477311,
+   "ci_high": 0.968640422248542
+  },
+  "canonical_only_share_any_pair_ge_0_8": {
+   "n": 267,
+   "mean": 0.9887640449438202,
+   "ci_low": 0.9737827715355806,
+   "ci_high": 1.0
+  },
+  "canonical_only_share_all_identical": {
+   "n": 267,
+   "mean": 0.797752808988764,
+   "ci_low": 0.7490636704119851,
+   "ci_high": 0.846441947565543
+  }
+ },
+ "vote_counts": {
+  "k_histogram": {
+   "0": 8,
+   "1": 1,
+   "2": 7,
+   "3": 284
+  },
+  "k_histogram_without_controls": {
+   "0": 4,
+   "1": 1,
+   "2": 6,
+   "3": 284
+  }
+ },
+ "vote_model": {
+  "counts": [
+   8,
+   1,
+   7,
+   284
+  ],
+  "n": 300,
+  "distinct_bootstrap_tables": 892,
+  "pi": {
+   "estimate": 0.02993495365227749,
+   "ci_low": 0.013332305809153986,
+   "ci_high": 0.0503116364860099
+  },
+  "eps": {
+   "estimate": 0.0378105813742162,
+   "ci_low": 8.891441781868098e-50,
+   "ci_high": 0.16508400476210278
+  },
+  "beta": {
+   "estimate": 0.00810623065432381,
+   "ci_low": 0.0022909627411538125,
+   "ci_high": 0.014692390540928413
+  },
+  "pi_g": {
+   "estimate": 1.7093128997882003e-06,
+   "ci_low": 2.196597711288895e-149,
+   "ci_high": 0.00012713662784963426
+  },
+  "pi_g_adjudicated": {
+   "estimate": 6.485608021307536e-06,
+   "ci_low": 8.696732751321109e-149,
+   "ci_high": 0.00043923805903074047
+  },
+  "loglik": -76.56915538225195
+ },
+ "vote_model_without_controls": {
+  "counts": [
+   4,
+   1,
+   6,
+   284
+  ],
+  "n": 295,
+  "distinct_bootstrap_tables": 631,
+  "pi": {
+   "estimate": 0.017075851625700446,
+   "ci_low": 0.003389737542023908,
+   "ci_high": 0.03690799768977003
+  },
+  "eps": {
+   "estimate": 0.07399126702820467,
+   "ci_low": 3.1878722264435002e-46,
+   "ci_high": 0.39961278278774637
+  },
+  "beta": {
+   "estimate": 0.006904380505242891,
+   "ci_low": 0.0010792421402514574,
+   "ci_high": 0.012793995387421098
+  },
+  "pi_g": {
+   "estimate": 7.185011064044788e-06,
+   "ci_low": 5.624358712028643e-139,
+   "ci_high": 0.0010081392046134062
+  },
+  "pi_g_adjudicated": {
+   "estimate": 2.6593792199925594e-05,
+   "ci_low": 2.2343342021698783e-138,
+   "ci_high": 0.002816709972094342
+  },
+  "loglik": -57.053312222616455
+ },
+ "controls": {
+  "positions": [
+   {
+    "position_id": "p-005",
+    "k": 0,
+    "votes": [
+     0,
+     0,
+     0
+    ],
+    "annotators": [
+     "A1",
+     "A13",
+     "A14"
+    ],
+    "expert": null,
+    "expert_decision": null,
+    "included_by_filter": false
+   },
+   {
+    "position_id": "p-020",
+    "k": 0,
+    "votes": [
+     0,
+     0,
+     0
+    ],
+    "annotators": [
+     "A4",
+     "A12",
+     "A15"
+    ],
+    "expert": null,
+    "expert_decision": null,
+    "included_by_filter": false
+   },
+   {
+    "position_id": "p-035",
+    "k": 2,
+    "votes": [
+     1,
+     0,
+     1
+    ],
+    "annotators": [
+     "A3",
+     "A9",
+     "A11"
+    ],
+    "expert": "X4",
+    "expert_decision": "include",
+    "included_by_filter": true
+   },
+   {
+    "position_id": "p-039",
+    "k": 0,
+    "votes": [
+     0,
+     0,
+     0
+    ],
+    "annotators": [
+     "A3",
+     "A6",
+     "A11"
+    ],
+    "expert": null,
+    "expert_decision": null,
+    "included_by_filter": false
+   },
+   {
+    "position_id": "p-058",
+    "k": 0,
+    "votes": [
+     0,
+     0,
+     0
+    ],
+    "annotators": [
+     "A2",
+     "A4",
+     "A11"
+    ],
+    "expert": null,
+    "expert_decision": null,
+    "included_by_filter": false
+   }
+  ],
+  "excluded_by_filter": 4,
+  "filter_misses": [
+   "p-035"
+  ]
+ },
+ "experts": {
+  "decisions": 8,
+  "include": 3,
+  "exclude": 5,
+  "experts": 5,
+  "dispute_reasons": {
+   "пункт 1: исключили 1 из 3": 7,
+   "пункт 1: исключили 2 из 3": 1,
+   "пункт 3: расхождение в отвечаемости": 1
+  },
+  "positions": [
+   {
+    "position_id": "p-035",
+    "expert": "X4",
+    "decision": "include",
+    "k": 2,
+    "answerable": 1
+   },
+   {
+    "position_id": "p-070",
+    "expert": "X5",
+    "decision": "include",
+    "k": 2,
+    "answerable": 0
+   },
+   {
+    "position_id": "p-076",
+    "expert": "X3",
+    "decision": "include",
+    "k": 2,
+    "answerable": 1
+   },
+   {
+    "position_id": "p-192",
+    "expert": "X1",
+    "decision": "exclude",
+    "k": 2,
+    "answerable": null
+   },
+   {
+    "position_id": "p-205",
+    "expert": "X4",
+    "decision": "exclude",
+    "k": 2,
+    "answerable": null
+   },
+   {
+    "position_id": "p-225",
+    "expert": "X3",
+    "decision": "exclude",
+    "k": 1,
+    "answerable": null
+   },
+   {
+    "position_id": "r-027",
+    "expert": "X2",
+    "decision": "exclude",
+    "k": 2,
+    "answerable": null
+   },
+   {
+    "position_id": "r-053",
+    "expert": "X1",
+    "decision": "exclude",
+    "k": 2,
+    "answerable": null
+   }
+  ],
+  "median_minutes": 16.403
+ },
+ "workload": {
+  "annotators": 15,
+  "assignments_min": 36,
+  "assignments_median": 63,
+  "assignments_max": 92,
+  "minutes_median": 11.37,
+  "minutes_p25": 8.11,
+  "minutes_p75": 16.02,
+  "hours_total": 188.8,
+  "first_created": "2026-11-02T04:55:10.901",
+  "last_submitted": "2026-11-06T17:44:01.375"
+ },
+ "annotator_contribution": {
+  "answer_changed": 63,
+  "aliases_changed": 219,
+  "s_changed": 57,
+  "s_extended": 57,
+  "draft_f1_mean": 0.928,
+  "draft_f1_exact": 212,
+  "g_plus": 263,
+  "draft_role_vs_final": {
+   "answerable→G+": 262,
+   "unanswerable_candidate→G⊥": 23,
+   "unanswerable_candidate→G+": 1
+  },
+  "reformulation_suggested_in_comments": [
+   "p-007",
+   "p-014",
+   "p-061",
+   "p-066",
+   "p-070",
+   "p-076",
+   "p-092",
+   "p-112",
+   "p-120",
+   "p-124",
+   "p-151",
+   "p-163",
+   "p-164",
+   "p-165",
+   "p-169",
+   "p-177",
+   "p-178",
+   "p-180",
+   "p-184",
+   "p-204",
+   "p-206",
+   "p-207",
+   "p-236",
+   "p-254",
+   "p-258",
+   "p-276",
+   "p-286",
+   "r-002",
+   "r-007",
+   "r-050",
+   "r-057"
+  ],
+  "urn_uuid_null_docs": 146,
+  "supporting_docs_total": 410
+ },
+ "retrieval": [
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "hit@1",
+   "n": 263,
+   "mean": 0.1901,
+   "ci_low": 0.1445,
+   "ci_high": 0.2395
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "hit@3",
+   "n": 263,
+   "mean": 0.2548,
+   "ci_low": 0.2053,
+   "ci_high": 0.308
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "hit@5",
+   "n": 263,
+   "mean": 0.2738,
+   "ci_low": 0.2243,
+   "ci_high": 0.327
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "hit@10",
+   "n": 263,
+   "mean": 0.3308,
+   "ci_low": 0.2776,
+   "ci_high": 0.3878
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "hit@20",
+   "n": 263,
+   "mean": 0.365,
+   "ci_low": 0.308,
+   "ci_high": 0.4221
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "mrr",
+   "n": 263,
+   "mean": 0.2311,
+   "ci_low": 0.1863,
+   "ci_high": 0.2781
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "S*",
+   "metric": "recall@20",
+   "n": 263,
+   "mean": 0.325,
+   "ci_low": 0.2726,
+   "ci_high": 0.3777
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "hit@1",
+   "n": 263,
+   "mean": 0.1179,
+   "ci_low": 0.0798,
+   "ci_high": 0.1559
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "hit@3",
+   "n": 263,
+   "mean": 0.1445,
+   "ci_low": 0.1027,
+   "ci_high": 0.1863
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "hit@5",
+   "n": 263,
+   "mean": 0.1559,
+   "ci_low": 0.1141,
+   "ci_high": 0.2015
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "hit@10",
+   "n": 263,
+   "mean": 0.2015,
+   "ci_low": 0.1559,
+   "ci_high": 0.251
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "hit@20",
+   "n": 263,
+   "mean": 0.2471,
+   "ci_low": 0.1939,
+   "ci_high": 0.3004
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "mrr",
+   "n": 263,
+   "mean": 0.1407,
+   "ci_low": 0.1029,
+   "ci_high": 0.1798
+  },
+  {
+   "group": "all",
+   "value": "all",
+   "target": "source",
+   "metric": "recall@20",
+   "n": 263,
+   "mean": 0.2471,
+   "ci_low": 0.1939,
+   "ci_high": 0.3004
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "hit@1",
+   "n": 81,
+   "mean": 0.0864,
+   "ci_low": 0.037,
+   "ci_high": 0.1481
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "hit@3",
+   "n": 81,
+   "mean": 0.1358,
+   "ci_low": 0.0617,
+   "ci_high": 0.2099
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "hit@5",
+   "n": 81,
+   "mean": 0.1605,
+   "ci_low": 0.0864,
+   "ci_high": 0.2469
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "hit@10",
+   "n": 81,
+   "mean": 0.2346,
+   "ci_low": 0.1481,
+   "ci_high": 0.3333
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "hit@20",
+   "n": 81,
+   "mean": 0.2593,
+   "ci_low": 0.1605,
+   "ci_high": 0.358
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "mrr",
+   "n": 81,
+   "mean": 0.1226,
+   "ci_low": 0.0642,
+   "ci_high": 0.1877
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "S*",
+   "metric": "recall@20",
+   "n": 81,
+   "mean": 0.2189,
+   "ci_low": 0.1358,
+   "ci_high": 0.306
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "hit@1",
+   "n": 81,
+   "mean": 0.0494,
+   "ci_low": 0.0123,
+   "ci_high": 0.0988
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "hit@3",
+   "n": 81,
+   "mean": 0.0494,
+   "ci_low": 0.0123,
+   "ci_high": 0.0988
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "hit@5",
+   "n": 81,
+   "mean": 0.0617,
+   "ci_low": 0.0123,
+   "ci_high": 0.1235
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "hit@10",
+   "n": 81,
+   "mean": 0.1235,
+   "ci_low": 0.0617,
+   "ci_high": 0.1975
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "hit@20",
+   "n": 81,
+   "mean": 0.1605,
+   "ci_low": 0.0864,
+   "ci_high": 0.2469
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "mrr",
+   "n": 81,
+   "mean": 0.0626,
+   "ci_low": 0.0209,
+   "ci_high": 0.1148
+  },
+  {
+   "group": "region",
+   "value": "Гонконг",
+   "target": "source",
+   "metric": "recall@20",
+   "n": 81,
+   "mean": 0.1605,
+   "ci_low": 0.0864,
+   "ci_high": 0.2469
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "hit@1",
+   "n": 52,
+   "mean": 0.3846,
+   "ci_low": 0.25,
+   "ci_high": 0.5192
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "hit@3",
+   "n": 52,
+   "mean": 0.4808,
+   "ci_low": 0.3462,
+   "ci_high": 0.6154
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "hit@5",
+   "n": 52,
+   "mean": 0.5,
+   "ci_low": 0.3654,
+   "ci_high": 0.6346
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "hit@10",
+   "n": 52,
+   "mean": 0.5192,
+   "ci_low": 0.3846,
+   "ci_high": 0.6538
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "hit@20",
+   "n": 52,
+   "mean": 0.5577,
+   "ci_low": 0.4231,
+   "ci_high": 0.6923
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "mrr",
+   "n": 52,
+   "mean": 0.4322,
+   "ci_low": 0.3014,
+   "ci_high": 0.5605
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "S*",
+   "metric": "recall@20",
+   "n": 52,
+   "mean": 0.5226,
+   "ci_low": 0.3918,
+   "ci_high": 0.6534
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "hit@1",
+   "n": 52,
+   "mean": 0.2692,
+   "ci_low": 0.1538,
+   "ci_high": 0.3846
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "hit@3",
+   "n": 52,
+   "mean": 0.3077,
+   "ci_low": 0.1923,
+   "ci_high": 0.4423
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "hit@5",
+   "n": 52,
+   "mean": 0.3269,
+   "ci_low": 0.1923,
+   "ci_high": 0.4615
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "hit@10",
+   "n": 52,
+   "mean": 0.3654,
+   "ci_low": 0.2308,
+   "ci_high": 0.5
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "hit@20",
+   "n": 52,
+   "mean": 0.4231,
+   "ci_low": 0.2885,
+   "ci_high": 0.5577
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "mrr",
+   "n": 52,
+   "mean": 0.2949,
+   "ci_low": 0.1787,
+   "ci_high": 0.4152
+  },
+  {
+   "group": "region",
+   "value": "КНР",
+   "target": "source",
+   "metric": "recall@20",
+   "n": 52,
+   "mean": 0.4231,
+   "ci_low": 0.2885,
+   "ci_high": 0.5577
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "hit@1",
+   "n": 51,
+   "mean": 0.2157,
+   "ci_low": 0.1176,
+   "ci_high": 0.3333
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "hit@3",
+   "n": 51,
+   "mean": 0.2549,
+   "ci_low": 0.1373,
+   "ci_high": 0.3725
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "hit@5",
+   "n": 51,
+   "mean": 0.2745,
+   "ci_low": 0.1569,
+   "ci_high": 0.4118
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "hit@10",
+   "n": 51,
+   "mean": 0.3333,
+   "ci_low": 0.2157,
+   "ci_high": 0.4706
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "hit@20",
+   "n": 51,
+   "mean": 0.3333,
+   "ci_low": 0.2157,
+   "ci_high": 0.4706
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "mrr",
+   "n": 51,
+   "mean": 0.2403,
+   "ci_low": 0.1359,
+   "ci_high": 0.3574
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "S*",
+   "metric": "recall@20",
+   "n": 51,
+   "mean": 0.299,
+   "ci_low": 0.1863,
+   "ci_high": 0.4199
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "hit@1",
+   "n": 51,
+   "mean": 0.1373,
+   "ci_low": 0.0588,
+   "ci_high": 0.2353
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "hit@3",
+   "n": 51,
+   "mean": 0.1569,
+   "ci_low": 0.0588,
+   "ci_high": 0.2549
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "hit@5",
+   "n": 51,
+   "mean": 0.1569,
+   "ci_low": 0.0588,
+   "ci_high": 0.2549
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "hit@10",
+   "n": 51,
+   "mean": 0.2157,
+   "ci_low": 0.1176,
+   "ci_high": 0.3333
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "hit@20",
+   "n": 51,
+   "mean": 0.2157,
+   "ci_low": 0.1176,
+   "ci_high": 0.3333
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "mrr",
+   "n": 51,
+   "mean": 0.1545,
+   "ci_low": 0.0665,
+   "ci_high": 0.2551
+  },
+  {
+   "group": "region",
+   "value": "Сингапур",
+   "target": "source",
+   "metric": "recall@20",
+   "n": 51,
+   "mean": 0.2157,
+   "ci_low": 0.1176,
+   "ci_high": 0.3333
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "hit@1",
+   "n": 52,
+   "mean": 0.0962,
+   "ci_low": 0.0192,
+   "ci_high": 0.1923
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "hit@3",
+   "n": 52,
+   "mean": 0.2115,
+   "ci_low": 0.1154,
+   "ci_high": 0.3269
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "hit@5",
+   "n": 52,
+   "mean": 0.2308,
+   "ci_low": 0.1154,
+   "ci_high": 0.3462
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "hit@10",
+   "n": 52,
+   "mean": 0.2692,
+   "ci_low": 0.1538,
+   "ci_high": 0.3846
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "hit@20",
+   "n": 52,
+   "mean": 0.3462,
+   "ci_low": 0.2308,
+   "ci_high": 0.4808
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "mrr",
+   "n": 52,
+   "mean": 0.1656,
+   "ci_low": 0.0889,
+   "ci_high": 0.2568
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "S*",
+   "metric": "recall@20",
+   "n": 52,
+   "mean": 0.3109,
+   "ci_low": 0.1987,
+   "ci_high": 0.4391
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "hit@1",
+   "n": 52,
+   "mean": 0.0385,
+   "ci_low": 0.0,
+   "ci_high": 0.0962
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "hit@3",
+   "n": 52,
+   "mean": 0.1154,
+   "ci_low": 0.0385,
+   "ci_high": 0.2115
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "hit@5",
+   "n": 52,
+   "mean": 0.1346,
+   "ci_low": 0.0577,
+   "ci_high": 0.2308
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "hit@10",
+   "n": 52,
+   "mean": 0.1731,
+   "ci_low": 0.0769,
+   "ci_high": 0.2885
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "hit@20",
+   "n": 52,
+   "mean": 0.25,
+   "ci_low": 0.1346,
+   "ci_high": 0.3654
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "mrr",
+   "n": 52,
+   "mean": 0.0886,
+   "ci_low": 0.0361,
+   "ci_high": 0.1559
+  },
+  {
+   "group": "region",
+   "value": "Тайвань",
+   "target": "source",
+   "metric": "recall@20",
+   "n": 52,
+   "mean": 0.25,
+   "ci_low": 0.1346,
+   "ci_high": 0.3654
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "hit@1",
+   "n": 27,
+   "mean": 0.2593,
+   "ci_low": 0.1111,
+   "ci_high": 0.4444
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "hit@3",
+   "n": 27,
+   "mean": 0.2593,
+   "ci_low": 0.1111,
+   "ci_high": 0.4444
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "hit@5",
+   "n": 27,
+   "mean": 0.2593,
+   "ci_low": 0.1111,
+   "ci_high": 0.4444
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "hit@10",
+   "n": 27,
+   "mean": 0.3704,
+   "ci_low": 0.1852,
+   "ci_high": 0.5556
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "hit@20",
+   "n": 27,
+   "mean": 0.4074,
+   "ci_low": 0.2222,
+   "ci_high": 0.5926
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "mrr",
+   "n": 27,
+   "mean": 0.2782,
+   "ci_low": 0.1248,
+   "ci_high": 0.4466
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "S*",
+   "metric": "recall@20",
+   "n": 27,
+   "mean": 0.3395,
+   "ci_low": 0.1821,
+   "ci_high": 0.5031
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "hit@1",
+   "n": 27,
+   "mean": 0.1481,
+   "ci_low": 0.037,
+   "ci_high": 0.2963
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "hit@3",
+   "n": 27,
+   "mean": 0.1481,
+   "ci_low": 0.037,
+   "ci_high": 0.2963
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "hit@5",
+   "n": 27,
+   "mean": 0.1481,
+   "ci_low": 0.037,
+   "ci_high": 0.2963
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "hit@10",
+   "n": 27,
+   "mean": 0.1481,
+   "ci_low": 0.037,
+   "ci_high": 0.2963
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "hit@20",
+   "n": 27,
+   "mean": 0.2222,
+   "ci_low": 0.0741,
+   "ci_high": 0.3704
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "mrr",
+   "n": 27,
+   "mean": 0.1528,
+   "ci_low": 0.0392,
+   "ci_high": 0.3007
+  },
+  {
+   "group": "region",
+   "value": "Франция (RFI)",
+   "target": "source",
+   "metric": "recall@20",
+   "n": 27,
+   "mean": 0.2222,
+   "ci_low": 0.0741,
+   "ci_high": 0.3704
+  }
+ ],
+ "excluded_positions": [
+  {
+   "position_id": "p-005",
+   "reason": "control",
+   "detail": "исключён фильтром",
+   "annotators": [
+    "A1",
+    "A13",
+    "A14"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null,
+   "control_outcome": {
+    "included_by_filter": false,
+    "reason": "excluded_by_annotators"
+   }
+  },
+  {
+   "position_id": "p-020",
+   "reason": "control",
+   "detail": "исключён фильтром",
+   "annotators": [
+    "A4",
+    "A12",
+    "A15"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null,
+   "control_outcome": {
+    "included_by_filter": false,
+    "reason": "excluded_by_annotators"
+   }
+  },
+  {
+   "position_id": "p-035",
+   "reason": "control",
+   "detail": "промах фильтра: прошёл бы в выборку",
+   "annotators": [
+    "A3",
+    "A9",
+    "A11"
+   ],
+   "votes": [
+    1,
+    0,
+    1
+   ],
+   "adjudicated": true,
+   "expert": "X4",
+   "control_outcome": {
+    "included_by_filter": true,
+    "reason": null
+   }
+  },
+  {
+   "position_id": "p-039",
+   "reason": "control",
+   "detail": "исключён фильтром",
+   "annotators": [
+    "A3",
+    "A6",
+    "A11"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null,
+   "control_outcome": {
+    "included_by_filter": false,
+    "reason": "excluded_by_annotators"
+   }
+  },
+  {
+   "position_id": "p-058",
+   "reason": "control",
+   "detail": "исключён фильтром",
+   "annotators": [
+    "A2",
+    "A4",
+    "A11"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null,
+   "control_outcome": {
+    "included_by_filter": false,
+    "reason": "excluded_by_annotators"
+   }
+  },
+  {
+   "position_id": "p-131",
+   "reason": "excluded_by_annotators",
+   "detail": "E5",
+   "annotators": [
+    "A4",
+    "A6",
+    "A8"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null
+  },
+  {
+   "position_id": "p-146",
+   "reason": "excluded_by_annotators",
+   "detail": "E5",
+   "annotators": [
+    "A1",
+    "A7",
+    "A10"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null
+  },
+  {
+   "position_id": "p-192",
+   "reason": "expert_exclude",
+   "detail": "E5 — ложная предпосылка: дата заседания горкома в вопросе (20 февраля 2017 года) расходится с документом. Текст датирован 20.02.2017, а «вчера» указывает на 19 февраля.",
+   "annotators": [
+    "A1",
+    "A10",
+    "A13"
+   ],
+   "votes": [
+    1,
+    1,
+    0
+   ],
+   "adjudicated": true,
+   "expert": "X1"
+  },
+  {
+   "position_id": "p-205",
+   "reason": "expert_exclude",
+   "detail": "Неоднозначный ответ по корпусу: документ-источник называет 112 млрд долл. (1120亿美元), а четыре документа топ-20 (HK01) — 125 млрд долл. (1250亿美元) для той же меры; E1–E5 не срабатывают.",
+   "annotators": [
+    "A2",
+    "A8",
+    "A14"
+   ],
+   "votes": [
+    0,
+    1,
+    1
+   ],
+   "adjudicated": true,
+   "expert": "X4"
+  },
+  {
+   "position_id": "p-215",
+   "reason": "excluded_by_annotators",
+   "detail": "E5",
+   "annotators": [
+    "A2",
+    "A14",
+    "A15"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null
+  },
+  {
+   "position_id": "p-225",
+   "reason": "expert_exclude",
+   "detail": "E5",
+   "annotators": [
+    "A4",
+    "A6",
+    "A12"
+   ],
+   "votes": [
+    1,
+    0,
+    0
+   ],
+   "adjudicated": true,
+   "expert": "X3"
+  },
+  {
+   "position_id": "p-242",
+   "reason": "excluded_by_annotators",
+   "detail": "E5",
+   "annotators": [
+    "A8",
+    "A11",
+    "A15"
+   ],
+   "votes": [
+    0,
+    0,
+    0
+   ],
+   "adjudicated": false,
+   "expert": null
+  },
+  {
+   "position_id": "r-027",
+   "reason": "expert_exclude",
+   "detail": "Неоднозначный документ, разногласие не снимается: об отдельном средстве перешифрования документ не говорит, и ответ «нет» зависит от того, считать ли абз. 3 («для уже зашифрованных дисков тип шифрования не изменяется») прямым отрицанием или выводом из умолчания. Рекомендуется переформулировка из комментария.",
+   "annotators": [
+    "A2",
+    "A9",
+    "A10"
+   ],
+   "votes": [
+    1,
+    0,
+    1
+   ],
+   "adjudicated": true,
+   "expert": "X2"
+  },
+  {
+   "position_id": "r-053",
+   "reason": "expert_exclude",
+   "detail": "Неоднозначный ответ: положение центра тайфуна 27 июля 2023 года менялось в течение дня (около 170 км по документу, около 200 км в 11:00 по 139206413), а вопрос не указывает час сводки.",
+   "annotators": [
+    "A6",
+    "A11",
+    "A15"
+   ],
+   "votes": [
+    1,
+    1,
+    0
+   ],
+   "adjudicated": true,
+   "expert": "X1"
+  }
+ ],
+ "adjudicated_positions": [
+  "p-035",
+  "p-070",
+  "p-076",
+  "p-192",
+  "p-205",
+  "p-225",
+  "r-027",
+  "r-053"
+ ]
+}

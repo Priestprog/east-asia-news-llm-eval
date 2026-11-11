@@ -1,0 +1,16 @@
+stage,label,count
+snapshot_documents,документов в снимке корпуса,1563336
+positions_main,отобранных позиций (основные),300
+positions_reserve,резервных позиций (r-),60
+positions_seed_extra,добранных из seed pool (s-),5
+replacements,замен документа непригодной позиции,33
+candidates_v2,кандидатов в меню draft-v2,1969
+drafts_main,черновиков основного раунда,270
+drafts_pilot,черновиков пилота,30
+pool_records,записей пула в Argilla,300
+pool_answerable,отвечаемых,265
+pool_refusal,кандидатов в G⊥,30
+pool_controls,контрольных динамических,5
+answers_needed,нужно ответов аннотаторов (3 на запись),900
+answers_submitted,отправленных ответов на 2026-11-08,7
+records_complete,записей с тремя ответами на 2026-11-08,0

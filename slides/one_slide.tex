@@ -48,40 +48,7 @@
 \begin{document}
 
 \begin{frame}{Система оценки качества ответов БЯМ СМИ ВА}
-    \vspace{-1.2ex}
-    \begin{figure}
-    \begin{tikzpicture}[
-        node distance=2.5mm and 4mm,
-        stage/.style={draw=vblue, fill=vblue!8, rounded corners, align=center, font=\scriptsize,
-                      text width=2.8cm, minimum height=0.85cm, inner sep=2pt},
-        >={Stealth[length=2mm]}
-    ]
-        \node[stage] (a) {Снимок корпуса $D_{t_0}$, стратифицированный отбор};
-        \node[stage, right=of a] (b) {Черновики $(q,a,S)$ генератором $\gdraft$ на модели $\ldraft\notin\Lm$};
-        \node[stage, right=of b] (c) {Разметка $R=3$, правила $E_1$--$E_5$, согласие $\alpha_G$};
-        \node[stage, below=of a] (d) {Эталонная выборка $G=G^+\sqcup G^{\refuse}$};
-        \node[stage, right=of d] (e) {Метрики $M$, валидация $M'$ по $\bar h$};
-        \node[stage, right=of e] (f) {Прогоны $\Heval$, статистика, $Q(f)$};
-        \draw[->, vblue] (a) -- (b);
-        \draw[->, vblue] (b) -- (c);
-        \draw[->, vblue] (c.south) -- ++(0,-1.5mm) -| (d.north);
-        \draw[->, vblue] (d) -- (e);
-        \draw[->, vblue] (e) -- (f);
-    \end{tikzpicture}
-    \caption{Схема сравнения промышленной системы с~открытыми моделями на созданном статическом эталоне и отобранной системе метрик, согласованной с~оценками людей.}
-    \end{figure}
-    \vspace{-1.5ex}
-    \small
-    \key{Дано:} корпус китайскоязычных СМИ и 13~систем ответа на вопросы: промышленная RAG-система и 6~открытых БЯМ в двух режимах.
-
-    \smallskip
-    \key{Найти:} эталон из статических вопросов, метрики, согласованные с~людьми, и~лучшую систему $f^\star=\argmax_f Q(f)$.
-
-    \smallskip
-    \key{Критерий:} согласие метрики с людьми $r_S\ge0{,}5$; различие систем по парному бутстрепу с поправкой Холма, $p<0{,}05$.
-
-    \smallskip
-    \key{Результат:} эталоны существующих наборов устаревают: в FreshQA за 30~месяцев изменились 89\,\% ответов на быстро меняющиеся вопросы и не более 6\,\% на неизменные. Поэтому эталон строим только из статических вопросов.
+    \input{one_slide_body}
 \end{frame}
 
 \end{document}

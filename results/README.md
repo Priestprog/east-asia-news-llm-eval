@@ -60,10 +60,30 @@ metric, n, mean, ci_low, ci_high, delta_vs_prod, p_wilcoxon, p_holm, run_id, git
 | `datasets_summary.csv`, `datasets_summary.md` | сводная таблица девяти наборов «почему не подходят»: язык, эталон, опорные документы, отказы, согласие, время, версии, измеренный дефект |
 | `sources.csv` | использованные файлы: набор, версия (дата, коммит или тег), путь в кэше, адрес, sha256, число записей |
 
+## `results/prelim/`
+
+Предварительные эксперименты (ADR-030): `python -m code.prelim` (`make prelim`), параметры —
+`code/configs/prelim.yaml`. Таблицы долей содержат `rate, ci_low, ci_high` — 95%-й перцентильный
+бутстреп-интервал по вопросам ($`B = 10^4`$, seed 20260917); моделирование засеяно тем же seed и номером задачи.
+
+| Файл | Содержимое |
+|---|---|
+| `filter_rules.csv` | $`\gamma_1`$, $`\gamma_0`$, $`\pi_G`$ и граница предложения 2 для правил `one`, `majority`, `unanimity` по сетке $`\varepsilon=\beta`$ при условиях `independent`, `correlated` ($`\eta`$), `pool` (15 аннотаторов, случайные тройки): теория и моделирование ($`10^6`$ записей каждого класса, интервал Клоппера — Пирсона) |
+| `agreement_alpha.csv` | ожидаемое ($`n\to\infty`$) и смоделированное $`\alpha_G`$ по метке статичности, вероятность $`\alpha_G\ge0{,}67`$ при 30 и 300 записях |
+| `estimation.csv`, `estimation_reps.csv` | оценки $`(\hat\pi,\hat\varepsilon,\hat\beta)`$ и $`\hat\pi_G`$ по частотам числа голосов (EM): квантили по повторам и все повторы с частотами $`c_0`$–$`c_3`$ |
+| `pool_types.csv`, `pool_composition.csv`, `pool_checks.csv`, `pool_funnel.csv` | пул из 300 черновиков: типы вопроса до и после балансировки, регионы и годы в корпусе и в пуле, автоматические проверки, воронка построения |
+| `draft_v1_types.csv` | сводка по типам первой версии черновиков (сами черновики не публикуются) |
+| `annotation_progress.json` | снимок хода разметки (`python -m code.prelim --stage progress`): записи, записи с тремя ответами, отправленные ответы и черновики ответов |
+| `retrieval_top20_ids.csv`, `retrieval_positions.csv` | топ-20 ретривера промышленной системы по 300 позициям без текстов: ранг, `webpage_id`, сходство, формулировки запроса, URL, дата; ранг исходного документа позиции |
+| `retrieval_summary.csv`, `retrieval_curve.csv` | Hit@K и MRR исходного документа по ролям, типам, регионам и формулировкам; Hit@K для K = 1…20 |
+| `manifest.json` | для каждого этапа: команда, git sha, конфигурация, seed, входы (sha256, публичный ли файл), выходы (sha256), версии пакетов |
+
 ## `results/figures/`
 
 Рисунки для текста и слайдов (PNG/PDF). Рисунки основного эксперимента строятся ноутбуками из
 `code/notebooks/` по данным `results/tables/`, имя файла совпадает с именем ноутбука. Рисунки
 аудита строит `code/audit/plots.py` только по таблицам `results/audit/`
 (`python -m code.audit --stage plots`): `freshqa_staleness_sketch` — эскиз графика ошибок первого
-прогона по квартальным версиям, `main_message` — главный вывод по всем версиям FreshQA.
+прогона по квартальным версиям, `main_message` — главный вывод по всем версиям FreshQA. Рисунки
+предварительных экспериментов (`prelim_filter`, `prelim_estimation`, `prelim_pool`, `prelim_retrieval`)
+строит `code/prelim/plots.py` только по таблицам `results/prelim/`.
