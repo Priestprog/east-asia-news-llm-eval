@@ -30,7 +30,7 @@ ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
 
-.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import audit-export audit-import validate stats stats-provisional tables oracle-contexts rerank retrieval-diag truncation-check check prelim prelim-progress test paper slides reproduce
+.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import audit-export audit-import validate stats stats-provisional tables oracle-contexts rerank retrieval-diag rerun-compare truncation-check check prelim prelim-progress test paper slides reproduce
 
 help: ## список целей
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -170,6 +170,9 @@ rerank: ## переранжирование топ-20 кросс-энкодер�
 
 retrieval-diag: ## вид письма запроса и опорных документов, год документов выдачи против года в вопросе (кэш топ-20) → results/prelim/retrieval_diagnostics*.csv
 	$(PYTHON) -m code.prelim.retrieval_diagnostics
+
+rerun-compare: ## недетерминированность сервера: повтор (RERUN_ID) против FULL_RUN_ID на общих парах → results/prelim/rerun_determinism.csv
+	$(PYTHON) -m code.prelim.rerun_determinism --base $(FULL_RUN_ID) --rerun $(RERUN_ID)
 
 truncation-check: ## векторы Qdrant против локальных distiluse при max_seq_length 128 и 512 (нужен туннель к корпусу) → results/prelim/embedding_truncation*.csv
 	$(PYTHON) -m code.prelim.check_truncation
