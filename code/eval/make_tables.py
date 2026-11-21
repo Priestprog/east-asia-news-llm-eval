@@ -39,6 +39,8 @@ HEADERS = {
     "one_minus_far": r"$1-\FAR$", "failed": "сбои",
 }
 MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "кэш выдачи, топ-5", "f_star__": "оракул"}
+MODE_SYMBOLS = {"f_0__": r"$f_0$", "f_rho__": r"$f_\rho$", "f_star__": r"$f_\star$"}
+"""Режимы обозначениями статьи: подписи сравнений и рисунков (matplotlib понимает эту запись)."""
 SYSTEM_LABELS = {
     "sumi__corpus": ["Sumi", "без поиска"],
     "sumi__web": ["Sumi", "с поиском"],
@@ -189,11 +191,23 @@ class Labels:
         mode = self.mode_cell(sid)
         return f"{self.model_cell(sid)} ({mode})" if mode else self.model_cell(sid)
 
+    def mode_symbol(self, sid: str) -> str:
+        r"""Режим обозначением статьи ($f_0$, $f_\rho$, $f_\star$); у систем из ``system_labels`` — словами."""
+        if sid in self.system_labels:
+            return self.system_labels[sid][1]
+        p = self.prefix(sid)
+        return MODE_SYMBOLS.get(p, self.mode_labels[p]) if p else ""
+
+    def compact(self, sid: str) -> str:
+        mode = self.mode_symbol(sid)
+        return f"{self.model_cell(sid)} ({mode})" if mode else self.model_cell(sid)
+
     def pair(self, x: str, y: str) -> str:
-        r"""Подпись сравнения: для одной модели — «модель: режим $-$ режим», иначе «система $-$ система»."""
+        r"""Подпись сравнения: для одной модели — «модель: $f_\rho$ $-$ $f_0$», иначе «система $-$ система»
+        с режимом в скобках."""
         if x not in self.system_labels and y not in self.system_labels and self.display(x) == self.display(y):
-            return f"{self.display(x)}: {self.mode_cell(x)} $-$ {self.mode_cell(y)}"
-        return f"{self.full(x)} $-$ {self.full(y)}"
+            return f"{self.display(x)}: {self.mode_symbol(x)} $-$ {self.mode_symbol(y)}"
+        return f"{self.compact(x)} $-$ {self.compact(y)}"
 
     def short(self, sid: str) -> str:
         """Короткая подпись для рисунков (без LaTeX)."""
@@ -202,7 +216,7 @@ class Labels:
         if sid in self.system_labels:
             return " ".join(self.system_labels[sid])
         p = self.prefix(sid)
-        tag = {"f_0__": "f0", "f_rho__": "fρ", "f_star__": "f★"}.get(p or "", "")
+        tag = MODE_SYMBOLS.get(p or "", "")
         return f"{name} {tag}".strip()
 
     def group(self, sid: str) -> int:
