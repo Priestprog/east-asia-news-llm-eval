@@ -1,0 +1,264 @@
+position_id,split,region,hit5,query_script,gold_script,n_top5,top5_traditional,one_year,top5_other_year,top5_dated,gold_other_year,gold_dated
+p-002,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,2
+p-003,test,Гонконг,0,simplified,traditional,5,3,2023,0,5,0,1
+p-004,dev,Гонконг,0,simplified,traditional,5,4,2023,0,5,0,1
+p-006,test,Гонконг,0,simplified,traditional,5,4,2023,1,5,0,1
+p-007,test,Гонконг,0,simplified,traditional,5,3,2023,0,5,0,1
+p-008,dev,Гонконг,0,simplified,traditional,5,5,2023,1,5,0,1
+p-009,test,Гонконг,0,simplified,traditional,5,5,2023,2,5,0,1
+p-011,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-012,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,3
+p-014,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-015,dev,Гонконг,1,simplified,traditional,5,5,2023,0,5,0,5
+p-016,test,Гонконг,1,simplified,traditional,5,2,2023,0,5,0,5
+p-017,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-018,test,Гонконг,0,simplified,traditional,5,4,2023,2,5,0,1
+p-019,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,2
+p-021,test,Гонконг,1,simplified,traditional,5,5,2023,1,5,0,2
+p-022,test,Гонконг,0,simplified,traditional,5,5,2022,0,5,1,1
+p-023,test,Гонконг,1,simplified,traditional,5,5,2023,2,5,0,1
+p-024,test,Гонконг,0,simplified,traditional,5,4,2023,2,5,0,1
+p-025,test,Гонконг,0,simplified,traditional,5,5,2023,4,5,0,1
+p-026,test,Гонконг,0,simplified,unknown,5,5,2023,1,5,0,1
+p-027,test,Гонконг,1,simplified,traditional,5,1,2022,1,5,1,1
+p-028,test,Гонконг,0,simplified,traditional,5,3,2023,1,5,0,1
+p-030,test,Гонконг,0,simplified,traditional,5,3,2023,3,5,0,1
+p-031,test,Франция (RFI),0,simplified,simplified,5,5,2022,5,5,0,1
+p-032,test,Франция (RFI),1,simplified,traditional,5,1,2021,5,5,4,4
+p-033,test,Франция (RFI),0,simplified,simplified,5,3,2022,4,5,0,1
+p-034,test,Франция (RFI),0,simplified,simplified,5,5,2022,5,5,0,1
+p-036,test,Франция (RFI),1,simplified,simplified,5,4,2022,1,5,0,1
+p-037,test,Франция (RFI),0,simplified,simplified,5,4,2022,1,5,0,1
+p-038,test,Франция (RFI),0,simplified,simplified,5,1,2022,1,5,0,1
+p-040,test,Франция (RFI),0,simplified,traditional,5,0,2022,0,5,0,1
+p-041,test,Франция (RFI),0,simplified,traditional,5,4,2022,5,5,0,1
+p-042,test,Франция (RFI),1,simplified,traditional,5,3,2022,2,5,0,2
+p-043,test,Франция (RFI),0,simplified,traditional,5,4,2022,1,5,0,1
+p-044,test,Франция (RFI),1,simplified,traditional,5,4,2022,1,5,0,3
+p-045,test,Франция (RFI),0,simplified,traditional,5,2,2022,2,5,0,1
+p-046,test,Франция (RFI),0,simplified,traditional,5,4,2022,1,5,0,1
+p-047,test,Франция (RFI),0,simplified,traditional,5,4,2022,5,5,0,1
+p-048,test,Франция (RFI),0,simplified,simplified,5,0,2022,0,5,0,1
+p-049,test,Франция (RFI),1,simplified,simplified,5,4,2022,3,5,0,3
+p-050,test,Франция (RFI),0,simplified,simplified,5,3,2022,3,5,0,1
+p-051,test,Франция (RFI),0,simplified,simplified,5,3,2022,2,5,0,2
+p-052,test,Франция (RFI),0,simplified,simplified,5,3,2022,2,5,0,1
+p-053,test,Франция (RFI),1,simplified,traditional,5,0,2022,0,5,0,4
+p-054,test,Франция (RFI),1,simplified,traditional,5,4,2022,1,5,0,3
+p-055,test,Франция (RFI),0,simplified,traditional,5,3,2022,0,5,0,2
+p-056,test,Франция (RFI),0,simplified,simplified,5,0,2022,0,5,0,1
+p-057,test,Франция (RFI),0,simplified,simplified,5,1,2022,0,5,0,1
+p-059,test,Франция (RFI),0,simplified,simplified,5,5,2022,1,5,0,1
+p-060,test,Франция (RFI),0,simplified,simplified,5,5,2022,0,5,0,2
+p-062,test,Гонконг,0,simplified,traditional,5,2,2019,0,5,0,1
+p-063,test,Гонконг,0,simplified,traditional,5,1,2019,5,5,0,1
+p-064,dev,Гонконг,1,simplified,traditional,5,5,2019,0,5,0,2
+p-067,dev,Гонконг,0,simplified,traditional,5,5,2022,3,5,0,1
+p-068,test,Гонконг,0,simplified,traditional,5,5,2023,1,5,0,1
+p-069,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-072,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-073,test,Гонконг,0,simplified,traditional,5,4,2023,3,5,0,1
+p-074,test,Гонконг,0,simplified,traditional,5,5,,,,,
+p-075,test,Гонконг,0,simplified,traditional,5,5,2023,2,5,0,1
+p-076,test,Гонконг,0,simplified,traditional,5,0,2023,5,5,0,1
+p-077,test,Гонконг,0,simplified,traditional,5,0,2023,2,5,0,2
+p-078,test,Гонконг,0,simplified,traditional,5,5,2023,3,5,0,1
+p-080,test,Гонконг,1,simplified,traditional,5,1,2018,5,5,1,1
+p-082,test,Гонконг,0,simplified,traditional,5,5,,,,,
+p-083,dev,Гонконг,0,simplified,traditional,5,4,2023,1,5,0,1
+p-084,test,Гонконг,0,simplified,traditional,5,5,2023,2,5,0,1
+p-085,test,Гонконг,0,simplified,traditional,5,5,2022,5,5,0,1
+p-086,test,Гонконг,0,simplified,traditional,5,2,2022,2,5,0,1
+p-087,test,Гонконг,0,simplified,traditional,5,5,2022,5,5,0,1
+p-088,test,Гонконг,1,simplified,unknown,5,4,2022,1,5,1,14
+p-090,test,Гонконг,1,simplified,traditional,5,4,2022,3,5,0,2
+p-091,dev,Гонконг,0,simplified,traditional,5,4,2023,0,5,0,2
+p-093,test,Гонконг,0,simplified,traditional,5,2,2023,4,5,0,1
+p-094,test,Гонконг,0,simplified,traditional,5,5,2023,1,5,0,1
+p-095,test,Гонконг,1,simplified,traditional,5,1,2023,0,5,0,2
+p-096,test,Гонконг,1,simplified,traditional,5,4,2023,0,5,0,4
+p-097,test,Гонконг,0,simplified,traditional,5,2,2019,4,5,0,1
+p-098,test,Гонконг,0,simplified,traditional,5,4,2019,5,5,0,1
+p-099,test,Гонконг,0,simplified,traditional,5,3,2019,4,5,0,1
+p-100,test,Гонконг,1,simplified,traditional,5,4,2019,0,5,0,3
+p-101,test,Гонконг,0,simplified,traditional,5,5,2022,5,5,0,1
+p-103,test,Гонконг,0,simplified,traditional,5,5,2022,0,5,0,1
+p-104,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-105,test,Гонконг,0,simplified,traditional,5,2,2023,4,5,0,1
+p-106,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+p-108,test,Гонконг,1,simplified,traditional,5,5,,,,,
+p-109,test,Гонконг,0,simplified,traditional,5,5,2019,5,5,0,1
+p-110,test,Гонконг,0,simplified,traditional,5,4,2019,1,5,0,1
+p-113,test,Гонконг,0,simplified,traditional,5,3,,,,,
+p-114,test,Гонконг,0,simplified,traditional,5,4,2022,5,5,0,1
+p-115,test,Гонконг,0,simplified,traditional,5,5,2022,5,5,0,1
+p-118,test,Гонконг,0,simplified,traditional,5,5,2023,3,5,0,1
+p-119,test,Гонконг,0,simplified,traditional,5,5,2023,3,5,0,1
+p-121,dev,КНР,1,simplified,simplified,5,0,2019,1,5,0,4
+p-122,test,КНР,1,simplified,simplified,5,3,2019,0,5,0,4
+p-123,test,КНР,0,simplified,simplified,5,2,2019,4,5,0,1
+p-124,test,КНР,0,simplified,simplified,5,5,2019,5,5,0,1
+p-125,test,КНР,1,simplified,simplified,5,0,2019,1,5,0,3
+p-126,test,КНР,1,simplified,simplified,5,2,2019,4,5,0,1
+p-127,dev,КНР,0,simplified,simplified,5,2,2022,0,5,0,1
+p-128,test,КНР,0,simplified,simplified,5,5,2022,1,5,0,1
+p-129,test,КНР,1,simplified,simplified,5,0,2021,5,5,1,1
+p-130,test,КНР,0,simplified,simplified,5,3,2022,3,5,0,1
+p-132,test,КНР,0,simplified,simplified,5,2,2022,4,5,0,1
+p-133,test,КНР,0,simplified,simplified,5,1,2023,0,5,0,1
+p-134,test,КНР,0,simplified,simplified,5,2,2023,2,5,0,1
+p-135,test,КНР,1,simplified,simplified,5,2,2023,0,5,0,4
+p-136,test,КНР,0,simplified,simplified,5,3,2023,3,5,0,1
+p-137,test,КНР,1,simplified,simplified,5,0,2023,3,5,0,6
+p-138,test,КНР,1,simplified,simplified,5,0,2023,0,5,0,5
+p-139,test,КНР,1,simplified,simplified,5,2,2023,0,5,0,1
+p-140,test,КНР,0,simplified,simplified,5,3,2023,4,5,0,1
+p-141,test,КНР,1,simplified,simplified,5,2,2019,2,5,1,5
+p-142,test,КНР,0,simplified,simplified,5,2,2019,0,5,0,1
+p-143,test,КНР,1,simplified,simplified,5,4,2019,3,5,0,4
+p-144,test,КНР,1,simplified,simplified,5,1,2019,1,5,0,1
+p-145,test,КНР,0,simplified,simplified,5,2,2022,3,5,0,1
+p-147,test,КНР,0,simplified,simplified,5,5,2022,0,5,0,1
+p-148,test,КНР,0,simplified,simplified,5,2,,,,,
+p-149,dev,КНР,0,simplified,simplified,5,0,2022,0,5,0,1
+p-150,test,КНР,1,simplified,simplified,5,0,2019,5,5,1,1
+p-152,dev,КНР,1,simplified,simplified,5,4,2023,1,5,0,2
+p-153,test,КНР,1,simplified,simplified,5,4,2022,5,5,1,1
+p-154,test,КНР,1,simplified,simplified,5,0,2023,4,5,0,1
+p-155,test,КНР,1,simplified,simplified,5,5,2023,0,5,0,8
+p-156,test,КНР,1,simplified,simplified,5,2,,,,,
+p-157,test,КНР,0,simplified,simplified,5,1,2023,0,5,0,2
+p-158,test,КНР,0,simplified,simplified,5,4,2023,3,5,0,1
+p-159,test,КНР,1,simplified,simplified,5,1,2023,2,5,0,1
+p-160,test,КНР,0,simplified,simplified,5,5,2013,5,5,1,1
+p-162,test,КНР,1,simplified,simplified,5,4,2019,0,5,0,9
+p-163,dev,КНР,0,simplified,simplified,5,0,2019,5,5,0,1
+p-164,test,КНР,1,simplified,simplified,5,1,2019,2,5,0,1
+p-165,test,КНР,1,simplified,simplified,5,1,2019,1,5,0,1
+p-167,test,КНР,0,simplified,unknown,5,5,2022,5,5,0,1
+p-168,test,КНР,0,simplified,simplified,5,0,2022,2,5,0,1
+p-170,test,КНР,0,simplified,simplified,5,4,2022,2,5,0,1
+p-171,dev,КНР,1,simplified,simplified,5,3,2022,0,5,0,1
+p-172,test,КНР,1,simplified,simplified,5,0,2022,1,5,0,2
+p-173,test,КНР,0,simplified,simplified,5,0,2023,1,5,0,1
+p-175,test,КНР,0,simplified,simplified,5,3,2023,3,5,0,1
+p-176,test,КНР,0,simplified,simplified,5,2,2023,3,5,0,1
+p-178,test,КНР,1,simplified,simplified,5,2,,,,,
+p-179,test,КНР,1,simplified,simplified,5,3,2023,3,5,0,1
+p-181,test,Сингапур,1,simplified,simplified,5,3,2016,3,5,0,1
+p-182,test,Сингапур,1,simplified,simplified,5,3,2016,3,5,0,2
+p-183,test,Сингапур,1,simplified,simplified,5,0,2016,1,5,0,9
+p-185,test,Сингапур,1,simplified,simplified,5,3,2017,1,5,0,1
+p-186,test,Сингапур,0,simplified,simplified,5,4,2016,1,5,1,1
+p-187,test,Сингапур,1,simplified,simplified,5,5,2017,1,5,0,4
+p-188,test,Сингапур,0,simplified,simplified,5,0,2017,0,5,0,1
+p-189,test,Сингапур,0,simplified,simplified,5,2,2017,1,5,0,1
+p-190,test,Сингапур,0,simplified,simplified,5,3,2015,5,5,1,1
+p-191,test,Сингапур,0,simplified,simplified,5,2,2017,2,5,0,1
+p-195,test,Сингапур,1,simplified,simplified,5,2,2017,1,5,0,1
+p-196,test,Сингапур,0,simplified,simplified,5,4,2017,1,5,0,1
+p-197,dev,Сингапур,0,simplified,simplified,5,5,2016,5,5,1,1
+p-198,test,Сингапур,0,simplified,simplified,5,0,2017,0,5,0,1
+p-199,test,Сингапур,0,simplified,simplified,5,2,2017,2,5,0,1
+p-200,test,Сингапур,0,simplified,simplified,5,0,2017,0,5,0,1
+p-201,test,Сингапур,0,simplified,simplified,5,5,2019,1,5,0,6
+p-202,test,Сингапур,0,simplified,simplified,5,3,2019,5,5,0,1
+p-203,test,Сингапур,1,simplified,simplified,5,4,2019,0,5,0,4
+p-208,test,Сингапур,1,simplified,simplified,5,5,2019,0,5,0,3
+p-209,dev,Сингапур,0,simplified,simplified,5,5,2022,1,5,0,1
+p-210,test,Сингапур,0,simplified,simplified,5,5,2022,4,5,0,1
+p-211,dev,Сингапур,0,simplified,simplified,5,0,2022,0,5,0,1
+p-212,test,Сингапур,0,simplified,simplified,5,4,2022,3,5,0,1
+p-213,dev,Сингапур,0,simplified,simplified,5,4,2022,1,5,0,1
+p-216,test,Сингапур,0,simplified,simplified,5,5,2022,0,5,0,1
+p-217,test,Сингапур,0,simplified,simplified,5,5,2022,1,5,0,1
+p-218,test,Сингапур,1,simplified,simplified,5,2,2022,0,5,0,4
+p-219,test,Сингапур,0,simplified,simplified,5,3,2022,1,5,0,1
+p-220,test,Сингапур,0,simplified,simplified,5,2,2022,2,5,0,1
+p-221,test,Сингапур,0,simplified,simplified,5,3,2023,0,5,0,1
+p-222,test,Сингапур,1,simplified,simplified,5,4,2023,3,5,0,1
+p-223,test,Сингапур,0,simplified,simplified,5,5,2023,0,5,0,1
+p-224,test,Сингапур,1,simplified,simplified,5,1,,,,,
+p-227,test,Сингапур,0,simplified,simplified,5,5,2023,5,5,0,1
+p-228,test,Сингапур,1,simplified,simplified,5,4,2023,0,5,0,1
+p-229,test,Сингапур,0,simplified,simplified,5,5,2023,2,5,0,1
+p-230,test,Сингапур,0,simplified,simplified,5,2,2023,0,5,0,2
+p-231,test,Сингапур,1,simplified,simplified,5,4,2023,0,5,0,2
+p-232,dev,Сингапур,0,simplified,simplified,5,0,2023,5,5,0,1
+p-233,test,Сингапур,0,simplified,simplified,5,0,2023,0,5,0,1
+p-234,test,Сингапур,0,simplified,simplified,5,0,2023,0,5,0,1
+p-235,dev,Сингапур,0,simplified,simplified,5,0,2023,5,5,0,1
+p-236,test,Сингапур,0,simplified,simplified,5,2,2023,0,5,0,1
+p-237,dev,Сингапур,0,simplified,simplified,5,5,2023,0,5,0,1
+p-238,test,Сингапур,0,simplified,simplified,5,5,2023,1,5,0,1
+p-239,test,Сингапур,0,simplified,simplified,5,3,2023,1,5,0,1
+p-240,dev,Сингапур,0,simplified,simplified,5,2,,,,,
+p-241,test,Тайвань,0,simplified,traditional,5,4,2016,4,5,0,1
+p-243,test,Тайвань,1,simplified,traditional,5,5,2016,3,5,0,1
+p-245,test,Тайвань,0,simplified,traditional,5,2,2017,2,5,0,1
+p-246,test,Тайвань,1,simplified,traditional,5,2,2017,1,5,0,1
+p-247,test,Тайвань,0,simplified,traditional,5,3,2017,3,5,0,1
+p-248,test,Тайвань,0,simplified,traditional,5,5,2019,2,5,0,1
+p-249,test,Тайвань,0,simplified,unknown,5,4,2019,3,5,0,1
+p-251,test,Тайвань,0,simplified,unknown,5,5,2022,0,5,0,1
+p-252,test,Тайвань,0,simplified,traditional,5,5,2022,1,5,0,1
+p-253,test,Тайвань,1,simplified,traditional,5,5,2023,1,5,0,1
+p-254,test,Тайвань,0,simplified,traditional,5,4,2023,3,5,0,1
+p-255,test,Тайвань,0,simplified,traditional,5,5,2023,1,5,0,1
+p-257,test,Тайвань,0,simplified,traditional,5,5,2016,4,5,0,1
+p-259,dev,Тайвань,1,simplified,traditional,5,3,2017,1,5,0,1
+p-260,test,Тайвань,0,unknown,traditional,5,5,2017,3,5,0,1
+p-263,test,Тайвань,1,simplified,traditional,5,3,2019,0,5,0,6
+p-264,test,Тайвань,1,simplified,traditional,5,3,2019,1,5,0,2
+p-265,dev,Тайвань,0,simplified,traditional,5,1,2022,1,5,0,1
+p-266,test,Тайвань,0,simplified,traditional,5,5,2022,2,5,0,1
+p-267,test,Тайвань,1,simplified,traditional,5,5,2022,2,5,0,2
+p-268,test,Тайвань,0,simplified,unknown,5,5,2023,1,5,0,1
+p-269,test,Тайвань,0,simplified,traditional,5,5,2023,2,5,0,1
+p-271,test,Тайвань,0,simplified,traditional,5,5,2019,2,5,0,3
+p-272,dev,Тайвань,0,simplified,traditional,5,5,2019,5,5,0,1
+p-273,test,Тайвань,0,simplified,traditional,5,5,2019,1,5,0,1
+p-274,test,Тайвань,1,simplified,traditional,5,5,2019,2,5,0,3
+p-275,test,Тайвань,0,simplified,traditional,5,4,2019,4,5,0,1
+p-276,test,Тайвань,0,simplified,traditional,5,5,2022,1,5,0,1
+p-277,dev,Тайвань,0,simplified,traditional,5,5,2022,0,5,0,1
+p-278,test,Тайвань,0,simplified,traditional,5,4,2022,0,5,0,1
+p-280,test,Тайвань,0,simplified,traditional,5,4,2022,0,5,0,1
+p-281,test,Тайвань,1,simplified,traditional,5,1,2022,0,5,0,2
+p-282,test,Тайвань,0,simplified,traditional,5,4,2023,3,5,0,1
+p-283,test,Тайвань,0,simplified,unknown,5,5,2023,0,5,0,1
+p-284,test,Тайвань,0,simplified,traditional,5,2,2023,4,5,0,1
+p-285,dev,Тайвань,0,simplified,traditional,5,5,2023,0,5,0,1
+p-287,test,Тайвань,1,simplified,traditional,5,3,2019,0,5,0,6
+p-289,test,Тайвань,0,simplified,traditional,5,5,2019,2,5,0,1
+p-290,test,Тайвань,0,simplified,traditional,5,3,2022,2,5,0,1
+p-291,test,Тайвань,0,simplified,traditional,5,5,2022,3,5,0,1
+p-293,test,Тайвань,0,simplified,traditional,5,5,2022,0,5,0,1
+p-294,test,Тайвань,0,simplified,traditional,5,5,2022,4,5,0,1
+p-296,test,Тайвань,0,simplified,traditional,5,5,2023,2,5,0,1
+p-297,test,Тайвань,0,simplified,traditional,5,4,,,,,
+p-300,test,Тайвань,0,simplified,traditional,5,5,,,,,
+r-001,dev,Гонконг,0,simplified,traditional,5,5,2022,1,5,0,1
+r-004,test,Гонконг,0,simplified,traditional,5,4,2023,3,5,0,1
+r-005,test,Гонконг,0,simplified,traditional,5,5,2023,0,5,0,1
+r-007,test,Гонконг,0,simplified,traditional,5,5,2023,5,5,0,1
+r-010,test,Гонконг,0,unknown,traditional,5,5,2022,0,5,0,1
+r-011,test,Гонконг,0,simplified,traditional,5,4,2022,5,5,0,1
+r-012,test,Гонконг,0,unknown,traditional,5,5,2022,4,5,0,1
+r-013,test,Гонконг,0,simplified,traditional,5,3,2022,3,5,0,1
+r-014,test,Гонконг,0,simplified,traditional,5,3,2022,2,5,0,1
+r-030,test,КНР,0,simplified,simplified,5,5,2023,1,5,0,1
+r-034,test,Сингапур,0,simplified,simplified,5,3,2017,3,5,0,1
+r-039,test,Сингапур,0,simplified,simplified,5,1,2010,5,5,1,1
+r-042,test,Сингапур,1,simplified,simplified,5,1,2023,2,5,0,1
+r-047,test,Тайвань,0,simplified,traditional,5,5,2016,4,5,0,1
+r-048,test,Тайвань,1,simplified,traditional,5,1,2023,3,5,0,2
+r-050,test,Тайвань,0,simplified,traditional,5,5,2016,4,5,0,1
+r-051,test,Тайвань,0,simplified,traditional,5,5,2016,5,5,0,1
+r-057,test,Тайвань,1,simplified,traditional,5,5,2023,0,5,0,3
+r-059,test,Тайвань,0,simplified,traditional,5,5,,,,,
+r-060,test,Тайвань,0,simplified,traditional,5,0,2023,5,5,0,1
+s-001,test,Гонконг,0,simplified,traditional,5,5,2023,1,5,0,1
+s-002,dev,Гонконг,0,simplified,traditional,5,5,2023,2,5,0,1
+s-004,test,Гонконг,0,simplified,traditional,5,4,2023,0,5,0,1
+s-005,test,Гонконг,0,simplified,traditional,5,3,2023,4,5,0,1

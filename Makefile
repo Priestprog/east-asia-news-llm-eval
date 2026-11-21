@@ -30,7 +30,7 @@ ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
 
-.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import audit-export audit-import validate stats stats-provisional tables oracle-contexts rerank truncation-check check prelim prelim-progress test paper slides reproduce
+.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import audit-export audit-import validate stats stats-provisional tables oracle-contexts rerank retrieval-diag truncation-check check prelim prelim-progress test paper slides reproduce
 
 help: ## список целей
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -167,6 +167,9 @@ oracle-contexts: ## контексты оракула f_★: золотой фр
 
 rerank: ## переранжирование топ-20 кросс-энкодером bge-reranker-v2-m3 (скачивает модель; DEVICE=mps) → results/prelim/rerank_*.csv
 	$(PYTHON) -m code.prelim.rerank_top20 $(if $(DEVICE),--device $(DEVICE))
+
+retrieval-diag: ## вид письма запроса и опорных документов, год документов выдачи против года в вопросе (кэш топ-20) → results/prelim/retrieval_diagnostics*.csv
+	$(PYTHON) -m code.prelim.retrieval_diagnostics
 
 truncation-check: ## векторы Qdrant против локальных distiluse при max_seq_length 128 и 512 (нужен туннель к корпусу) → results/prelim/embedding_truncation*.csv
 	$(PYTHON) -m code.prelim.check_truncation

@@ -1,0 +1,68 @@
+{
+  "diagnostics": {
+    "command": "python -m code.prelim.retrieval_diagnostics",
+    "counts": {
+      "items": 263,
+      "scripts": {
+        "simplified": 117,
+        "traditional": 139,
+        "unknown": 7
+      }
+    },
+    "created_at": "2026-11-21T23:20:56+00:00",
+    "git_dirty": true,
+    "git_sha": "0378c15478d307b3ff9259ede847ebf70f89790a",
+    "inputs": [
+      {
+        "path": "data/golden_set/v1.0/golden_set.jsonl",
+        "public": true,
+        "sha256": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a"
+      },
+      {
+        "path": "data/golden_set/v1.0/positions.jsonl",
+        "public": true,
+        "sha256": "7f2814c99a67d5af7eecc56aa7c36e6300e8d415c137bdae5a2343d1a673a8f3"
+      },
+      {
+        "path": "data/golden_set/v0.1-pilot/drafts.jsonl",
+        "public": false,
+        "sha256": "72d96bb6ecbb3d83ac72d5cd8df892af64c155026491164d794a0510006d985a"
+      },
+      {
+        "path": "data/golden_set/drafts/drafts.jsonl",
+        "public": false,
+        "sha256": "0ef66ed738aaa5084b6d1a2d302dd81458b8a52d92ec277a492e75ac5dce6e90"
+      },
+      {
+        "path": "data/_cache/retrieval/main_top20.jsonl",
+        "public": false,
+        "sha256": "8a249c1809cb60a632c28724ddac89aacf9158b7a97493948b0a99f6a3542f97"
+      },
+      {
+        "path": "data/_cache/retrieval/pilot_top20.jsonl",
+        "public": false,
+        "sha256": "fd7c3e5ea463cdad777af960be6811ee7b539190d5183690f6be3c63b02700fe"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/retrieval_diagnostics.csv",
+        "public": true,
+        "sha256": "d506e8343d2c7991eddafaf5d9f268a4ebf65fd0a6869a47265cbaeea8a21c07"
+      },
+      {
+        "path": "results/prelim/retrieval_diagnostics_items.csv",
+        "public": true,
+        "sha256": "88ecc0f2f1dcb3d66ee054a4a8fa9d692ffbe095f272d92f69feb36a2b361c98"
+      }
+    ],
+    "params": {
+      "n_pairs": 271,
+      "top_k": 5
+    },
+    "versions": {
+      "python": "3.12.2",
+      "scipy": "1.18.1"
+    }
+  }
+}
