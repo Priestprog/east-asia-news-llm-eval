@@ -1,0 +1,135 @@
+{
+  "metrics": {
+    "command": "python -m code.prelim.rerank_top20 --device mps --batch-size 8",
+    "counts": {
+      "missing": 0,
+      "positions": 263
+    },
+    "created_at": "2026-11-21T21:36:04+00:00",
+    "git_dirty": false,
+    "git_sha": "f01cdef2dc4c5e6b83a2af1f3403487904f884e7",
+    "inputs": [
+      {
+        "path": "data/golden_set/v1.0/golden_set.jsonl",
+        "public": true,
+        "sha256": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a"
+      },
+      {
+        "path": "data/golden_set/v1.0/positions.jsonl",
+        "public": true,
+        "sha256": "7f2814c99a67d5af7eecc56aa7c36e6300e8d415c137bdae5a2343d1a673a8f3"
+      },
+      {
+        "path": "data/golden_set/v0.1-pilot/drafts.jsonl",
+        "public": true,
+        "sha256": "72d96bb6ecbb3d83ac72d5cd8df892af64c155026491164d794a0510006d985a"
+      },
+      {
+        "path": "data/golden_set/drafts/drafts.jsonl",
+        "public": true,
+        "sha256": "0ef66ed738aaa5084b6d1a2d302dd81458b8a52d92ec277a492e75ac5dce6e90"
+      },
+      {
+        "path": "results/prelim/rerank_top20_scores.csv",
+        "public": true,
+        "sha256": "615a0364ca457f869327fd1a5b0931326580668f42ac57e7e15a543b6861be40"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/rerank_retrieval.csv",
+        "public": true,
+        "sha256": "c86d8d5f0187e70689d60906e601968c4734b705d8a0e2fd50c9e13ac247850e"
+      }
+    ],
+    "params": {
+      "B": 10000,
+      "ks": [
+        1,
+        3,
+        5,
+        10,
+        20
+      ],
+      "seed": 20260917,
+      "targets": [
+        "S*",
+        "source"
+      ]
+    },
+    "versions": {
+      "numpy": "2.5.4",
+      "python": "3.12.2"
+    }
+  },
+  "score": {
+    "command": "python -m code.prelim.rerank_top20 --device mps --batch-size 8",
+    "counts": {
+      "pairs": 5260,
+      "positions": 263
+    },
+    "created_at": "2026-11-21T21:36:03+00:00",
+    "git_dirty": false,
+    "git_sha": "f01cdef2dc4c5e6b83a2af1f3403487904f884e7",
+    "inputs": [
+      {
+        "path": "data/golden_set/v1.0/golden_set.jsonl",
+        "public": true,
+        "sha256": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a"
+      },
+      {
+        "path": "data/golden_set/v1.0/positions.jsonl",
+        "public": true,
+        "sha256": "7f2814c99a67d5af7eecc56aa7c36e6300e8d415c137bdae5a2343d1a673a8f3"
+      },
+      {
+        "path": "data/golden_set/v0.1-pilot/drafts.jsonl",
+        "public": true,
+        "sha256": "72d96bb6ecbb3d83ac72d5cd8df892af64c155026491164d794a0510006d985a"
+      },
+      {
+        "path": "data/golden_set/drafts/drafts.jsonl",
+        "public": true,
+        "sha256": "0ef66ed738aaa5084b6d1a2d302dd81458b8a52d92ec277a492e75ac5dce6e90"
+      },
+      {
+        "path": "data/_cache/retrieval/main_top20.jsonl",
+        "public": false,
+        "sha256": "8a249c1809cb60a632c28724ddac89aacf9158b7a97493948b0a99f6a3542f97"
+      },
+      {
+        "path": "data/_cache/retrieval/pilot_top20.jsonl",
+        "public": false,
+        "sha256": "fd7c3e5ea463cdad777af960be6811ee7b539190d5183690f6be3c63b02700fe"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/rerank_top20_scores.csv",
+        "public": true,
+        "sha256": "615a0364ca457f869327fd1a5b0931326580668f42ac57e7e15a543b6861be40"
+      }
+    ],
+    "params": {
+      "batch_size": 8,
+      "device": "mps",
+      "document": "snippet_zh",
+      "limit": null,
+      "max_length": 512,
+      "model": "BAAI/bge-reranker-v2-m3",
+      "query": "question.ru",
+      "revision": null,
+      "scorer": "sentence_transformers.CrossEncoder",
+      "snapshot": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+      "ties": "исходный ранг"
+    },
+    "versions": {
+      "huggingface-hub": "2.4.0",
+      "numpy": "2.5.4",
+      "python": "3.12.2",
+      "sentence-transformers": "6.2.0",
+      "torch": "2.15.0",
+      "transformers": "5.22.1"
+    }
+  }
+}

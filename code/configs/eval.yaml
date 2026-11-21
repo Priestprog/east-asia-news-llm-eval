@@ -10,7 +10,7 @@ paths:
   seed_pool: data/seed_pool/                                # 388 старых вопросов + mapping warc_id → webpage_id
   human_validation: data/human_validation/                  # оценки h^{(r)}_{i,f} на G_h × H_h
   runs_dir: results/runs                                    # results/runs/<run_id>/{generations.jsonl, judge.jsonl, meta.json}
-  retriever_cache: results/runs/_retriever_cache/prod.jsonl # кэш выдачи ρ_prod для систем f_ρ^{(ℓ)}
+  retriever_cache: results/runs/_retriever_cache/prod.jsonl # не используется полным прогоном: кэш f_ρ задан в code/configs/run_full.yaml (топ-20 разметки)
   tables_dir: results/tables
   figures_dir: results/figures
   systems_dir: code/configs/systems

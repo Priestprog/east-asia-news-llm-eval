@@ -81,9 +81,14 @@ def exact_match(answer: str | None, aliases: Sequence[str]) -> float | None:
 
 
 def _is_abstention(answer: str | None) -> bool:
-    from code.systems.prod_api import detect_abstention
+    """Отказ для EM и F1: ``None`` (решение детектора отказа, ADR-033a, п. 5) или строгая формула «Я не знаю».
 
-    return answer is None or detect_abstention(answer)
+    Мягкие отказы и сбои отсекает вызывающий код (``score_run`` передаёт ``None``); здесь не применяется
+    прежнее правило префикса «я не знаю…», иначе длинный содержательный ответ с такой оговоркой получал бы 0.
+    """
+    from code.eval.answer_clean import detect_refusal
+
+    return answer is None or detect_refusal(answer)["strict"]
 
 
 def _f1_tokens(pred: list[str], gold: list[str]) -> float:
