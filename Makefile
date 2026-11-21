@@ -17,6 +17,7 @@ GS_VERSION   ?= v1.0
 # Полный прогон (ADR-033a): открытые модели, Sumi, оракул, внешний ориентир — в одном каталоге FULL_RUN_ID.
 FULL_CONFIG  ?= code/configs/run_full.yaml
 FULL_RUN_ID  ?= full-v1.0
+RERUN_ID     ?= rerun-v1.0
 FULL_ARGS    ?=
 JUDGE_ARGS   ?=
 STATS_CONFIG ?= code/configs/stats.yaml
