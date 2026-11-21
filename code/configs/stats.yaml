@@ -1,0 +1,77 @@
+# Статистика полного прогона (make stats → code.eval.stats) и таблицы статьи (make tables → code.eval.make_tables).
+# Предрегистрация — ADR-033b; первичная метрика — ADR-034. Обозначения — docs/metrics.md, §10 и §12.
+# Буква α зарезервирована за коэффициентом Криппендорфа; уровень значимости — significance_level.
+#
+# Вход — публичные поточечные оценки results/tables/per_item_scores.csv (python -m code.eval.score_run --publish):
+# оценки и флаги по (система, вопрос) без текстов ответов. Все выходы — CSV в output_dir; повторный запуск на тех же
+# входах даёт побайтно те же файлы.
+
+seed: 20260917
+split: test                   # итоговая таблица и H1–H3 — test (256 = 235 G+ / 21 G⊥); dev — только отладка
+significance_level: 0.05
+bootstrap_B: 10000            # парный бутстреп: одна стратифицированная по G+/G⊥ матрица индексов на все системы
+signflip_B: 100000            # рандомизационный критерий со сменой знаков; при ≤ 16 ненулевых разностях — точный перебор
+power: 0.8                    # мощность для минимальной обнаружимой разности (mdd.csv)
+
+inputs:
+  per_item: results/tables/per_item_scores.csv
+  pilot_subset: results/subsets/open12-v1.jsonl   # 50 позиций прогона 12.11 (46 из test) — анализ без них
+  models: code/configs/models.yaml                # отображаемые имена и порядок моделей в таблицах
+
+output_dir: results/tables
+figures_dir: results/figures
+
+systems:
+  reference: sumi__corpus      # f_prod = «Sumi без поиска» (ответ только по корпусу)
+  web: sumi__web               # «Sumi с поиском»: одно предзаявленное вторичное сравнение, вне семей C1, C2
+  closed_book_prefix: f_0__
+  retrieval_prefix: f_rho__
+  models: null                 # L — список slug'ов моделей, прошедших пробу до ср 25.11 18:00: размеры семей Холма — по нему
+                               # (сравнение без данных остаётся в семье с p = 1); null — все пары f_0__/f_rho__ входа
+  not_ranked: ["^ext__", "^f_star__", "^sumi__web$"]   # внешний ориентир, оракул и Sumi с поиском показываются без рангов
+
+# Вторичное сравнение «Sumi с поиском» − «Sumi без поиска» (ADR-033a, п. 2): одно, без поправки, по первичной метрике
+# и по Q, файлы семей (family = S). false — только описательно в decomposition.csv (проба: веб-выдача непуста
+# менее чем у 50 % вопросов).
+secondary:
+  web_search: true
+
+# Защита ADR-034: окончательные comparisons/decisions/families/sensitivity/mdd.csv пишутся, только когда заданы оба поля;
+# до этого — лишь с флагом --provisional, по обеим ветвям (m_corr и f1), в файлы с суффиксом _provisional.
+confirmatory:
+  primary_metric: null         # m_corr | f1 | none (обе метрики не прошли H4/eq. 8 — H1–H3 только описательно)
+  adr034_sha: null             # git sha коммита ADR-034
+  f1_families: [C2]            # при запасной F1 подтверждающей остаётся только H3 (один промпт внутри модели)
+
+# Композит Q(f) = Σ_i c_i(f): primary (m_corr или F1), 1 − FAR, CR_id на G+ и AR на G⊥, равные веса 1/4.
+composite:
+  components: [primary, one_minus_far, cr_id, ar]
+
+# Описательное разложение по строкам генератора Sumi: веб-поиск, конвейер прода, кэшированный поиск, генератор.
+decomposition:
+  generator: deepseek-r1-distill-qwen-32b-q5_k_m
+
+# Анализ чувствительности: семьи C1, C2 пересчитываются целиком (Холм — внутри варианта).
+sensitivity:
+  variants:
+    - without_pilot            # без вопросов предварительного прогона 12.11
+    - without_agentworld       # без Qwen-AgentWorld-35B-A3B (размер семей уменьшается)
+    - jury_J1                  # m_corr только по судье J1
+    - jury_J2                  # m_corr только по судье J2
+    - q_without_cr_id          # Q без CR_id (встроенное преимущество систем с поиском)
+    - q_without_ar             # Q без AR (21 вопрос G⊥ в test)
+    - refusal_strict           # AR и 1 − FAR только по строгому детектору отказа (docs/metrics.md, §8)
+  agentworld_pattern: agentworld
+  dirichlet_draws: 1000        # q_weights.csv: веса Q из Dir(1, …, 1), τ Кендалла с ранжированием при равных весах (§10.4)
+
+# Подписи в таблицах LaTeX (make tables).
+tables:
+  main_columns: [q, m_corr, em, f1, cp_id, cr_id, ar, one_minus_far]
+  mode_labels:
+    f_0__: без поиска
+    f_rho__: кэш выдачи, топ-5
+    f_star__: оракул
+  system_labels:
+    sumi__corpus: [Sumi, без поиска]
+    sumi__web: [Sumi, с поиском]
+    ext__chatgpt: [ChatGPT, "без поиска, вручную"]

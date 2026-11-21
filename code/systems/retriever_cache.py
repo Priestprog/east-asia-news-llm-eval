@@ -35,7 +35,7 @@ class RetrievedContext:
     uri: str | None = None
     published_at: str | None = None
     source: str | None = None
-    origin: str = "qdrant"  # qdrant | searchapi
+    origin: str = "qdrant"  # qdrant | searchapi | oracle
 
     def to_dict(self) -> dict:
         return asdict(self)

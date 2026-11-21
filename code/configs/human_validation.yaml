@@ -1,0 +1,85 @@
+# Человеческая валидация ответов систем на Яндекс Заданиях (гипотезы H4 и H5; docs/metrics.md, §11).
+# Экспорт страниц:  python -m code.eval.human_validation export --runs <run_id> [<run_id> …]
+# Импорт оценок:    python -m code.eval.human_validation import
+# Статистика:       python -m code.eval.validate_metrics
+# Инструкция исполнителям — docs/human_validation_instruction.md. Фильтр исполнителей, пороги и правила ниже
+# фиксируются до выгрузки результатов с платформы и после этого не меняются.
+
+seed: 20260917                  # перемешивание ответов на странице и страниц в волне, выбор контрольных вопросов
+
+paths:
+  golden_set: data/golden_set/v1.0/golden_set.jsonl
+  positions: data/golden_set/v1.0/positions.jsonl
+  gh: results/subsets/gh-v1.jsonl                   # G_h: 100 вопросов test G+, волна 1 (60) и волна 2 (40)
+  runs_dir: results/runs                            # results/runs/<run_id>/generations.jsonl
+  public_dir: data/human_validation                 # items_public.jsonl, auto_labels.csv, ratings.csv, raters.csv, отчёты
+  private_dir: data/_private/human_validation       # tasks_wave{1,2}.{tsv,json}, blinding.csv, выгрузки, комментарии
+  exports:                                          # выгрузки платформы (структура как у data/_private/yatasks/*.json)
+    - data/_private/human_validation/export_wave1.json
+    - data/_private/human_validation/export_wave2.json
+  per_item: [results/tables/per_item_scores.csv]    # значения метрик по парам (code.eval.score_run), без текстов
+  judge: []                                         # judge.jsonl прогонов (флаг deterministic); пусто — вывод из per_item
+  tables_dir: results/tables
+
+# Прогоны с ответами систем H_h на G_h; задаются здесь или ключом --runs.
+runs: []
+
+# H_h: Sumi без поиска (f_prod), f_ρ и f_0 генератора Sumi, f_0 часто отвечающей модели другого семейства.
+systems:
+  - sumi__corpus
+  - f_rho__deepseek-r1-distill-qwen-32b-q5_k_m
+  - f_0__deepseek-r1-distill-qwen-32b-q5_k_m
+  - f_0__gigachat-20b-a3b-instruct-v1.5-q8_0
+# Замена системы, у которой в прогонах нет ни одного ответа на G_h.
+fallback_systems:
+  f_0__gigachat-20b-a3b-instruct-v1.5-q8_0: f_0__qwen3.6-27b-q6_k
+
+pages:
+  evidence_max_spans: 2         # фрагментов-подтверждений на странице (у записей v1.0 по одному)
+
+auto_labels:                    # пары, которые исполнителям не показываются
+  strict_refusal: отказ         # строгий отказ «Я не знаю.» (detect_refusal)
+  failure: неверно              # сбой генерации (failure != null) или пустой ответ — худшее значение, как у судьи
+
+controls:
+  share: 0.10                   # контрольных страниц на волну — доля от основных (округление, не меньше min_per_wave)
+  min_per_wave: 1
+  refusal_text: В известных мне сведениях нет ответа на этот вопрос.   # мягкий отказ: строгие «Я не знаю.» на основных страницах скрыты, иначе контроль узнаваем
+
+labels:                         # балл исполнителя h: верно 1, частично 0.5, неверно и отказ 0
+  верно: 1.0
+  частично: 0.5
+  неверно: 0.0
+  отказ: 0.0
+
+filter:                         # правило отбора исполнителей (заморожено до выгрузки результатов)
+  accepted_status: [ACCEPTED]    # при ручной приёмке без принятия заданий на платформе — добавить SUBMITTED
+  min_control_accuracy: 0.75    # доля верных меток на контрольных страницах ниже порога — исполнитель исключается
+  min_control_labels: 4         # меньше меток на контрольных страницах (одна страница — до 4 меток) — «не проверен»
+  unchecked: keep               # keep | exclude — что делать с непроверенными исполнителями
+  labels_per_pair: 3            # перекрытие страницы на платформе: ожидаемое число меток на пару
+
+validation:
+  B: 10000                      # кластерный бутстреп по вопросам
+  ci_level: 0.95
+  r_s_min: 0.5                  # eq. 8: r_S(m, h̄) ≥ r_s_min на всех парах и на вызовах судьи
+  alpha_min: 0.67               # H4: α_h (порядковая, три уровня) ≥ alpha_min
+  ceiling_draws: 200            # случайных выборов отложенной метки для точечной оценки потолка
+  split_half_splits: 1000       # случайных разбиений G_h пополам (стратификация по типу вопроса)
+  candidates:                   # метрика → столбец per_item; judge_corr_j1/j2 — анализ чувствительности по судьям
+    judge_corr: m_corr
+    judge_corr_j1: m_corr_j1
+    judge_corr_j2: m_corr_j2
+    em: em
+    f1: f1
+    bertscore_f1: bertscore_f1
+  primary: judge_corr
+  fallback: f1
+  judges:                       # судья → столбец per_item с его меткой; жюри — среднее отображённых меток
+    J1: judge_label_j1
+    J2: judge_label_j2
+  judge_label_value: {correct: 1.0, partial: 0.5, incorrect: 0.0, not_attempted: 0.0}
+  h5:
+    margin: 0.10                # граница эквивалентности смещения системы относительно остальных
+    ci_level: 0.90
+    sets: [all, called]

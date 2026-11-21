@@ -1,0 +1,293 @@
+# Реестр моделей полного прогона (ADR-033a, п. 1; ADR-033b, п. 1): 15 оцениваемых моделей ℓ ∈ L и два судьи J1, J2.
+# Читается code.eval.run_generation (load_registry) и судьёй. Порядок прогона задаёт code/configs/run_full.yaml.
+#
+# Поля записи:
+#   id            — идентификатор модели у llama-swap; у новых моделей — имя GGUF-файла без расширения
+#                   (правило именования листа установки), у установленных — как на сервере 12.11;
+#   display       — имя в таблицах статьи; family — разработчик (результаты по семействам, правило
+#                   «судьи вне семейств L»); backbone — базовая модель (7 из 15 построены на Qwen);
+#   hf            — официальная карточка модели; gguf — репозиторий и файл весов (repo: null — источник
+#                   установленного файла неизвестен), size_gb — размер файла;
+#   quantization  — квантование весов; status — installed | new | judge; judge_id — J1 | J2 у судей;
+#   thinking      — режим рассуждения выпущенной модели: none | hybrid | always; гибридные запускаются
+#                   с рассуждением (enable_thinking: true), как выпущены (ADR-033a, п. 4);
+#   path_regex    — ожидаемый путь весов в поле model ответа llama.cpp и в /upstream/<id>/props (без учёта
+#                   регистра); если задан, решает только он (code.systems.openai_compat.model_matches): другое
+#                   квантование той же модели — подмена. Имя файла другое (скачано под другим именем) — поправить
+#                   здесь после пробы --limit 4, на параметры генерации (gen_params_sha256) это не влияет;
+#   overrides     — параметры запроса и клиента для этой модели:
+#                   max_tokens (рассуждающие — 8192, остальные — 1024; бюджет общий с рассуждением),
+#                   timeout_s (рассуждающие — 600 с, остальные — 240 с; модели gpt-oss исключены решением автора, ADR-033a), concurrency (параллельных запросов = -np llama-server),
+#                   stop (стоп-строки), extra_body (поля запроса сверх OpenAI API, например
+#                   chat_template_kwargs llama.cpp), merge_system (системный текст переносится в сообщение
+#                   пользователя: шаблон YandexGPT отбрасывает системную реплику), role_glue_guard
+#                   (отсечение склеенных реплик user/available/assistant — только GigaChat-20B).
+
+models:
+  # --- установленные (6) ----------------------------------------------------------------------------
+  - id: Qwen3.8-27B
+    display: Qwen3.8-27B
+    family: Qwen
+    backbone: Qwen
+    hf: https://huggingface.co/Qwen/Qwen3.8-27B
+    gguf: {repo: null, file: Qwen3.8-27B-Q6_K.gguf}
+    quantization: Q6_K
+    status: installed
+    thinking: hybrid
+    path_regex: '(?:^|/)Qwen3\.8-27B-Q6_K\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+      extra_body: {chat_template_kwargs: {enable_thinking: true}}
+
+  - id: Qwen3.6-27B-Q6_K
+    display: Qwen3.6-27B
+    family: Qwen
+    backbone: Qwen
+    hf: https://huggingface.co/Qwen/Qwen3.6-27B
+    gguf: {repo: null, file: Qwen3.6-27B-Q6_K.gguf}
+    quantization: Q6_K
+    status: installed
+    thinking: hybrid                # 12.11 сервер отдавал её без рассуждения; теперь рассуждение включается явно
+    path_regex: '(?:^|/)Qwen3\.6-27B-Q6_K\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+      extra_body: {chat_template_kwargs: {enable_thinking: true}}
+
+  - id: Qwen-AgentWorld-35B-A3B
+    display: Qwen-AgentWorld-35B-A3B
+    family: Qwen
+    backbone: Qwen
+    hf: https://huggingface.co/Qwen/Qwen-AgentWorld-35B-A3B
+    gguf: {repo: null, file: Qwen-AgentWorld-35B-A3B-UD-Q4_K_XL.gguf}
+    quantization: UD-Q4_K_XL
+    status: installed
+    thinking: always
+    path_regex: '(?:^|/)Qwen-AgentWorld-35B-A3B-UD-Q4_K_XL\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+
+  - id: DeepSeek-R1-Distill-Qwen-32B-Q5_K_M
+    display: DeepSeek-R1-Distill-Qwen-32B
+    family: DeepSeek
+    backbone: Qwen
+    hf: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+    gguf: {repo: null, file: DeepSeek-R1-Distill-Qwen-32B-Q5_K_M.gguf}
+    quantization: Q5_K_M
+    status: installed
+    thinking: always                # генератор и переводчик Sumi (модель по умолчанию бэкенда)
+    path_regex: '(?:^|/)DeepSeek-R1-Distill-Qwen-32B-Q5_K_M\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+
+  - id: GigaChat-20B-A3B-instruct-v1.5-q8_0
+    display: GigaChat-20B-A3B-v1.5
+    family: Sber
+    backbone: GigaChat
+    hf: https://huggingface.co/ai-sage/GigaChat-20B-A3B-instruct-v1.5
+    gguf: {repo: null, file: GigaChat-20B-A3B-instruct-v1.5-q8_0.gguf}
+    quantization: Q8_0
+    status: installed
+    thinking: none
+    path_regex: '(?:^|/)GigaChat-20B-A3B-instruct-v1\.5-q8_0\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 4
+      role_glue_guard: true         # сервер не завершает реплику на <|message_sep|> (12.11: «…userВопрос: …»)
+
+  - id: GLM-4.1V-9B-Thinking-BF16
+    display: GLM-4.1V-9B-Thinking
+    family: Zhipu
+    backbone: GLM
+    hf: https://huggingface.co/zai-org/GLM-4.1V-9B-Thinking
+    gguf: {repo: null, file: GLM-4.1V-9B-Thinking-BF16.gguf}
+    quantization: BF16
+    status: installed
+    thinking: always
+    path_regex: '(?:^|/)GLM-4\.1V-9B-Thinking-BF16\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+      stop: ["</answer>"]           # 12.11: после </answer> модель зацикливалась до max_tokens
+
+  # --- новые (9), имя у llama-swap = имя GGUF-файла без расширения ---------------------------------
+  - id: gemma-4-31B-it-Q6_K
+    display: Gemma-4-31B-it
+    family: Google
+    backbone: Gemma
+    hf: https://huggingface.co/google/gemma-4-31B-it
+    gguf: {repo: unsloth/gemma-4-31B-it-GGUF, file: gemma-4-31B-it-Q6_K.gguf, size_gb: 25.2}
+    quantization: Q6_K
+    status: new
+    thinking: none                  # переключатель есть, по умолчанию выключен — не включаем
+    path_regex: '(?:^|/)gemma-4-31B-it-Q6_K\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 1                # -c 16384 -np 1
+
+  - id: gemma-4-12b-it-Q8_0
+    display: Gemma-4-12B-it
+    family: Google
+    backbone: Gemma
+    hf: https://huggingface.co/google/gemma-4-12B-it
+    gguf: {repo: unsloth/gemma-4-12b-it-GGUF, file: gemma-4-12b-it-Q8_0.gguf, size_gb: 12.7}
+    quantization: Q8_0
+    status: new
+    thinking: none
+    path_regex: '(?:^|/)gemma-4-12b-it-Q8_0\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 4
+
+  - id: GLM-4.6V-Flash-Q8_0
+    display: GLM-4.6V-Flash
+    family: Zhipu
+    backbone: GLM
+    hf: https://huggingface.co/zai-org/GLM-4.6V-Flash
+    gguf: {repo: unsloth/GLM-4.6V-Flash-GGUF, file: GLM-4.6V-Flash-Q8_0.gguf, size_gb: 10.0}
+    quantization: Q8_0
+    status: new
+    thinking: hybrid
+    path_regex: '(?i)(?:^|/)GLM-4\.6V-Flash-Q8_0(?:-\d{5}-of-\d{5})?\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4                # -c 65536 -np 4
+      extra_body: {chat_template_kwargs: {enable_thinking: true}}
+
+  - id: T-pro-it-2.1-Q5_K_M
+    display: T-pro-it-2.1
+    family: T-Bank
+    backbone: Qwen
+    hf: https://huggingface.co/t-tech/T-pro-it-2.1
+    gguf: {repo: t-tech/T-pro-it-2.1-GGUF, file: T-pro-it-2.1-Q5_K_M.gguf, size_gb: 23.2}
+    quantization: Q5_K_M
+    status: new
+    thinking: none
+    path_regex: '(?i)(?:^|/)T-pro-it-2\.1-Q5_K_M(?:-\d{5}-of-\d{5})?\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 1                # -c 16384 -np 1
+
+  - id: GLM-4.7-Flash-Q6_K
+    display: GLM-4.7-Flash
+    family: Zhipu
+    backbone: GLM
+    hf: https://huggingface.co/zai-org/GLM-4.7-Flash
+    gguf: {repo: unsloth/GLM-4.7-Flash-GGUF, file: GLM-4.7-Flash-Q6_K.gguf, size_gb: 24.7}
+    quantization: Q6_K
+    status: new
+    thinking: hybrid
+    path_regex: '(?:^|/)GLM-4\.7-Flash-Q6_K\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 1                # -c 16384 -np 1
+      extra_body: {chat_template_kwargs: {enable_thinking: true}}
+
+  - id: DeepSeek-R1-0528-Qwen3-8B-Q8_0
+    display: DeepSeek-R1-0528-Qwen3-8B
+    family: DeepSeek
+    backbone: Qwen
+    hf: https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+    gguf: {repo: unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF, file: DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf, size_gb: 8.7}
+    quantization: Q8_0
+    status: new
+    thinking: always
+    path_regex: '(?:^|/)DeepSeek-R1-0528-Qwen3-8B-Q8_0\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+
+  - id: Qwen3.5-9B-Q8_0
+    display: Qwen3.5-9B
+    family: Qwen
+    backbone: Qwen
+    hf: https://huggingface.co/Qwen/Qwen3.5-9B
+    gguf: {repo: unsloth/Qwen3.5-9B-GGUF, file: Qwen3.5-9B-Q8_0.gguf, size_gb: 9.5}
+    quantization: Q8_0
+    status: new
+    thinking: hybrid
+    path_regex: '(?:^|/)Qwen3\.5-9B-Q8_0\.gguf$'
+    overrides:
+      max_tokens: 8192
+      timeout_s: 600
+      concurrency: 4
+      extra_body: {chat_template_kwargs: {enable_thinking: true}}
+
+  - id: YandexGPT-5-Lite-8B-instruct.Q8_0
+    display: YandexGPT-5-Lite-8B
+    family: Yandex
+    backbone: YandexGPT
+    hf: https://huggingface.co/yandex/YandexGPT-5-Lite-8B-instruct
+    gguf: {repo: mradermacher/YandexGPT-5-Lite-8B-instruct-GGUF, file: YandexGPT-5-Lite-8B-instruct.Q8_0.gguf, size_gb: 8.5}
+    quantization: Q8_0
+    status: new
+    thinking: none
+    path_regex: '(?:^|/)YandexGPT-5-Lite-8B-instruct\.Q8_0\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 4
+      merge_system: true            # шаблон модели отбрасывает системную реплику
+
+  - id: GigaChat3.1-10B-A1.8B-q8_0
+    display: GigaChat3.1-10B-A1.8B
+    family: Sber
+    backbone: GigaChat
+    hf: https://huggingface.co/ai-sage/GigaChat3.1-10B-A1.8B
+    gguf: {repo: ai-sage/GigaChat3.1-10B-A1.8B-GGUF, file: GigaChat3.1-10B-A1.8B-q8_0.gguf, size_gb: 11.35}
+    quantization: Q8_0
+    status: new
+    thinking: none
+    path_regex: '(?:^|/)GigaChat3\.1-10B-A1\.8B-q8_0\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 4
+
+  # --- судьи (не оцениваются; семейства вне L ∪ {ℓ_prod}) -------------------------------------------
+  - id: Mistral-Small-3.2-24B-Instruct-2506-Q6_K
+    display: Mistral-Small-3.2-24B
+    family: Mistral
+    backbone: Mistral
+    hf: https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    gguf: {repo: unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF, file: Mistral-Small-3.2-24B-Instruct-2506-Q6_K.gguf, size_gb: 19.4}
+    quantization: Q6_K
+    status: judge
+    judge_id: J1
+    thinking: none
+    path_regex: '(?:^|/)Mistral-Small-3\.2-24B-Instruct-2506-Q6_K\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 4
+
+  - id: aya-expanse-32b-Q5_K_M
+    display: Aya-Expanse-32B
+    family: Cohere
+    backbone: Cohere
+    hf: https://huggingface.co/CohereLabs/aya-expanse-32b
+    gguf: {repo: bartowski/aya-expanse-32b-GGUF, file: aya-expanse-32b-Q5_K_M.gguf, size_gb: 23.1}
+    quantization: Q5_K_M
+    status: judge
+    judge_id: J2
+    thinking: none
+    path_regex: '(?:^|/)aya-expanse-32b-Q5_K_M\.gguf$'
+    overrides:
+      max_tokens: 1024
+      timeout_s: 240
+      concurrency: 1                # -c 16384 -np 1

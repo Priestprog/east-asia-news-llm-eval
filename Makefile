@@ -8,18 +8,29 @@
 # Статус: каркас. Содержательные модули завершаются NotImplementedError; рабочими являются
 # цели audit (базовый эксперимент, ADR-020) и check (компиляция, импорт, валидация JSON/YAML).
 
-PYTHON       ?= python3
+# Интерпретатор: виртуальное окружение проекта, если оно есть (там все зависимости тестов и прогонов).
+PYTHON       ?= $(if $(wildcard code/.venv/bin/python),code/.venv/bin/python,python3)
 EVAL_CONFIG  ?= code/configs/eval.yaml
 JUDGE_CONFIG ?= code/configs/judge.yaml
-SYSTEM       ?= code/configs/systems/prod.yaml
+SYSTEM       ?= code/configs/systems/sumi.yaml
 GS_VERSION   ?= v1.0
+# Полный прогон (ADR-033a): открытые модели, Sumi, оракул, внешний ориентир — в одном каталоге FULL_RUN_ID.
+FULL_CONFIG  ?= code/configs/run_full.yaml
+FULL_RUN_ID  ?= full-v1.0
+FULL_ARGS    ?=
+JUDGE_ARGS   ?=
+STATS_CONFIG ?= code/configs/stats.yaml
+HV_CONFIG    ?= code/configs/human_validation.yaml
+HV_RUNS      ?= $(FULL_RUN_ID)
+HV_ARGS      ?=
+SUMI_PROBE_N ?= 10
 # Разметка в Argilla: annotation.yaml — пилот, annotation_main.yaml — единый пул (300 позиций),
 # annotation_expert.yaml — экспертное перекрытие (ADR-032; make annotation-progress ANNOTATION_CONFIG=…)
 ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
 
-.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge run-subset score-subset validate stats tables check prelim prelim-progress test paper slides reproduce
+.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import validate stats stats-provisional tables oracle-contexts rerank truncation-check check prelim prelim-progress test paper slides reproduce
 
 help: ## список целей
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -111,8 +122,11 @@ golden: ## разметка Яндекс Заданий (data/_private/yatasks/,
 run: ## генерации системы SYSTEM на split из eval.yaml → results/runs/RUN_ID/{generations.jsonl, meta.json}
 	$(PYTHON) -m code.eval.run_generation --config $(EVAL_CONFIG) --system $(SYSTEM) --run-id $(RUN_ID)
 
-judge: ## оценка генераций прогона RUN_ID судьёй ℓ_J (рубрика из 8 критериев) → results/runs/RUN_ID/judge.jsonl
-	$(PYTHON) -m code.eval.run_judge --config $(EVAL_CONFIG) --judge-config $(JUDGE_CONFIG) --run-id $(RUN_ID)
+judge: ## жюри J1, J2 (judge-v2): m_J^corr на G+, отказ или ответ на G⊥ прогона FULL_RUN_ID → results/runs/FULL_RUN_ID/judge.jsonl
+	$(PYTHON) -m code.eval.run_judge --config $(EVAL_CONFIG) --judge-config $(JUDGE_CONFIG) --run-id $(FULL_RUN_ID) $(JUDGE_ARGS)
+
+judge-reliability: ## повторная оценка seeded-выборки 10 % пар → judge_reliability.jsonl; доля одинаковых меток, κ Коэна
+	$(PYTHON) -m code.eval.run_judge --config $(EVAL_CONFIG) --judge-config $(JUDGE_CONFIG) --run-id $(FULL_RUN_ID) --reliability $(JUDGE_ARGS)
 
 # Предварительный прогон 12 открытых систем {f_0, f_ρ} × 6 моделей на подвыборке 40 G+ / 10 G⊥ (без f_prod
 # и судьи, только детерминированные метрики). Прерванный прогон продолжается тем же SUBSET_RUN_ID.
@@ -125,16 +139,57 @@ run-subset: ## 6 моделей × {f_0, f_ρ} на подвыборке results
 score-subset: ## EM, F1, CP_id, CR_id, AR, 1−FAR и H3 (f_ρ против f_0) прогона SUBSET_RUN_ID → per_item.csv, summary.csv, h3.csv, summary.md
 	$(PYTHON) -m code.eval.score_run --config $(SUBSET_CONFIG) --run-id $(SUBSET_RUN_ID)
 
-# --- Валидация метрик, статистика, таблицы -----------------------------------------------
+# --- Полный прогон (ADR-033a) ---------------------------------------------------------------
 
-validate: ## отбор M' = {m_k : r_S(m_k, h̄) ≥ r_s_min} ∪ M_det по человеческим оценкам → results/tables/validation.csv
-	$(PYTHON) -m code.eval.validate_metrics --config $(EVAL_CONFIG)
+positions: ## results/subsets/full-v1.0.jsonl и gh-v1.jsonl (G_h: 100 test G+, seed 20261122, волны 60 + 40)
+	$(PYTHON) -m code.eval.positions
 
-stats: ## парный бутстреп (B=10^4), двусторонний Уилкоксон, Холм (significance_level=0.05, четыре семьи), Δ_C Клиффа: f' ≠ f_prod и пары (f_ρ^{(ℓ)}, f_0^{(ℓ)})
-	$(PYTHON) -m code.eval.stats --config $(EVAL_CONFIG)
+run-full: ## открытые модели × {f_0, f_ρ} на 286 позициях → results/runs/FULL_RUN_ID/ (FULL_ARGS: --models, --modes oracle, --only-gh, --limit 4 …)
+	$(PYTHON) -m code.eval.run_generation full --config $(FULL_CONFIG) --run-id $(FULL_RUN_ID) $(FULL_ARGS)
 
-tables: ## results/tables/main_table.md и main_table_long.csv (mean [lo; hi], звёздочка при p_Holm < 0.05, Q(f), ранг)
-	$(PYTHON) -m code.eval.make_tables --config $(EVAL_CONFIG)
+run-sumi: ## «Sumi без поиска» и «Sumi с поиском» на test → тот же каталог FULL_RUN_ID
+	$(PYTHON) -m code.eval.run_generation full --config $(FULL_CONFIG) --run-id $(FULL_RUN_ID) --models sumi $(FULL_ARGS)
+
+sumi-probe: ## пробный прогон Sumi: SUMI_PROBE_N позиций (сначала G_h) × без поиска / с поиском → results/runs/<дата>-sumi-probe/
+	$(PYTHON) -m code.eval.probe_sumi --n $(SUMI_PROBE_N)
+
+chatgpt-batches: ## пакеты вопросов test-разбиения для ручного прогона ChatGPT → _local/chatgpt_batches/
+	$(PYTHON) -m code.eval.chatgpt_batches export
+
+import-chatgpt: ## строка ext__chatgpt из _local/chatgpt_batches/chatgpt_answers.jsonl → каталог FULL_RUN_ID
+	$(PYTHON) -m code.eval.run_generation import-manual --run-id $(FULL_RUN_ID)
+
+score-full: ## метрики и оценки судей прогона FULL_RUN_ID (сводка на test); оценки без текстов → results/tables/per_item_scores.csv
+	$(PYTHON) -m code.eval.score_run --config $(FULL_CONFIG) --run-id $(FULL_RUN_ID) --split test --publish
+
+oracle-contexts: ## контексты оракула f_★: золотой фрагмент + 4 отвлекающих из топ-20 → data/_cache/retrieval/oracle_top5.jsonl (не в git), results/prelim/oracle_contexts_summary.csv
+	$(PYTHON) -m code.prelim.oracle_contexts
+
+rerank: ## переранжирование топ-20 кросс-энкодером bge-reranker-v2-m3 (скачивает модель; DEVICE=mps) → results/prelim/rerank_*.csv
+	$(PYTHON) -m code.prelim.rerank_top20 $(if $(DEVICE),--device $(DEVICE))
+
+truncation-check: ## векторы Qdrant против локальных distiluse при max_seq_length 128 и 512 (нужен туннель к корпусу) → results/prelim/embedding_truncation*.csv
+	$(PYTHON) -m code.prelim.check_truncation
+
+# --- Человеческая валидация, статистика, таблицы ---------------------------------------------
+
+hv-export: ## страницы G_h × H_h для Яндекс Заданий (волны 1 и 2, контрольные страницы, ослепление) → data/_private/human_validation/, data/human_validation/
+	$(PYTHON) -m code.eval.human_validation --config $(HV_CONFIG) export --runs $(HV_RUNS) $(HV_ARGS)
+
+hv-import: ## выгрузки Яндекс Заданий → data/human_validation/{ratings.csv,ratings_excluded.csv,raters.csv,import_report.json}
+	$(PYTHON) -m code.eval.human_validation --config $(HV_CONFIG) import
+
+validate: ## r_S(m, h̄) на всех парах и на вызовах судьи, потолок, α_h, κ, H4, H5, отбор M' → results/tables/validation_*.csv, validation_summary.json
+	$(PYTHON) -m code.eval.validate_metrics --config $(EVAL_CONFIG) --hv-config $(HV_CONFIG)
+
+stats: ## сводка систем, интервалы рангов, разложение DeepSeek; H1–H3 только после ADR-034 в stats.yaml → results/tables/*.csv
+	$(PYTHON) -m code.eval.stats --config $(STATS_CONFIG)
+
+stats-provisional: ## H1–H3 до ADR-034 по обеим ветвям (m_corr и F1) → results/tables/*_provisional.csv
+	$(PYTHON) -m code.eval.stats --config $(STATS_CONFIG) --provisional
+
+tables: ## LaTeX из CSV: tab_main.tex, tab_comparisons.tex, tab_validation.tex, numbers.tex; рисунки results/figures/eval_*
+	$(PYTHON) -m code.eval.make_tables --config $(STATS_CONFIG)
 
 # --- Проверки каркаса ---------------------------------------------------------------------
 

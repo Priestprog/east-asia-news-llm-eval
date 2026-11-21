@@ -1,0 +1,94 @@
+{
+  "oracle_contexts": {
+    "command": "python -m code.prelim.oracle_contexts",
+    "counts": {
+      "answerable": 263,
+      "gold_in_top20": 65,
+      "gold_in_top5": 41,
+      "gold_is_source": 262,
+      "gold_rank": {
+        "1": 53,
+        "2": 53,
+        "3": 53,
+        "4": 52,
+        "5": 52
+      },
+      "methods": {
+        "chunk_exact": 255,
+        "chunk_fuzzy": 4,
+        "text_window": 3,
+        "top20_snippet": 1
+      },
+      "n_distractors": {
+        "4": 263
+      },
+      "overlap_below_1": 5,
+      "top20_has_evidence": 44,
+      "written": 263
+    },
+    "created_at": "2026-11-21T20:28:16+00:00",
+    "git_dirty": true,
+    "git_sha": "962c6ed7e2ab5a73fd800868ae27befba9cee0c9",
+    "inputs": [
+      {
+        "path": "data/golden_set/v1.0/golden_set.jsonl",
+        "public": true,
+        "sha256": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a"
+      },
+      {
+        "path": "data/golden_set/v1.0/positions.jsonl",
+        "public": true,
+        "sha256": "7f2814c99a67d5af7eecc56aa7c36e6300e8d415c137bdae5a2343d1a673a8f3"
+      },
+      {
+        "path": "data/golden_set/v0.1-pilot/drafts.jsonl",
+        "public": true,
+        "sha256": "72d96bb6ecbb3d83ac72d5cd8df892af64c155026491164d794a0510006d985a"
+      },
+      {
+        "path": "data/golden_set/drafts/drafts.jsonl",
+        "public": true,
+        "sha256": "0ef66ed738aaa5084b6d1a2d302dd81458b8a52d92ec277a492e75ac5dce6e90"
+      },
+      {
+        "path": "data/_cache/retrieval/main_top20.jsonl",
+        "public": false,
+        "sha256": "8a249c1809cb60a632c28724ddac89aacf9158b7a97493948b0a99f6a3542f97"
+      },
+      {
+        "path": "data/_cache/retrieval/pilot_top20.jsonl",
+        "public": false,
+        "sha256": "fd7c3e5ea463cdad777af960be6811ee7b539190d5183690f6be3c63b02700fe"
+      },
+      {
+        "files": 262,
+        "note": "sha256 строк «имя sha256» использованных документов",
+        "path": "data/_cache/documents",
+        "public": false,
+        "sha256": "c16ea4acd52961bc350a36322ecd10bad2fe851069aa075cef764aa02015de81"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "data/_cache/retrieval/oracle_top5.jsonl",
+        "public": false,
+        "sha256": "c0a3d4c2d1f51979cd412cbf350daeed5c7c918bdf10217ed61fd674dbb4a5de"
+      },
+      {
+        "path": "results/prelim/oracle_contexts_summary.csv",
+        "public": true,
+        "sha256": "445d679a7b7a7b0cb973bbe51e778b2789705e93f0f1b67627f97b18b926453d"
+      }
+    ],
+    "params": {
+      "k": 5,
+      "min_block": 2,
+      "min_overlap": 0.8,
+      "seed": 20260917,
+      "window_chars": 300
+    },
+    "versions": {
+      "python": "3.12.2"
+    }
+  }
+}

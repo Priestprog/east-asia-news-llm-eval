@@ -26,6 +26,17 @@ class UnknownModelError(RuntimeError):
     """Фактическая модель ответа не совпала с запрошенной (fail-fast по постановке)."""
 
 
+class RetryableSystemError(RuntimeError):
+    """Ответ системы непригоден, но запрос можно повторить (ошибка бэкенда, подменённый ответ, пустой запрос).
+
+    ``record`` — уже разобранная запись (статус, сырой ответ) для журнала ошибок прогона.
+    """
+
+    def __init__(self, message: str, record: dict | None = None) -> None:
+        super().__init__(message)
+        self.record = record or {}
+
+
 @dataclass
 class SystemOutput:
     r"""Выход системы $f(q) = (\hat a, \hat S)$ плюс служебные поля.
