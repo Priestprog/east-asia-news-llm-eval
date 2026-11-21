@@ -33,6 +33,14 @@ evidence span, источник, дата публикации); докумен�
 * ``backup`` — все ответы датасета любого статуса в файл ``--backup`` (на сервере ничего не меняется);
 * ``migrate-responses`` — разовый перенос ответов прежней формы из ``--backup`` в датасет конфигурации
   (ADR-029; ``--dry-run`` — только показать);
+* ``skip-list`` — позиции с отправленным ответом в резервной копии ``--backup`` → файл ``paths.skip_records``:
+  эти позиции уже размечены и в датасет конфигурации не входят (ADR-032; файл не перезаписывается);
+* ``restore-drafts`` — черновики ответов из ``--backup`` на записях датасета конфигурации возвращаются их авторам
+  (ADR-032; ``--dry-run`` — только показать);
+* ``assign`` — личные пулы участников до нормы и общий пул остатка → ``paths.pools`` (ADR-032; ``--dry-run`` —
+  только показать); ``--pool <имя>`` у остальных подкоманд выбирает пул (рабочее пространство, датасет, участники,
+  записи);
+* ``report`` — выполнение нормы по участникам: засчитано ранее, личный пул, общий пул, осталось (ADR-032);
 * ``close`` — закрытие разметки в Argilla (ADR-031): рабочий датасет удаляется целиком, только если ответы на
   сервере совпадают с резервной копией ``--backup``; без ``--yes`` — только показать; рабочее пространство,
   учётные записи и сервер остаются;
@@ -44,6 +52,7 @@ evidence span, источник, дата публикации); докумен�
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import html
 import json
@@ -52,6 +61,7 @@ import random
 import re
 import secrets
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Sequence
@@ -70,7 +80,9 @@ from code.annotation.generate_drafts import (
 )
 
 DEFAULT_CONFIG = "code/configs/annotation.yaml"
-LOG_BATCH = 20                 # записей за один запрос загрузки в Argilla
+LOG_BATCH = 20                 # записей за один запрос загрузки в Argilla (push, перенос ответов; --batch-size)
+LOG_ATTEMPTS = 10              # попыток на пачку при обрыве соединения (log_records)
+TIMEOUT = 120                  # таймаут запроса к Argilla, с (--timeout)
 RULES = ["E1", "E2", "E3", "E4", "E5"]
 
 # ---------------------------------------------------------------- шаблоны полей
@@ -400,8 +412,8 @@ HINTS = {
 }
 HINT_MAX = 120
 
-# Работа в интерфейсе Argilla: массовый режим и Discard ломают распределение «ровно 3 ответа на запись»,
-# поэтому они вынесены в отдельный красный блок (> [!CAUTION])
+# Работа в интерфейсе Argilla: массовый режим и Discard ломают распределение ответов по записям (min_submitted
+# конфигурации), поэтому они вынесены в отдельный красный блок (> [!CAUTION])
 INTERFACE_NOTES = """## Работа в интерфейсе
 
 - Работайте по одной записи: значок ▢ вверху справа над записью.
@@ -418,12 +430,12 @@ INTERFACE_NOTES = """## Работа в интерфейсе
 """
 
 # Памятка: в шапке Argilla (кнопка «Памятка»), в начале полной инструкции и панели Guidelines; правила — как в
-# разделе 2 инструкции. Блок > [!IMPORTANT] выводится крупным жирным шрифтом. Первый блок — объявление о новом
-# датасете (ADR-029): снимается (update-settings), когда перенесённые черновики дозаполнены
+# разделе 2 инструкции. Блок > [!IMPORTANT] выводится крупным жирным шрифтом. Первый блок — порядок работы с
+# личным и общим датасетами и возвращённые черновики (ADR-032)
 GUIDELINES_MEMO = """# Памятка аннотатора
 
 > [!IMPORTANT]
-> **Обновление 8 ноября: загружен новый датасет с обновлённой формой. Если вы уже размечали, ваши ответы перенесены, а часть из них сохранена как черновики. Переключите фильтр над записями с Pending на Draft, проверьте каждый черновик, заполните пустые пункты и нажмите Submit.**
+> **Сначала разметьте все записи датасета «1. СНАЧАЛА — личные задания»: их ровно столько, сколько вам осталось до нормы, и видите их только вы. Когда личные закончатся, переходите к датасету «2. ПОТОМ — общие задания»: там запись, отправленная одним человеком, исчезает из списка у всех. Если вы начинали разметку раньше, ваши черновики — в личном датасете: переключите фильтр над записями с Pending на Draft, дозаполните и нажмите Submit.**
 
 > [!IMPORTANT]
 > **Предзаполненные значения подготовлены автоматически и могут быть неверными: за итоговую запись отвечает аннотатор.**
@@ -867,12 +879,38 @@ def suggestions_for(draft: dict) -> list[tuple[str, object]]:
     return out
 
 
-def load_materials(cfg: dict) -> list[dict]:
-    """Материалы всех позиций раунда (``selection`` конфигурации: пилот, основной раунд или единый пул;
-    черновики и топ-20 — из одного файла или из списка файлов); отсутствие перевода, топ-20 или
-    черновика — ошибка."""
-    paths = cfg["paths"]
+def read_skip_records(path: Path) -> list[str]:
+    """Позиции из файла ``paths.skip_records``: по одной на строку; пустые строки и строки с ``#`` пропускаются."""
+    lines = (s.strip() for s in path.read_text(encoding="utf-8").splitlines())
+    return [s for s in lines if s and not s.startswith("#")]
+
+
+def dataset_positions(cfg: dict) -> list[dict]:
+    """Позиции датасета: позиции раунда (``selection``) без уже размеченных из ``paths.skip_records`` (ADR-032);
+    без этого ключа — все позиции раунда. Позиция в файле, которой нет в раунде, — ошибка."""
     positions = round_positions(cfg)
+    skip_path = cfg["paths"].get("skip_records")
+    if skip_path:
+        skip = set(read_skip_records(REPO_ROOT / skip_path))
+        unknown = sorted(skip - {p["position_id"] for p in positions})
+        if unknown:
+            raise ValueError(f"{skip_path}: позиций нет в раунде: {unknown}")
+        positions = [p for p in positions if p["position_id"] not in skip]
+    pool = cfg.get("pool_records")
+    if pool is not None:                       # выбран пул (--pool): только его записи
+        missing = sorted(set(pool) - {p["position_id"] for p in positions})
+        if missing:
+            raise ValueError(f"пул {cfg['argilla'].get('pool')}: позиций нет среди неразмеченных: {missing}")
+        positions = [p for p in positions if p["position_id"] in set(pool)]
+    return positions
+
+
+def load_materials(cfg: dict) -> list[dict]:
+    """Материалы всех позиций датасета (``selection`` конфигурации: пилот, основной раунд или единый пул, без
+    позиций ``paths.skip_records``; черновики и топ-20 — из одного файла или из списка файлов); отсутствие
+    перевода, топ-20 или черновика — ошибка."""
+    paths = cfg["paths"]
+    positions = dataset_positions(cfg)
     drafts = read_by_position(paths["drafts"])
     retrieval = read_by_position(paths["retrieval"])
     items, errors = [], []
@@ -1113,7 +1151,8 @@ def client(cfg: dict):
         raise RuntimeError("нет ARGILLA_API_URL или ARGILLA_API_KEY в .env")
     # сервер закрывает простаивающее соединение примерно через 5 секунд, и запрос, отправленный в этот момент,
     # обрывается (RemoteProtocolError): на каждый запрос — своё соединение
-    return rg.Argilla(api_url=a["api_url"], api_key=a["api_key"], timeout=120, headers={"Connection": "close"})
+    return rg.Argilla(api_url=a["api_url"], api_key=a["api_key"], timeout=a.get("timeout", TIMEOUT),
+                      headers={"Connection": "close"})
 
 
 def setup(cfg: dict) -> list[str]:
@@ -1205,6 +1244,30 @@ def argilla_record(payload: dict, responses: list | None = None):
                                   for n, v in payload["suggestions"]])
 
 
+def log_records(cfg: dict, ds, records: list) -> None:
+    """Загрузка записей пачками ``log_batch`` (записи большие — документ, перевод, топ-20: пачка Argilla по
+    умолчанию, 256, не укладывается в таймаут). Обрыв соединения или таймаут повторяет только текущую пачку, до
+    ``LOG_ATTEMPTS`` раз с растущей паузой; загруженные пачки заново не отправляются. Запись с тем же id
+    обновляется, поэтому повтор пачки, которую сервер уже сохранил, не даёт дублей."""
+    import httpx
+
+    size = cfg["argilla"].get("log_batch", LOG_BATCH)
+    for start in range(0, len(records), size):
+        chunk = records[start:start + size]
+        for attempt in range(1, LOG_ATTEMPTS + 1):
+            try:
+                ds.records.log(chunk, batch_size=size)
+                break
+            except httpx.TransportError as exc:
+                if attempt == LOG_ATTEMPTS:
+                    raise
+                wait = min(30 * attempt, 300)
+                print(f"записи {start + 1}–{start + len(chunk)}: {type(exc).__name__}, "
+                      f"попытка {attempt + 1} через {wait} с", file=sys.stderr, flush=True)
+                time.sleep(wait)
+        print(f"загружено записей: {start + len(chunk)} из {len(records)}", file=sys.stderr, flush=True)
+
+
 def push(cfg: dict, preview: Path | None, record_id: str | None = None, upsert: bool = False) -> str:
     payloads = build_payloads(cfg)
     if preview:
@@ -1226,9 +1289,8 @@ def push(cfg: dict, preview: Path | None, record_id: str | None = None, upsert: 
         print(f"обновление записей существующего датасета; ответов в нём: {n_resp}", file=sys.stderr)
     ds = get_dataset(cfg, c, create=True)
     records = [argilla_record(p) for p in payloads]
-    # записи большие (документ, перевод, топ-20): пачка по умолчанию (256) не укладывается в таймаут записи
-    ds.records.log(records, batch_size=LOG_BATCH)
-    n = sum(1 for _ in ds.records)
+    log_records(cfg, ds, records)
+    n = ds.progress()["total"]                  # один короткий запрос, без выгрузки самих записей
     return f"{a['dataset']} ({a['workspace']}): записей {n}"
 
 
@@ -1308,14 +1370,14 @@ def _norm(value):
 
 def preflight_problems(cfg: dict, payloads: list[dict]) -> list[str]:
     """Проверка записей перед загрузкой (план, шаг B)."""
-    positions = round_positions(cfg)
+    positions = dataset_positions(cfg)
     expected = {p["position_id"] for p in positions}
     ids = [p["id"] for p in payloads]
     problems = []
     if len(ids) != len(set(ids)):
         problems.append("повторяющиеся id записей")
     if set(ids) != expected:
-        problems.append(f"id записей не совпадают с позициями раунда: лишние {sorted(set(ids) - expected)}, "
+        problems.append(f"id записей не совпадают с позициями датасета: лишние {sorted(set(ids) - expected)}, "
                         f"нет {sorted(expected - set(ids))}")
     labels = {q["name"]: q for q in QUESTIONS}
     for name, keys in (("invariance", [*LABELS, EXCLUDE]), ("question_type", QUESTION_TYPES), ("category", CATEGORIES),
@@ -1413,7 +1475,7 @@ def write_manifest(cfg: dict, payloads: list[dict]) -> Path:
 
     paths = cfg["paths"]
     translations = {}
-    for p in round_positions(cfg):
+    for p in dataset_positions(cfg):
         tr = json.loads((REPO_ROOT / paths["translations"] / f"{p['webpage_id']}.json").read_text(encoding="utf-8"))
         translations[p["position_id"]] = tr["sha256"]
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
@@ -1424,10 +1486,13 @@ def write_manifest(cfg: dict, payloads: list[dict]) -> Path:
         "records": [p["id"] for p in payloads],
         "drafts_sha256": shas(paths["drafts"]),
         "retrieval_sha256": shas(paths["retrieval"]),
+        **({"skip_records_sha256": shas(paths["skip_records"])} if paths.get("skip_records") else {}),
         "translations_sha256": translations,
         "guidelines_sha256": hashlib.sha256(annotator_guidelines(cfg).encode("utf-8")).hexdigest(),
     }
     out = REPO_ROOT / paths.get("manifest", "data/_cache/upload_manifest.json")
+    if cfg["argilla"].get("pool"):
+        out = out.with_name(f"{out.stem}_{cfg['argilla']['pool']}{out.suffix}")
     out.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
@@ -1636,13 +1701,13 @@ def migrate_response(row: dict) -> dict:
     return {**row, "values": values, "status": status}
 
 
-def migrate_responses(cfg: dict, path: Path, dry_run: bool = False) -> str:
-    """Перенос ответов из резервной копии в датасет конфигурации (разовая операция, ADR-029). Ответ пишется от
-    имени исходного аннотатора; пара «запись — аннотатор», уже имеющая ответ, останавливает перенос."""
+def log_responses(cfg: dict, rows: list[dict], dry_run: bool = False) -> str:
+    """Запись ответов из строк резервной копии в датасет конфигурации от имени исходных аннотаторов (тот же
+    сервер — те же ``user_id``). Запись не из датасета или пара «запись — аннотатор», уже имеющая ответ,
+    останавливает перенос целиком."""
     import argilla as rg
     from uuid import UUID
 
-    rows = [migrate_response(r) for r in read_backup(path)]
     c = client(cfg)
     ds = get_dataset(cfg, c)
     payloads = {p["id"]: p for p in build_payloads(cfg)}
@@ -1661,10 +1726,55 @@ def migrate_responses(cfg: dict, path: Path, dry_run: bool = False) -> str:
     lines = [f"{r['record_id']} {r['username']}: {r['status']}, пункт 1 — {r['values'].get('invariance', 'не заполнен')}"
              for r in rows]
     if not dry_run:
-        ds.records.log([argilla_record(payloads[pid], responses) for pid, responses in by_record.items()],
-                       batch_size=LOG_BATCH)
+        log_records(cfg, ds, [argilla_record(payloads[pid], responses) for pid, responses in by_record.items()])
     return "\n".join([f"{cfg['argilla']['dataset']}: {'будет перенесено' if dry_run else 'перенесено'} "
                       f"ответов {len(rows)}"] + lines)
+
+
+def migrate_responses(cfg: dict, path: Path, dry_run: bool = False) -> str:
+    """Перенос ответов прежней формы из резервной копии в датасет конфигурации (разовая операция, ADR-029)."""
+    return log_responses(cfg, [migrate_response(r) for r in read_backup(path)], dry_run)
+
+
+def submitted_record_ids(rows: Sequence[dict]) -> list[str]:
+    """Записи резервной копии хотя бы с одним отправленным ответом (черновик или Discard не в счёт)."""
+    return sorted({r["record_id"] for r in rows if r["status"] == "submitted"})
+
+
+def skip_list(cfg: dict, path: Path) -> str:
+    """Файл ``paths.skip_records`` из резервной копии закрытого датасета: позиции с отправленным ответом уже
+    размечены и в датасет конфигурации не входят (ADR-032). В файле только коды позиций, без ответов, поэтому
+    он входит в репозиторий; существующий файл не перезаписывается."""
+    import hashlib
+
+    rel = cfg["paths"].get("skip_records")
+    if not rel:
+        raise RuntimeError("skip-list: в конфигурации нет paths.skip_records")
+    out = REPO_ROOT / rel
+    if out.exists():
+        raise RuntimeError(f"{rel}: файл уже есть и не перезаписывается")
+    ids = submitted_record_ids(read_backup(path))
+    head = (f"# Позиции с отправленным ответом в резервной копии {path.name} "
+            f"(SHA-256 {hashlib.sha256(path.read_bytes()).hexdigest()}): уже размечены, в датасет "
+            f"{cfg['argilla']['dataset']} не входят (ADR-032)\n")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(head + "".join(f"{i}\n" for i in ids), encoding="utf-8")
+    return f"{rel}: позиций {len(ids)}"
+
+
+def drafts_to_restore(rows: Sequence[dict], dataset_ids: set[str], users: set[str] | None = None) -> list[dict]:
+    """Черновики резервной копии на записях датасета (ADR-032), только участников датасета ``users``, если он задан.
+    Черновик на записи, которой в датасете нет (у неё уже есть отправленный ответ или она в чужом пуле), и
+    черновик того, у кого нет доступа к датасету, не возвращаются."""
+    return [r for r in rows if r["status"] == "draft" and r["record_id"] in dataset_ids
+            and (users is None or r["username"] in users)]
+
+
+def restore_drafts(cfg: dict, path: Path, dry_run: bool = False) -> str:
+    """Возврат черновиков закрытого датасета их авторам: аннотатор видит их в фильтре Draft (ADR-032)."""
+    ids = {p["position_id"] for p in dataset_positions(cfg)}
+    users = set(cfg["argilla"]["annotators"]) if cfg["argilla"].get("pool") else None
+    return log_responses(cfg, drafts_to_restore(read_backup(path), ids, users), dry_run)
 
 
 def normalize_response(values: dict) -> dict:
@@ -1723,17 +1833,26 @@ def validate_annotation(a: dict) -> list[str]:
 
 
 def pull(cfg: dict) -> str:
+    """Отправленные ответы датасета конфигурации или выбранного пула; если пулы есть (``paths.pools``), а пул не
+    выбран, — ответы всех пулов в один файл, у каждой строки — имя пула (ADR-032)."""
+    pools_rel = cfg["paths"].get("pools")
+    targets = [cfg]
+    if pools_rel and not cfg["argilla"].get("pool") and (REPO_ROOT / pools_rel).exists():
+        targets = [apply_pool(cfg, p["name"]) for p in load_pools(cfg)["pools"]]
     c = client(cfg)
-    ds = get_dataset(cfg, c)
     rows, problems = [], []
-    for r in response_rows(c, ds):
-        if r["status"] != "submitted":
-            continue
-        row = {"draft_id": r["record_id"], "annotator": r["username"].upper(), **normalize_response(r["values"])}
-        issues = validate_annotation(row)
-        row["problems"] = issues
-        problems += [f"{row['draft_id']} {row['annotator']}: {p}" for p in issues]
-        rows.append(row)
+    for t in targets:
+        ds = get_dataset(t, c)
+        for r in response_rows(c, ds):
+            if r["status"] != "submitted":
+                continue
+            row = {"draft_id": r["record_id"], "annotator": r["username"].upper(), **normalize_response(r["values"])}
+            if t["argilla"].get("pool"):
+                row["pool"] = t["argilla"]["pool"]
+            issues = validate_annotation(row)
+            row["problems"] = issues
+            problems += [f"{row['draft_id']} {row['annotator']}: {p}" for p in issues]
+            rows.append(row)
     rows.sort(key=lambda r: (r["draft_id"], r["annotator"]))
     out = REPO_ROOT / cfg["paths"]["annotations"]
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
@@ -1742,12 +1861,164 @@ def pull(cfg: dict) -> str:
         per[r["annotator"]] = per.get(r["annotator"], 0) + 1
     lines = [f"{out.relative_to(REPO_ROOT)}: ответов {len(rows)} ({', '.join(f'{k} — {v}' for k, v in sorted(per.items()))})"]
     counts = Counter(r["draft_id"] for r in rows)
-    lines.append(f"записей с тремя ответами: {sum(n >= 3 for n in counts.values())}")
-    over = sorted(d for d, n in counts.items() if n > 3)
+    need = cfg["argilla"]["min_submitted"]
+    lines.append(f"записей не меньше чем с {need} отв.: {sum(n >= need for n in counts.values())}")
+    over = sorted(d for d, n in counts.items() if n > need)
     if over:
-        lines.append(f"записи с лишними ответами (больше трёх): {over}")
+        lines.append(f"записи с лишними ответами (больше {need}): {over}")
     if problems:
         lines.append(f"нарушения ({len(problems)}):\n  " + "\n  ".join(problems))
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- личные пулы и норма (ADR-032)
+
+def load_pools(cfg: dict) -> dict:
+    rel = cfg["paths"].get("pools")
+    if not rel:
+        raise RuntimeError("в конфигурации нет paths.pools")
+    path = REPO_ROOT / rel
+    if not path.exists():
+        raise RuntimeError(f"{rel}: файла пулов нет — сначала assign")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def apply_pool(cfg: dict, name: str) -> dict:
+    """Конфигурация выбранного пула: его рабочее пространство, датасет, участники и записи."""
+    doc = load_pools(cfg)
+    pool = next((p for p in doc["pools"] if p["name"] == name), None)
+    if pool is None:
+        raise RuntimeError(f"нет пула {name!r}; пулы: {[p['name'] for p in doc['pools']]}")
+    out = copy.deepcopy(cfg)
+    out["argilla"].update(workspace=pool["workspace"], dataset=pool["dataset"], annotators=pool["members"], pool=name)
+    out["pool_records"] = pool["records"]
+    return out
+
+
+def credited_counts(rows: Sequence[dict], users: Sequence[str]) -> dict[str, int]:
+    """Засчитано в норму: записи прежних датасетов, на которые участник отправил ответ (черновик и Discard не в
+    счёт)."""
+    return {u: len({r["record_id"] for r in rows if r["status"] == "submitted" and r["username"] == u})
+            for u in users}
+
+
+def plan_pools(remaining: Sequence[str], credited: dict[str, int], drafts: dict[str, set[str]],
+               experts: Sequence[str], norm: int, seed: int) -> tuple[dict[str, list[str]], list[str]]:
+    """Личные пулы до нормы и общий пул остатка. Участнику выдаётся ``norm − засчитано`` записей (не меньше нуля):
+    сначала записи с его черновиками, затем записи из перемешанной с ``seed`` очереди. Записи, не попавшие ни в
+    один личный пул, — общий пул. Участник с выполненной нормой и без черновиков личного пула не получает."""
+    order = sorted(remaining)
+    random.Random(seed).shuffle(order)
+    taken: set[str] = set()
+    personal: dict[str, list[str]] = {}
+    for u in experts:
+        own = [i for i in order if i in drafts.get(u, set()) and i not in taken]
+        personal[u] = own
+        taken.update(own)
+    for u in experts:
+        need = max(0, norm - credited.get(u, 0) - len(personal[u]))
+        free = [i for i in order if i not in taken][:need]
+        if len(free) < need:
+            raise ValueError(f"не хватает записей: {u} нужно ещё {need}, свободных {len(free)}")
+        personal[u] += free
+        taken.update(free)
+    return {u: ids for u, ids in personal.items() if ids}, [i for i in order if i not in taken]
+
+
+def assign(cfg: dict, dry_run: bool = False) -> str:
+    """Файл пулов ``paths.pools``: засчитанное по прежним датасетам (``paths.prior_responses``), личные пулы до
+    нормы ``argilla.norm`` и общий пул всего остатка для всех участников, включая выполнивших норму. В файле только коды участников
+    и позиций и SHA-256 источников, поэтому он входит в репозиторий; существующий файл не перезаписывается."""
+    import hashlib
+
+    a, paths = cfg["argilla"], cfg["paths"]
+    out = REPO_ROOT / paths["pools"]
+    if out.exists() and not dry_run:
+        raise RuntimeError(f"{paths['pools']}: файл уже есть и не перезаписывается")
+    sources = paths.get("prior_responses") or []
+    rows = [r for rel in sources for r in read_backup(REPO_ROOT / rel)]
+    experts, norm = list(a["experts"]), int(a["norm"])
+    done = set(submitted_record_ids(rows))
+    remaining = [p["position_id"] for p in dataset_positions(cfg) if p["position_id"] not in done]
+    left = set(remaining)
+    drafts: dict[str, set[str]] = {}
+    for r in rows:
+        if r["status"] == "draft" and r["record_id"] in left and r["username"] in experts:
+            drafts.setdefault(r["username"], set()).add(r["record_id"])
+    credited = credited_counts(rows, experts)
+    personal, common = plan_pools(remaining, credited, drafts, experts, norm, a["seed"])
+    pools = [{"name": u, "kind": "personal", "workspace": a["pool_workspace"].format(code=u),
+              "dataset": a["pool_dataset"].format(code=u), "members": [u], "quota": max(0, norm - credited[u]),
+              "drafts": sorted(drafts.get(u, set()) & set(ids)), "records": sorted(ids)} for u, ids in personal.items()]
+    if common:
+        pools.append({"name": "common", "kind": "common", "workspace": a["common_workspace"],
+                      "dataset": a["common_dataset"], "members": experts,
+                      "records": sorted(common)})
+    doc = {"norm": norm, "seed": a["seed"], "experts": experts, "credited": credited,
+           "sources_sha256": {rel: hashlib.sha256((REPO_ROOT / rel).read_bytes()).hexdigest() for rel in sources},
+           "remaining": len(remaining), "pools": pools}
+    lines = [f"норма {norm}; неразмеченных записей {len(remaining)}; засчитано: "
+             + ", ".join(f"{u} — {credited[u]}" for u in experts)]
+    lines += [f"{p['name']}: «{p['dataset']}» ({p['workspace']}), участники {p['members']}, записей "
+              f"{len(p['records'])}" + (f", из них с черновиками {len(p['drafts'])}" if p.get("drafts") else "")
+              for p in pools]
+    lines += [f"{u}: норма выполнена, пула нет" for u in experts if u not in personal]
+    if not dry_run:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        lines.append(f"{paths['pools']}: записано")
+    return "\n".join(lines)
+
+
+def norm_table(doc: dict, submitted: dict[str, dict[str, int]]) -> list[dict]:
+    """Выполнение нормы по участникам; ``submitted[пул][участник]`` — отправленные ответы в пуле."""
+    rows = []
+    for u in doc["experts"]:
+        own = next((p for p in doc["pools"] if p["kind"] == "personal" and p["members"] == [u]), None)
+        own_done = submitted.get(own["name"], {}).get(u, 0) if own else 0
+        common_done = sum(submitted.get(p["name"], {}).get(u, 0) for p in doc["pools"] if p["kind"] == "common")
+        total = doc["credited"][u] + own_done + common_done
+        rows.append({"user": u, "credited": doc["credited"][u], "personal_done": own_done,
+                     "personal_total": len(own["records"]) if own else 0, "common_done": common_done,
+                     "total": total, "left": max(0, doc["norm"] - total)})
+    return rows
+
+
+def read_names(cfg: dict) -> dict[str, str]:
+    """Коды участников → имена (``paths.names``, файл вне репозитория); нет файла — пустой словарь."""
+    rel = cfg["paths"].get("names")
+    if not rel or not (REPO_ROOT / rel).exists():
+        return {}
+    with open(REPO_ROOT / rel, encoding="utf-8", newline="") as fh:
+        return {r["code"]: r["name"] for r in csv.DictReader(fh)}
+
+
+def report(cfg: dict) -> str:
+    """Выполнение нормы по участникам и ход разметки по пулам (для владельца, ADR-032)."""
+    doc = load_pools(cfg)
+    c = client(cfg)
+    submitted: dict[str, dict[str, int]] = {}
+    drafts: Counter = Counter()
+    lines = []
+    for p in doc["pools"]:
+        ds = find_dataset(c, p["workspace"], p["dataset"])
+        if ds is None:
+            lines.append(f"«{p['dataset']}» ({p['workspace']}): на сервере нет")
+            continue
+        prog = ds.progress(with_users_distribution=True)
+        users = prog.get("users") or {}
+        both = lambda v, k: (v.get("completed") or {}).get(k, 0) + (v.get("pending") or {}).get(k, 0)
+        submitted[p["name"]] = {u: both(v, "submitted") for u, v in users.items()}
+        drafts.update({u: both(v, "draft") for u, v in users.items()})
+        lines.append(f"«{p['dataset']}»: размечено {prog['completed']} из {prog['total']}")
+    names = read_names(cfg)
+    lines.append(f"\nнорма {doc['norm']} записей (засчитано ранее + личный пул + общий пул):")
+    for r in norm_table(doc, submitted):
+        who = f"{r['user']} {names.get(r['user'], '')}".strip()
+        personal = f"личный {r['personal_done']}/{r['personal_total']}" if r["personal_total"] else "личного нет"
+        state = "норма выполнена" if r["left"] == 0 else f"осталось {r['left']}"
+        lines.append(f"  {who}: ранее {r['credited']} + {personal} + общий {r['common_done']} = {r['total']} — "
+                     f"{state}" + (f"; черновиков {drafts[r['user']]}" if drafts[r["user"]] else ""))
     return "\n".join(lines)
 
 
@@ -1756,7 +2027,8 @@ def pull(cfg: dict) -> str:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["setup", "preflight", "push", "update-settings", "verify", "progress",
-                                            "pull", "delete", "retire", "backup", "migrate-responses", "close"])
+                                            "pull", "delete", "retire", "backup", "migrate-responses", "close",
+                                            "skip-list", "restore-drafts", "assign", "report"])
     parser.add_argument("--config", default=DEFAULT_CONFIG)
     parser.add_argument("--workspace", default=None, help="рабочее пространство (по умолчанию из конфигурации)")
     parser.add_argument("--dataset", default=None, help="датасет (по умолчанию из конфигурации)")
@@ -1768,11 +2040,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--workspace-name", action="append", default=[],
                         help="retire: пустое рабочее пространство к удалению (можно несколько)")
     parser.add_argument("--dry-run", action="store_true",
-                        help="retire, migrate-responses: только показать, что будет сделано")
+                        help="retire, migrate-responses, restore-drafts, assign: только показать, что будет сделано")
     parser.add_argument("--backup", type=Path, default=None,
-                        help="backup, migrate-responses, retire, close: файл резервной копии ответов")
+                        help="backup, migrate-responses, retire, close, skip-list, restore-drafts: "
+                             "файл резервной копии ответов")
     parser.add_argument("--yes", action="store_true", help="close: действительно удалить рабочий датасет")
+    parser.add_argument("--pool", default=None,
+                        help="пул из paths.pools (assign): имя участника (личный пул) или common (общий пул)")
+    parser.add_argument("--timeout", type=int, default=None,
+                        help=f"таймаут запроса к Argilla, с (по умолчанию {TIMEOUT})")
+    parser.add_argument("--batch-size", type=int, default=None,
+                        help=f"push, migrate-responses, restore-drafts: записей за запрос (по умолчанию {LOG_BATCH}); "
+                             "меньше — при медленной отправке на сервер (WriteTimeout)")
     return parser
+
+
+# с пулами (paths.pools) эти подкоманды работают только с выбранным пулом: без --pool они создали бы или
+# сверяли датасет конфигурации целиком
+POOL_COMMANDS = ("setup", "preflight", "push", "update-settings", "verify", "restore-drafts")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1781,12 +2066,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     cfg = load_config(REPO_ROOT / args.config)
     production = (cfg["argilla"]["workspace"], cfg["argilla"]["dataset"])
     backup_path = REPO_ROOT / args.backup if args.backup else None      # абсолютный путь остаётся как есть
-    if args.command in ("backup", "migrate-responses") and backup_path is None:
+    if args.command in ("backup", "migrate-responses", "skip-list", "restore-drafts") and backup_path is None:
         raise SystemExit(f"{args.command}: нужен --backup")
+    if args.pool:
+        cfg = apply_pool(cfg, args.pool)
+    elif cfg["paths"].get("pools") and args.command in POOL_COMMANDS:
+        raise SystemExit(f"{args.command}: укажите --pool (пулы — {cfg['paths']['pools']}, подкоманда assign)")
     if args.workspace:
         cfg["argilla"]["workspace"] = args.workspace
     if args.dataset:
         cfg["argilla"]["dataset"] = args.dataset
+    if args.batch_size:
+        cfg["argilla"]["log_batch"] = args.batch_size
+    if args.timeout:
+        cfg["argilla"]["timeout"] = args.timeout
     if args.command == "setup":
         print("\n".join(setup(cfg)))
     elif args.command == "preflight":
@@ -1812,6 +2105,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(migrate_responses(cfg, backup_path, args.dry_run))
     elif args.command == "close":
         print(close_round(cfg, backup_path, args.yes))
+    elif args.command == "skip-list":
+        print(skip_list(cfg, backup_path))
+    elif args.command == "restore-drafts":
+        print(restore_drafts(cfg, backup_path, args.dry_run))
+    elif args.command == "assign":
+        print(assign(cfg, args.dry_run))
+    elif args.command == "report":
+        print(report(cfg))
     return 0
 
 

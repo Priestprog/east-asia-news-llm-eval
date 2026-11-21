@@ -1,0 +1,55 @@
+# Экспертное перекрытие в Argilla (ADR-032): каждую запись единого пула из 300 позиций размечает ещё один
+# эксперт-китаевед, перекрытие 1. Записи с отправленным ответом в закрытом датасете main-v1.0-r2 (ADR-031) уже
+# размечены (paths.skip_records). Остальные делятся на личные пулы участников до нормы (засчитывается сделанное
+# раньше) и общий пул остатка (подкоманда assign → paths.pools); остальные подкоманды работают с пулом --pool.
+# Форма, поля, памятка и инструкция — те же, что в main-v1.0-r2 (code/annotation/argilla_tasks.py).
+# Учётные данные владельца Argilla — ARGILLA_API_URL и ARGILLA_API_KEY в .env.
+
+selection: pool                 # pilot | main | pool (code.annotation.generate_drafts.round_positions)
+
+paths:
+  positions: data/seed_pool/sampled_documents.jsonl
+  drafts:                       # черновики пилота (draft-v1) и основного раунда (draft-v2, ADR-026)
+    - data/golden_set/v0.1-pilot/drafts.jsonl
+    - data/golden_set/drafts/drafts.jsonl
+  documents: data/_cache/documents
+  translations: data/_cache/translations
+  snippet_translations: data/_cache/translations/snippets.json
+  retrieval:                    # топ-20 по вопросам черновиков; переводы фрагментов не публикуются (ADR-025)
+    - data/_cache/retrieval/pilot_top20.jsonl
+    - data/_cache/retrieval/main_top20.jsonl
+  skip_records: data/golden_set/expert/argilla_done.txt   # позиции с отправленным ответом в main-v1.0-r2 (skip-list)
+  prior_responses:              # ответы прежних датасетов: отправленные засчитываются в норму, черновики — в личный пул
+    - data/_private/main-v1.0-r2_responses_final.jsonl
+    - data/_private/expert-v1.0_responses_backup.jsonl
+  pools: data/golden_set/expert/pools.json                 # личные пулы и общий пул (assign)
+  names: data/_private/expert_names.csv                    # коды участников → имена, только для report (вне git)
+  annotations: data/golden_set/expert/annotations_argilla.jsonl
+  accounts: data/_private/annotator_accounts.csv
+  guidelines: docs/annotation_guidelines.md
+  preview: data/_cache/argilla_preview_expert.html
+  manifest: data/_cache/upload_manifest_expert.json
+
+# Топ-K ретривера промышленной системы у всех позиций (роли позиций не раскрываются)
+retrieval:
+  embedder: distiluse-base-multilingual-cased-v2   # как у f_prod (rag_module.py)
+  k: 20
+  formulations: [ru, en, zh]                       # вопрос черновика и его переводы моделью перевода
+  snippet_chars: 300
+  translate_snippets: true
+  workers: 3
+
+argilla:
+  api_url: ${ARGILLA_API_URL}
+  api_key: ${ARGILLA_API_KEY}
+  workspace: golden-set         # общий датасет первого выката (снят, ADR-032); пулы — в своих рабочих пространствах
+  dataset: expert-v1.0
+  min_submitted: 1              # перекрытие 1: один эксперт на запись, отправленная запись уходит из списка у всех
+  experts: [a4, a5, a6, a7, a8, a9]   # участники экспертной разметки
+  norm: 40                      # норма записей на участника, вместе с засчитанными из прежних датасетов
+  pool_workspace: "expert-{code}"     # в личном рабочем пространстве — только его участник
+  pool_dataset: "1. СНАЧАЛА — личные задания {code}"
+  common_workspace: expert-common     # все участники, включая выполнивших норму: весь остаток после личных пулов
+  common_dataset: "2. ПОТОМ — общие задания (после личных)"
+  annotators: [a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15]   # коды экспертов; соответствие людям — вне репозитория
+  seed: 20261115                # порядок записей (одинаков для всех экспертов)

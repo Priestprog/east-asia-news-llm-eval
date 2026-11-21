@@ -13,7 +13,8 @@ EVAL_CONFIG  ?= code/configs/eval.yaml
 JUDGE_CONFIG ?= code/configs/judge.yaml
 SYSTEM       ?= code/configs/systems/prod.yaml
 GS_VERSION   ?= v1.0
-# Раунд разметки в Argilla: annotation.yaml — пилот, annotation_main.yaml — основной раунд (270 позиций)
+# Разметка в Argilla: annotation.yaml — пилот, annotation_main.yaml — единый пул (300 позиций),
+# annotation_expert.yaml — экспертное перекрытие (ADR-032; make annotation-progress ANNOTATION_CONFIG=…)
 ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
