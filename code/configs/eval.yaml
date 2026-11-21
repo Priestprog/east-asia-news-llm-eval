@@ -67,6 +67,17 @@ metrics:
   - {id: mrr,                            family: retrieval,  domain: G+,  human_analog: false, module: code.eval.metrics_retrieval, func: mrr,         composite: false}
   - {id: ndcg_at_K,                      family: retrieval,  domain: G+,  human_analog: false, module: code.eval.metrics_retrieval, func: ndcg_at_k,   composite: false}
 
+# BERTScore-F1 (docs/metrics.md, §5.3): code.eval.score_run --bertscore; пары (ответ, алиас) кэшируются в
+# bertscore_cache.jsonl прогона, паспорт расчёта — bertscore_meta.json. Код задаёт эти настройки сам; здесь они записаны.
+bertscore:
+  model_type: xlm-roberta-large
+  model_revision: c23d21b0620b635a76227c604d44e43a9f0ee389   # коммит весов на Hugging Face
+  num_layers: 17                  # слой по умолчанию bert_score для xlm-roberta-large
+  idf: false
+  rescale_with_baseline: false    # диапазон [0, 1]; отрицательные значения обрезаются до 0
+  library: bert-score==0.3.13     # в строке hash библиотеки стоит version=0.3.12: номер внутри пакета не обновлён
+  hash: xlm-roberta-large_L17_no-idf_version=0.3.12(hug_trans=5.22.1)
+
 # Описательные показатели вне M (docs/metrics.md, §2): косинусная близость ответа и эталона по энкодеру ретривера.
 descriptive_metrics:
   - {id: cosine, module: code.eval.metrics_reference, func: cosine_similarity}

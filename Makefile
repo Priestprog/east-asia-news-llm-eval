@@ -159,8 +159,8 @@ chatgpt-batches: ## пакеты вопросов test-разбиения для
 import-chatgpt: ## строка ext__chatgpt из _local/chatgpt_batches/chatgpt_answers.jsonl → каталог FULL_RUN_ID
 	$(PYTHON) -m code.eval.run_generation import-manual --run-id $(FULL_RUN_ID)
 
-score-full: ## метрики и оценки судей прогона FULL_RUN_ID (сводка на test); оценки без текстов → results/tables/per_item_scores.csv
-	$(PYTHON) -m code.eval.score_run --config $(FULL_CONFIG) --run-id $(FULL_RUN_ID) --split test --publish
+score-full: ## метрики (с BERTScore) и оценки судей прогона FULL_RUN_ID (сводка на test); оценки без текстов → results/tables/per_item_scores.csv
+	$(PYTHON) -m code.eval.score_run --config $(FULL_CONFIG) --run-id $(FULL_RUN_ID) --split test --bertscore --publish
 
 oracle-contexts: ## контексты оракула f_★: золотой фрагмент + 4 отвлекающих из топ-20 → data/_cache/retrieval/oracle_top5.jsonl (не в git), results/prelim/oracle_contexts_summary.csv
 	$(PYTHON) -m code.prelim.oracle_contexts

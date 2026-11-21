@@ -15,8 +15,8 @@ $`G = G^+ \sqcup G^{\bot}`$, обёртки оцениваемых систем 
 **Статус.** Конвейер полного прогона (ADR-033a, ADR-033b) реализован и покрыт тестами
 (`make test`): генерация открытых моделей и Sumi, очистка ответа и детектор отказа, жюри судей,
 оценка прогона, страницы и импорт человеческой валидации, валидация метрик, статистика и таблицы
-LaTeX. Заглушками (`NotImplementedError`) остаются BERTScore-F1 и косинусная близость
-(`metrics_reference`), $`\mathrm{CP}_{\mathrm{ent}}`$ (`metrics_citation`), прогон одной системы
+LaTeX; BERTScore-F1 считается флагом `score_run --bertscore` (в `make score-full`). Заглушками
+(`NotImplementedError`) остаются косинусная близость (`metrics_reference`), $`\mathrm{CP}_{\mathrm{ent}}`$ (`metrics_citation`), прогон одной системы
 по `eval.yaml` (`make run`) и листы разметки `export_sheets`. Модули проходят
 `python -m py_compile` без установленных зависимостей; для импорта (`make check`) и тестов нужны
 пакеты из `requirements.txt`.

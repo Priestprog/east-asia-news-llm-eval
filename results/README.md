@@ -34,6 +34,7 @@ sha256 фиксированы в ADR-033a, п. 7: `full-v1.0.jsonl` — `f235ba5
 | `judge.jsonl` | по строке на (позиция, система, судья): `judge_id, judge_model, model_reported, task` (`correctness`, `abstention`), `label`, `score` (0–5 или `null`), `rationale, deterministic, rule` (`failure`, `em_hit`, `strict_refusal`), `prompt_version, prompt_sha256, finish_reason, attempts, created_at` и служебные `input_sha256, split, response_format, error, raw_output, answer_truncated, usage, latency_s`; файл только дописывается, действует последняя строка на ключ |
 | `judge_reliability.jsonl` | повторная оценка seeded-выборки 10 % пар |
 | `judge_errors.jsonl` | сетевые сбои судей (пара остаётся на дозапуск) |
+| `bertscore_cache.jsonl`, `bertscore_meta.json` | BERTScore-F1 пар (ответ, алиас) по ключу sha256 настроек и текстов (тексты не хранятся) и паспорт расчёта: хеш `bert_score`, ревизия весов `xlm-roberta-large`, версии библиотек, устройство, число пар; пишет `score_run --bertscore` |
 | `judge_meta.json` | копия блока `judge`: sha256 промпта и конфигурации, судьи, проверка семейств (ADR-008), журнал запусков, надёжность, согласие J1 и J2 (`jury_agreement`, по разбиениям) |
 | `per_item.csv` | `make score-full`: метрики и флаги по (система, вопрос) на всех разбиениях, с очищенным и исходным текстом ответа |
 | `summary.csv`, `h3.csv`, `summary.md` | сводка по системам на `--split` (средние с бутстреп-интервалами, сбои, отказы, задержка); $`H_3`$ по моделям прогона (Уилкоксон, Мак-Немар); то же в Markdown |

@@ -58,11 +58,14 @@ from code.eval.metrics_reference import exact_match, token_f1
 from code.eval.stats import bootstrap_mean_ci, compare_retrieval_gain
 from code.eval.subset import build_interim_reference, read_jsonl
 
-SUMMARY_METRICS = ("em", "f1", "m_corr", "cp_id", "cr_id", "cr_id_source", "ar", "one_minus_far")
+SUMMARY_METRICS = ("em", "f1", "bertscore_f1", "m_corr", "cp_id", "cr_id", "cr_id_source", "ar", "one_minus_far")
 JUDGE_IDS = ("J1", "J2")
 DEFAULT_GOLDEN = "data/golden_set/v1.0/golden_set.jsonl"
 MODELS_CONFIG = "code/configs/models.yaml"
 PER_ITEM_SCORES = "results/tables/per_item_scores.csv"
+BERTSCORE_CACHE = "bertscore_cache.jsonl"
+"""Кэш BERTScore-F1 пар (ответ, алиас) в каталоге прогона: ключ — sha256 настроек и текстов, тексты не хранятся."""
+BERTSCORE_META = "bertscore_meta.json"
 FAILURE_SHARE_FLAG = 0.05
 """Доля сбоев, выше которой система помечается в сводке (``flag_failures``)."""
 
@@ -76,7 +79,7 @@ SPECIAL_SYSTEMS = {
 PER_ITEM_COLUMNS = (
     "system_id", "model_id", "mode", "display", "family", "kind", "position_id", "split", "answerable",
     "failed", "failure_kind", "abstained", "refusal_strict", "refusal_soft", "empty_answer", "finish_reason",
-    "em", "f1", "m_corr", "m_corr_j1", "m_corr_j2", "judge_label_j1", "judge_label_j2", "judge_flag",
+    "em", "f1", "bertscore_f1", "m_corr", "m_corr_j1", "m_corr_j2", "judge_label_j1", "judge_label_j2", "judge_flag",
     "cp_id", "cr_id", "cr_id_source", "ar", "one_minus_far", "n_cited", "n_cited_not_shown", "n_unresolved",
     "latency_s", "server_s", "completion_tokens", "model_reported", "answer_plain", "answer_text",
 )
@@ -85,7 +88,7 @@ PER_ITEM_COLUMNS = (
 PUBLIC_COLUMNS = (
     "run_id", "system_id", "model_id", "mode", "display", "family", "kind", "position_id", "split", "answerable",
     "failed", "failure_kind", "abstained", "refusal_strict", "refusal_soft", "empty_answer", "finish_reason",
-    "em", "f1", "m_corr", "m_corr_j1", "m_corr_j2", "judge_label_j1", "judge_label_j2", "judge_flag",
+    "em", "f1", "bertscore_f1", "m_corr", "m_corr_j1", "m_corr_j2", "judge_label_j1", "judge_label_j2", "judge_flag",
     "cp_id", "cr_id", "cr_id_source", "ar", "one_minus_far", "n_cited", "n_cited_not_shown", "n_unresolved",
     "latency_s", "server_s", "completion_tokens", "model_reported",
 )
@@ -386,6 +389,15 @@ def _server_seconds(rec: dict) -> float | None:
     return None
 
 
+def scoring_aliases(ref: Mapping, cleaner=None) -> list[str]:
+    """Алиасы эталона для метрик по эталону: на $G^+$ — в тех же очищенных формах, что и у судьи (ADR-033b, п. 3)."""
+    if not ref["answerable"]:
+        return []
+    aliases = list(ref["answers"])
+    forms = getattr(cleaner or _cleaner(), "reference_forms", None)
+    return list(forms(aliases)) if forms and aliases else aliases
+
+
 def score_item(rec: dict, ref: dict, judge_rows: Mapping[str, dict] | None = None,
                judged_by: set[str] | frozenset = frozenset(), registry: Mapping[str, dict] | None = None,
                cleaner=None) -> dict:
@@ -401,10 +413,7 @@ def score_item(rec: dict, ref: dict, judge_rows: Mapping[str, dict] | None = Non
     plain = cleaner.clean_answer(text)
     scored = None if (abstained or failed) else plain
     answerable = bool(ref["answerable"])
-    aliases = ref["answers"] if answerable else []
-    forms = getattr(cleaner, "reference_forms", None)
-    if forms and aliases:  # эталон в тех же очищенных формах, что и у судьи (ADR-033b, п. 3)
-        aliases = list(forms(aliases))
+    aliases = scoring_aliases(ref, cleaner)
     cited = set() if failed else set(rec.get("cited_ids") or [])
     supporting = set(ref["supporting_ids"]) if answerable else set()
     source = set(ref.get("source_ids") or []) if answerable else set()
@@ -421,6 +430,7 @@ def score_item(rec: dict, ref: dict, judge_rows: Mapping[str, dict] | None = Non
         "refusal_soft": int(bool(flags["soft"])),
         "empty_answer": int(not str(text).strip()), "finish_reason": rec.get("finish_reason"),
         "em": em, "f1": token_f1(scored, aliases) if answerable else None,
+        "bertscore_f1": None,  # считается батчем в fill_bertscore (флаг --bertscore)
     }
     row |= judge_values(judge_rows or {}, set(judged_by), answerable, failed, abstained, em)
     row |= {
@@ -440,6 +450,63 @@ def score_item(rec: dict, ref: dict, judge_rows: Mapping[str, dict] | None = Non
         "answer_text": text,
     }
     return {k: row[k] for k in PER_ITEM_COLUMNS}
+
+
+def _hf_revision(model_type: str) -> str | None:
+    """Коммит весов энкодера в локальном кэше Hugging Face (``refs/main``), если он там есть."""
+    try:
+        from huggingface_hub import constants
+    except ImportError:
+        return None
+    ref = Path(constants.HF_HUB_CACHE) / f"models--{model_type.replace('/', '--')}" / "refs" / "main"
+    return ref.read_text(encoding="utf-8").strip() if ref.exists() else None
+
+
+def fill_bertscore(rows: list[dict], refs: Mapping[str, dict], run_dir: Path, cleaner=None, scorer=None) -> dict:
+    r"""BERTScore-F1 (docs/metrics.md, §5.3) в строках $G^+$: ответ после очистки, 0 при отказе и сбое.
+
+    Пары (ответ, алиас) считаются один раз: значения копятся в ``bertscore_cache.jsonl`` каталога прогона
+    (ключ — sha256 настроек ``bert_score`` и обоих текстов). Паспорт расчёта — ``bertscore_meta.json``."""
+    from code.eval import metrics_reference as mr
+
+    cleaner = cleaner or _cleaner()
+    cache_path = run_dir / BERTSCORE_CACHE
+    cache: dict[str, float] = {}
+    if cache_path.exists():
+        for line in cache_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                item = json.loads(line)
+                cache[item["key"]] = float(item["f1"])
+    known = set(cache)
+    targets = [r for r in rows if r["answerable"]]
+    values = mr.bertscore_f1([r["answer_plain"] for r in targets],
+                             [scoring_aliases(refs[r["position_id"]], cleaner) for r in targets],
+                             scorer=scorer, cache=cache)
+    for row, value in zip(targets, values, strict=True):
+        row["bertscore_f1"] = value
+    new = [k for k in cache if k not in known]
+    if new:
+        with open(cache_path, "a", encoding="utf-8") as fh:
+            fh.writelines(json.dumps({"key": k, "f1": cache[k]}) + "\n" for k in new)
+    if scorer is not None:
+        passport = {"hash": getattr(scorer, "hash", None), "model_type": getattr(scorer, "model_type", None),
+                    "model_revision": None, "device": str(getattr(scorer, "device", None))}
+    else:
+        passport = {"hash": mr.bertscore_hash(), "model_type": mr.BERTSCORE_MODEL,
+                    "model_revision": _hf_revision(mr.BERTSCORE_MODEL), "device": mr.bertscore_device()}
+    versions = {}
+    for pkg in ("bert-score", "transformers", "torch"):
+        try:
+            from importlib.metadata import version
+            versions[pkg] = version(pkg)
+        except Exception:  # noqa: BLE001 — пакета нет в окружении
+            versions[pkg] = None
+    meta = passport | {"packages": versions, "idf": False, "rescale_with_baseline": False,
+                       "n_answers": len(targets), "n_pairs_cached": len(cache), "n_pairs_new": len(new),
+                       "computed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    (run_dir / BERTSCORE_META).write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"  BERTScore: {len(targets)} ответов на G+, новых пар {len(new)}, в кэше {len(cache)}")
+    return meta
 
 
 def _fmt(x: float | None, digits: int = 3) -> str:
@@ -540,14 +607,14 @@ def write_markdown(path: Path, run_id: str, meta: dict, ref_label: str, summary:
         "",
         "## Системы",
         "",
-        "| система | n (G+/G⊥) | m_corr | EM | F1 | CP_id | CR_id | AR | 1−FAR | отказов (строгих / только мягких) | сбоев | "
+        "| система | n (G+/G⊥) | m_corr | EM | F1 | BERTScore | CP_id | CR_id | AR | 1−FAR | отказов (строгих / только мягких) | сбоев | "
         "пустых / обрезанных | медиана, с (клиент / сервер) |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in summary:
         lines.append(
             f"| `{r['system_id']}` | {r['n']} ({r['n_pos']}/{r['n_neg']}) | {ci(r, 'm_corr')} | {ci(r, 'em')} | "
-            f"{ci(r, 'f1')} | {_fmt(r['cp_id'])} (n={r['cp_id_n']}) | {_fmt(r['cr_id'])} | {_fmt(r['ar'])} | "
+            f"{ci(r, 'f1')} | {ci(r, 'bertscore_f1')} | {_fmt(r['cp_id'])} (n={r['cp_id_n']}) | {_fmt(r['cr_id'])} | {_fmt(r['ar'])} | "
             f"{_fmt(r['one_minus_far'])} | {r['n_abstained']} ({r['n_refusal_strict']} / {r['n_refusal_soft_only']}) | "
             f"{r['n_failed']}{' ⚑' if r['flag_failures'] else ''} | {r['n_empty_answer']} / {r['n_finish_length']} | "
             f"{_fmt(r['latency_median_s'], 1)} / {_fmt(r['server_median_s'], 1)} |")
@@ -555,7 +622,8 @@ def write_markdown(path: Path, run_id: str, meta: dict, ref_label: str, summary:
         "",
         "CP_id не определена при Ŝ = ∅ (у f_0 всегда), поэтому n у CP_id — число ответов с цитатами на G+. "
         "AR — доля отказов на G⊥, 1−FAR — доля ответов (не отказов и не сбоев) на G+. "
-        f"⚑ — сбоев больше {FAILURE_SHARE_FLAG:.0%}. m_corr — среднее судей J1, J2 (— если судьи не запускались).",
+        f"⚑ — сбоев больше {FAILURE_SHARE_FLAG:.0%}. m_corr — среднее судей J1, J2 (— если судьи не запускались). "
+        "BERTScore — F1 по xlm-roberta-large без перемасштабирования (— если не считался: флаг --bertscore).",
         "",
         "## H3: f_ρ против f_0 той же модели",
         "",
@@ -628,7 +696,7 @@ def _read_meta(run_dir: Path) -> dict:
 def score(run_id: str, config_path: str = "code/configs/run_subset.yaml", reference: str = "auto",
           B: int | None = None, split: str = "all", allow_running: bool = False, publish: bool = False,
           judge_path: str | Path | None = None, runs_dir: str | Path | None = None,
-          publish_path: str | Path = PER_ITEM_SCORES) -> Path:
+          publish_path: str | Path = PER_ITEM_SCORES, bertscore: bool = False, bertscore_scorer=None) -> Path:
     cfg = load_config(_resolve(config_path))
     run_dir = (_resolve(runs_dir) if runs_dir else REPO_ROOT / "results" / "runs") / run_id
     meta = _read_meta(run_dir)
@@ -655,6 +723,8 @@ def score(run_id: str, config_path: str = "code/configs/run_subset.yaml", refere
     rows = [score_item(g, refs[g["position_id"]], judgements.get((g["position_id"], g["system_id"])),
                        judged_by.get(g["system_id"], set()), registry, cleaner)
             for g in gens if g["position_id"] in refs]
+    if bertscore:
+        fill_bertscore(rows, refs, run_dir, cleaner, scorer=bertscore_scorer)
     rows.sort(key=lambda r: (r["system_id"], r["position_id"]))
     selected = rows if split == "all" else [r for r in rows if r["split"] == split]
     expected = len({r["position_id"] for r in selected})
@@ -684,6 +754,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="split сводки и H3 (per_item.csv и публикация — все позиции)")
     parser.add_argument("--allow-running", action="store_true", help="оценить прогон со статусом running")
     parser.add_argument("--judge", help="judge.jsonl (по умолчанию в каталоге прогона)")
+    parser.add_argument("--bertscore", action="store_true",
+                        help="посчитать BERTScore-F1 (xlm-roberta-large; кэш пар в каталоге прогона)")
     parser.add_argument("--publish", action="store_true",
                         help=f"записать поточечные оценки без текстов в {PER_ITEM_SCORES}")
     return parser
@@ -693,7 +765,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         score(args.run_id, args.config, args.reference, args.B, split=args.split, allow_running=args.allow_running,
-              publish=args.publish, judge_path=args.judge)
+              publish=args.publish, judge_path=args.judge, bertscore=args.bertscore)
     except RunStillRunningError as exc:
         raise SystemExit(str(exc)) from exc
     return 0

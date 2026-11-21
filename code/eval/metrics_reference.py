@@ -121,19 +121,95 @@ def token_f1(answer: str | None, aliases: Sequence[str]) -> float | None:
     return max(_f1_tokens(pred, gold) for gold in golds)
 
 
+BERTSCORE_MODEL = "xlm-roberta-large"
+"""Энкодер BERTScore (docs/metrics.md, §5.3): мультиязычный, не энкодер ретривера; слой — по умолчанию ``bert_score``."""
+
+
+def bertscore_device() -> str:
+    """Устройство для энкодера BERTScore: CUDA, затем MPS, иначе CPU."""
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def bertscore_hash(model_type: str = BERTSCORE_MODEL) -> str:
+    """Хеш настроек ``bert_score`` (энкодер, слой, без idf, без перемасштабирования, версии библиотек) без загрузки весов."""
+    from bert_score.utils import get_hash, model2layers
+
+    return get_hash(model_type, model2layers[model_type], False, False, False, False)
+
+
+def make_bertscorer(model_type: str = BERTSCORE_MODEL, batch_size: int = 32, device: str | None = None):
+    """``bert_score.BERTScorer`` по docs/metrics.md, §5.3: слой по умолчанию, без idf и без перемасштабирования."""
+    from bert_score import BERTScorer
+
+    return BERTScorer(model_type=model_type, idf=False, rescale_with_baseline=False, batch_size=batch_size,
+                      device=device or bertscore_device())
+
+
+def bertscore_pair_key(scorer_hash: str, candidate: str, reference: str) -> str:
+    """Ключ кэша пары (ответ, алиас): sha256 от хеша настроек и обоих текстов."""
+    import hashlib
+
+    return hashlib.sha256("\x1f".join((scorer_hash, candidate, reference)).encode("utf-8")).hexdigest()
+
+
 def bertscore_f1(
     answers: Sequence[str | None],
     aliases: Sequence[Sequence[str]],
-    model_type: str = "bert-base-multilingual-cased",
+    model_type: str = BERTSCORE_MODEL,
     batch_size: int = 32,
+    scorer=None,
+    cache: dict[str, float] | None = None,
 ) -> list[float | None]:
     r"""BERTScore-F1 (Zhang et al., 2020) по паре (ответ, алиас), максимум по алиасам; батчевая версия.
 
-    Используется мультиязычный энкодер (русский ответ может содержать китайские имена в оригинале).
-    Без бейзлайн-масштабирования, чтобы значение оставалось в $[0, 1]$. 0 при отказе;
-    ``None`` на $G^{\bot}$. Версия модели фиксируется в ``meta.json``.
+    Энкодер ``xlm-roberta-large`` со слоем по умолчанию ``bert_score``, без idf-взвешивания и без
+    перемасштабирования по базовой линии; отрицательные значения обрезаются до 0 (docs/metrics.md, §5.3).
+    Ответ длиннее 510 токенов энкодера усекается библиотекой. Ответ ``None`` (отказ или сбой — решает
+    вызывающий код) или пустой — 0; пустой список алиасов ($G^{\bot}$) — ``None``.
+
+    ``scorer`` — объект с атрибутом ``hash`` и методом ``score(cands, refs) -> (P, R, F)``, как у
+    ``bert_score.BERTScorer``; по умолчанию создаётся, только если в ``cache`` нет хотя бы одной пары.
+    ``cache`` — словарь «``bertscore_pair_key`` → F1 пары»; новые пары в него дописываются.
     """
-    raise NotImplementedError("реализация — часть работы")
+    cache = {} if cache is None else cache
+    scorer_hash: str | None = None
+    out: list[float | None] = []
+    item_keys: list[list[str]] = []
+    todo: dict[str, tuple[str, str]] = {}
+    for answer, refs in zip(answers, aliases, strict=True):
+        refs = [str(a) for a in (refs or []) if str(a).strip()]
+        if not refs:
+            out.append(None)
+            item_keys.append([])
+            continue
+        if answer is None or not str(answer).strip():
+            out.append(0.0)
+            item_keys.append([])
+            continue
+        if scorer_hash is None:
+            scorer_hash = scorer.hash if scorer is not None else bertscore_hash(model_type)
+        keys = [bertscore_pair_key(scorer_hash, str(answer), ref) for ref in refs]
+        for key, ref in zip(keys, refs):
+            if key not in cache:
+                todo.setdefault(key, (str(answer), ref))
+        out.append(None)
+        item_keys.append(keys)
+    if todo:
+        scorer = scorer if scorer is not None else make_bertscorer(model_type, batch_size)
+        keys = list(todo)
+        _, _, f1 = scorer.score([todo[k][0] for k in keys], [todo[k][1] for k in keys])
+        values = f1.tolist() if hasattr(f1, "tolist") else list(f1)
+        cache.update({k: float(v) for k, v in zip(keys, values, strict=True)})
+    for i, keys in enumerate(item_keys):
+        if keys:
+            out[i] = min(1.0, max(0.0, max(cache[k] for k in keys)))
+    return out
 
 
 def cosine_similarity(answer: str | None, aliases: Sequence[str], encoder) -> float | None:

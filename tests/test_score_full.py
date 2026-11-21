@@ -357,3 +357,38 @@ def test_judge_input_hashes_match_judge_module(tmp_path, monkeypatch):
     for g in gens:
         expected = judge.build_item(g, reference[g["position_id"]], 8000).input_sha256()
         assert hashes[(g["position_id"], g["system_id"])] == expected
+
+
+class _FakeBertScorer:
+    """Замена ``bert_score.BERTScorer``: 0,9, если алиас входит в ответ, иначе 0,4; пары запоминаются."""
+    hash, model_type, device = "fake_L1_no-idf", "fake-encoder", "cpu"
+
+    def __init__(self):
+        self.pairs = []
+
+    def score(self, cands, refs):
+        self.pairs += list(zip(cands, refs))
+        return None, None, [0.9 if r.lower() in c.lower() else 0.4 for c, r in zip(cands, refs)]
+
+
+def test_bertscore_column_rules_and_pair_cache(run_setup):
+    tmp, cfg, make_run = run_setup
+    make_run(generations=GENERATIONS, judge=JUDGE)
+    scorer = _FakeBertScorer()
+    run_dir, rows = _score(tmp, cfg, bertscore=True, bertscore_scorer=scorer, publish=True)
+    got = {k: r["bertscore_f1"] for k, r in rows.items()}
+    assert got[("f_0__model", "p-001")] == "0.9" and got[("sumi__corpus", "p-002")] == "0.9"
+    assert got[("f_0__model", "p-002")] == "0.0"          # строгий отказ на G+ — 0
+    assert got[("f_rho__model", "p-002")] == "0.0"        # сбой — худшее значение
+    assert got[("f_rho__model", "p-004")] == "0.0"        # мягкий отказ — 0
+    assert got[("f_0__model", "r-001")] == ""             # G⊥ — NA
+    assert len(scorer.pairs) == 6 and ("Пекин", "Пекин") in scorer.pairs     # каждая пара считается один раз
+    meta = json.loads((run_dir / sr.BERTSCORE_META).read_text(encoding="utf-8"))
+    assert meta["hash"] == scorer.hash and meta["n_pairs_new"] == 6 and meta["n_answers"] == 9
+    header = (tmp / "tables" / "per_item_scores.csv").read_text(encoding="utf-8").splitlines()[0].split(",")
+    assert "bertscore_f1" in header
+    cached = _FakeBertScorer()
+    _, again = _score(tmp, cfg, bertscore=True, bertscore_scorer=cached)
+    assert cached.pairs == [] and again[("f_0__model", "p-001")]["bertscore_f1"] == "0.9"   # всё из кэша
+    _, plain = _score(tmp, cfg)
+    assert plain[("f_0__model", "p-001")]["bertscore_f1"] == ""                            # без флага — пусто

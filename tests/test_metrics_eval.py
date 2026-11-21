@@ -5,7 +5,7 @@ import pytest
 from code.eval.metrics_abstention import abstention_indicator, abstention_rate, false_abstention_rate
 from code.eval.metrics_citation import (citation_precision_id, citation_recall_id, parse_bracket_citations,
                                         strip_bracket_citations)
-from code.eval.metrics_reference import exact_match, token_f1
+from code.eval.metrics_reference import bertscore_f1, bertscore_pair_key, exact_match, token_f1
 from code.eval.stats import cliffs_delta, holm_correction, mcnemar_exact, paired_comparison, wilcoxon_signed_rank
 from code.systems.openai_compat import model_matches, strip_reasoning
 from code.systems.prod_api import detect_abstention
@@ -114,3 +114,34 @@ def test_paired_comparison_uses_common_items():
     assert row["n"] == 2 and row["delta"] == pytest.approx(0.5)
     assert row["test"] == "wilcoxon_zsplit"
     assert paired_comparison(x, y, "em", B=200)["test"] == "mcnemar_exact"
+
+
+class _FakeBertScorer:
+    """Замена ``bert_score.BERTScorer``: 1 при совпадении, −0,3 для ответа «минус», иначе 0,6."""
+    hash = "fake_L1_no-idf"
+
+    def __init__(self):
+        self.calls = []
+
+    def score(self, cands, refs):
+        self.calls.append(list(zip(cands, refs)))
+        return None, None, [1.0 if c == r else (-0.3 if c == "минус" else 0.6) for c, r in zip(cands, refs)]
+
+
+def test_bertscore_max_over_aliases_na_refusal_and_clipping():
+    scorer = _FakeBertScorer()
+    out = bertscore_f1(["Пекин", None, "минус", "Сеул", "", "Пекин"],
+                       [["Бэйцзин", "Пекин"], ["Токио"], ["Сеул"], [], ["Осака"], ["Пекин"]], scorer=scorer)
+    assert out == [1.0, 0.0, 0.0, None, 0.0, 1.0]   # максимум по алиасам; отказ и пустой ответ — 0; G⊥ — NA
+    assert len(scorer.calls) == 1                   # отрицательное значение обрезано до 0
+    assert sorted(scorer.calls[0]) == sorted([("Пекин", "Бэйцзин"), ("Пекин", "Пекин"), ("минус", "Сеул")])
+
+
+def test_bertscore_pair_cache():
+    scorer, cache = _FakeBertScorer(), {}
+    assert bertscore_f1(["Пекин"], [["Бэйцзин"]], scorer=scorer, cache=cache) == [0.6]
+    assert cache == {bertscore_pair_key(scorer.hash, "Пекин", "Бэйцзин"): 0.6}
+    assert bertscore_f1(["Пекин"], [["Бэйцзин"]], scorer=scorer, cache=cache) == [0.6]
+    assert len(scorer.calls) == 1                   # вторая оценка — из кэша
+    with pytest.raises(ValueError):
+        bertscore_f1(["Пекин"], [["Пекин"], ["Сеул"]], scorer=scorer)
