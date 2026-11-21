@@ -592,10 +592,67 @@ def write_export(result: dict, public_dir: Path, private_dir: Path) -> list[Path
         written.append(write_tasks_json(pages, private_dir / f"tasks_wave{wave}.json"))
         all_pages.extend(pages)
     written.append(write_csv(blinding_rows(all_pages), BLINDING_FIELDS, private_dir / "blinding.csv"))
+    written.extend(write_platform_files(private_dir))
+    return written
+
+
+# --- файлы для платформы -----------------------------------------------------------------------
+
+TEMPLATE = "code/configs/human_validation_template.json"
+"""Интерфейс страницы в формате конструктора шаблонов платформы (подписи — как в инструкции исполнителя)."""
+INSTRUCTION = "docs/human_validation_instruction.md"
+
+_MD_BOLD = re.compile(r"\*\*(.+?)\*\*")
+_MD_OL = re.compile(r"^\d+\.\s+")
+
+
+def _md_inline(text: str) -> str:
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return _MD_BOLD.sub(r"<b>\1</b>", text)
+
+
+def instruction_html(markdown: str) -> str:
+    """Инструкция исполнителя в HTML для поля инструкции проекта.
+
+    Поддерживается подмножество Markdown, которым написана инструкция: заголовки ``#``–``###``, абзацы, списки
+    ``-`` и ``1.`` с переносом строк, полужирный ``**…**``. Строка абзаца, которая начинается с ``**``, идёт с новой
+    строки (поля «Вопрос», «Правильный ответ» в примерах). Начальный HTML-комментарий отбрасывается."""
+    text = re.sub(r"^\s*<!--.*?-->\s*", "", markdown, flags=re.S)
+    html: list[str] = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        lines = block.splitlines()
+        head = re.match(r"^(#{1,3})\s+(.*)$", lines[0])
+        if head and len(lines) == 1:
+            level = len(head.group(1))
+            html.append(f"<h{level}>{_md_inline(head.group(2).strip())}</h{level}>")
+            continue
+        if lines[0].startswith("- ") or _MD_OL.match(lines[0]):
+            tag = "ul" if lines[0].startswith("- ") else "ol"
+            items: list[str] = []
+            for line in lines:
+                if line.startswith("- ") or _MD_OL.match(line):
+                    items.append(line[2:] if line.startswith("- ") else _MD_OL.sub("", line, count=1))
+                else:
+                    items[-1] += " " + line.strip()
+            html.append(f"<{tag}>" + "".join(f"<li>{_md_inline(i.strip())}</li>" for i in items) + f"</{tag}>")
+            continue
+        parts = [lines[0].strip()]
+        for line in lines[1:]:
+            parts.append(("<br>" if line.startswith("**") else " ") + line.strip())
+        html.append("<p>" + _md_inline("".join(parts)).replace("&lt;br&gt;", "<br>") + "</p>")
+    return "\n".join(html) + "\n"
+
+
+def write_platform_files(private_dir: Path, root: Path = REPO_ROOT) -> list[Path]:
+    """Поля проекта (``project_spec.json``), интерфейс (``template.json``) и инструкция (``instruction.html``)."""
+    private_dir.mkdir(parents=True, exist_ok=True)
     spec = private_dir / "project_spec.json"
     spec.write_text(json.dumps(project_spec(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    written.append(spec)
-    return written
+    template = private_dir / "template.json"
+    template.write_text((root / TEMPLATE).read_text(encoding="utf-8"), encoding="utf-8")
+    instruction = private_dir / "instruction.html"
+    instruction.write_text(instruction_html((root / INSTRUCTION).read_text(encoding="utf-8")), encoding="utf-8")
+    return [spec, template, instruction]
 
 
 # --- импорт оценок ------------------------------------------------------------------------------

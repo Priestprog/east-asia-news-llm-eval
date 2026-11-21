@@ -414,3 +414,28 @@ def test_import_cli_round_trip(workspace, monkeypatch):
     assert (root / "private" / "comments.jsonl").read_text(encoding="utf-8").count("эталон спорный") == 1
     report = json.loads((root / "public" / "import_report.json").read_text(encoding="utf-8"))
     assert report["raters_excluded"] == 1
+
+
+def test_platform_files_template_and_instruction(tmp_path):
+    written = hv.write_platform_files(tmp_path)
+    assert [p.name for p in written] == ["project_spec.json", "template.json", "instruction.html"]
+    text = json.dumps(json.loads((tmp_path / "template.json").read_text(encoding="utf-8")), ensure_ascii=False)
+    spec = hv.project_spec()
+    inputs = set(re.findall(r'"type": "data.input", "path": "(\w+)"', text))
+    outputs = set(re.findall(r'"type": "data.output", "path": "(\w+)"', text))
+    assert inputs <= set(spec["input_spec"]) and outputs == set(spec["output_spec"])   # поля шаблона = поля проекта
+    assert all(f'"Ответ {s}"' in text for s in hv.SLOTS)
+    values = re.findall(r'"value": "([^"]+)"', text)
+    assert sorted(set(values)) == sorted(hv.LABELS) and len(values) == 4 * len(hv.SLOTS)
+    assert text.count('"type": "condition.required"') == len(hv.SLOTS)                  # оценка обязательна
+    html = (tmp_path / "instruction.html").read_text(encoding="utf-8")
+    assert "<!--" not in html and "**" not in html and html.count("<h3>") == 8
+    assert "<br><b>Правильный ответ:</b>" in html
+
+
+def test_instruction_html_subset():
+    md = ("<!-- служебное -->\n# Заголовок\n\nАбзац **жирно**\nпродолжение.\n\n- пункт один\n  продолжение\n"
+          "- пункт <два>\n\n1. шаг\n2. шаг два\n")
+    assert hv.instruction_html(md) == ("<h1>Заголовок</h1>\n<p>Абзац <b>жирно</b> продолжение.</p>\n"
+                                       "<ul><li>пункт один продолжение</li><li>пункт &lt;два&gt;</li></ul>\n"
+                                       "<ol><li>шаг</li><li>шаг два</li></ol>\n")

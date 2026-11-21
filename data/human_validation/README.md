@@ -72,11 +72,13 @@
 | `tasks_wave1.tsv`, `tasks_wave2.tsv` | те же задания в TSV с заголовками `INPUT:<поле>`; переводы строк заменены пробелами, поэтому длинные ответы Sumi лучше загружать из JSON |
 | `blinding.csv` | карта ослепления: `page_id, wave, kind` (`main`, `control`), `position_id, id, slot` (A–D), `system_id` (у контрольных ответов — `control:<тип>`), `expected_label`, `text_sha256` — sha256 текста ячейки с пробелами, схлопнутыми в один (загрузка из TSV и из JSON даёт один хэш) |
 | `project_spec.json` | поля входа и выхода проекта на платформе |
+| `template.json` | интерфейс страницы для конструктора шаблонов платформы (копия `code/configs/human_validation_template.json`): подписи полей как в инструкции, ответ A–D показывается, только если он есть, и оценка показанного ответа обязательна |
+| `instruction.html` | инструкция исполнителя (`docs/human_validation_instruction.md`) в HTML для поля инструкции проекта |
 | `export_wave1.json`, `export_wave2.json` | выгрузки результатов с платформы (структура как у `data/_private/yatasks/*.json`) |
 | `control_answers.csv` | метки исполнителей на контрольных страницах |
 | `comments.jsonl` | комментарии исполнителей |
 
-Поля задания: `page_id, question, reference, reference_variants, answer_type, evidence, n_answers, answer_A`…`answer_D`; поля ответа — `label_A`…`label_D` и `comment`. В `project_spec.json` метки `label_X` необязательны, поэтому в шаблоне проекта метку нужно сделать обязательной для каждого показанного ответа (их число — `n_answers`).
+Поля задания: `page_id, question, reference, reference_variants, answer_type, evidence, n_answers, answer_A`…`answer_D`; поля ответа — `label_A`…`label_D` и `comment`. В `project_spec.json` метки `label_X` необязательны: пустые ячейки страницы оценивать нечего. Обязательной метку показанного ответа делает шаблон `template.json`.
 
 ## Защита карты ослепления
 

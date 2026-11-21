@@ -1,0 +1,314 @@
+{
+  "view": {
+    "type": "view.list",
+    "items": [
+      {
+        "type": "view.text",
+        "label": "Вопрос",
+        "content": {
+          "type": "data.input",
+          "path": "question"
+        }
+      },
+      {
+        "type": "view.text",
+        "label": "Правильный ответ",
+        "content": {
+          "type": "data.input",
+          "path": "reference"
+        }
+      },
+      {
+        "type": "helper.if",
+        "condition": {
+          "type": "condition.not",
+          "condition": {
+            "type": "condition.empty",
+            "data": {
+              "type": "data.input",
+              "path": "reference_variants"
+            }
+          }
+        },
+        "then": {
+          "type": "view.text",
+          "label": "Другие записи правильного ответа",
+          "content": {
+            "type": "data.input",
+            "path": "reference_variants"
+          }
+        }
+      },
+      {
+        "type": "view.text",
+        "label": "Тип ответа",
+        "content": {
+          "type": "data.input",
+          "path": "answer_type"
+        }
+      },
+      {
+        "type": "view.text",
+        "label": "Фрагмент новости",
+        "content": {
+          "type": "data.input",
+          "path": "evidence"
+        }
+      },
+      {
+        "type": "helper.if",
+        "condition": {
+          "type": "condition.not",
+          "condition": {
+            "type": "condition.empty",
+            "data": {
+              "type": "data.input",
+              "path": "answer_A"
+            }
+          }
+        },
+        "then": {
+          "type": "view.group",
+          "label": "Ответ A",
+          "content": {
+            "type": "view.list",
+            "items": [
+              {
+                "type": "view.markdown",
+                "content": {
+                  "type": "data.input",
+                  "path": "answer_A"
+                }
+              },
+              {
+                "type": "field.radio-group",
+                "label": "Оценка ответа A",
+                "data": {
+                  "type": "data.output",
+                  "path": "label_A"
+                },
+                "options": [
+                  {
+                    "label": "верно",
+                    "value": "верно"
+                  },
+                  {
+                    "label": "частично",
+                    "value": "частично"
+                  },
+                  {
+                    "label": "неверно",
+                    "value": "неверно"
+                  },
+                  {
+                    "label": "отказ",
+                    "value": "отказ"
+                  }
+                ],
+                "validation": {
+                  "type": "condition.required",
+                  "hint": "Поставьте оценку ответу A"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "helper.if",
+        "condition": {
+          "type": "condition.not",
+          "condition": {
+            "type": "condition.empty",
+            "data": {
+              "type": "data.input",
+              "path": "answer_B"
+            }
+          }
+        },
+        "then": {
+          "type": "view.group",
+          "label": "Ответ B",
+          "content": {
+            "type": "view.list",
+            "items": [
+              {
+                "type": "view.markdown",
+                "content": {
+                  "type": "data.input",
+                  "path": "answer_B"
+                }
+              },
+              {
+                "type": "field.radio-group",
+                "label": "Оценка ответа B",
+                "data": {
+                  "type": "data.output",
+                  "path": "label_B"
+                },
+                "options": [
+                  {
+                    "label": "верно",
+                    "value": "верно"
+                  },
+                  {
+                    "label": "частично",
+                    "value": "частично"
+                  },
+                  {
+                    "label": "неверно",
+                    "value": "неверно"
+                  },
+                  {
+                    "label": "отказ",
+                    "value": "отказ"
+                  }
+                ],
+                "validation": {
+                  "type": "condition.required",
+                  "hint": "Поставьте оценку ответу B"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "helper.if",
+        "condition": {
+          "type": "condition.not",
+          "condition": {
+            "type": "condition.empty",
+            "data": {
+              "type": "data.input",
+              "path": "answer_C"
+            }
+          }
+        },
+        "then": {
+          "type": "view.group",
+          "label": "Ответ C",
+          "content": {
+            "type": "view.list",
+            "items": [
+              {
+                "type": "view.markdown",
+                "content": {
+                  "type": "data.input",
+                  "path": "answer_C"
+                }
+              },
+              {
+                "type": "field.radio-group",
+                "label": "Оценка ответа C",
+                "data": {
+                  "type": "data.output",
+                  "path": "label_C"
+                },
+                "options": [
+                  {
+                    "label": "верно",
+                    "value": "верно"
+                  },
+                  {
+                    "label": "частично",
+                    "value": "частично"
+                  },
+                  {
+                    "label": "неверно",
+                    "value": "неверно"
+                  },
+                  {
+                    "label": "отказ",
+                    "value": "отказ"
+                  }
+                ],
+                "validation": {
+                  "type": "condition.required",
+                  "hint": "Поставьте оценку ответу C"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "helper.if",
+        "condition": {
+          "type": "condition.not",
+          "condition": {
+            "type": "condition.empty",
+            "data": {
+              "type": "data.input",
+              "path": "answer_D"
+            }
+          }
+        },
+        "then": {
+          "type": "view.group",
+          "label": "Ответ D",
+          "content": {
+            "type": "view.list",
+            "items": [
+              {
+                "type": "view.markdown",
+                "content": {
+                  "type": "data.input",
+                  "path": "answer_D"
+                }
+              },
+              {
+                "type": "field.radio-group",
+                "label": "Оценка ответа D",
+                "data": {
+                  "type": "data.output",
+                  "path": "label_D"
+                },
+                "options": [
+                  {
+                    "label": "верно",
+                    "value": "верно"
+                  },
+                  {
+                    "label": "частично",
+                    "value": "частично"
+                  },
+                  {
+                    "label": "неверно",
+                    "value": "неверно"
+                  },
+                  {
+                    "label": "отказ",
+                    "value": "отказ"
+                  }
+                ],
+                "validation": {
+                  "type": "condition.required",
+                  "hint": "Поставьте оценку ответу D"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "field.textarea",
+        "label": "Комментарий",
+        "placeholder": "Необязательно",
+        "data": {
+          "type": "data.output",
+          "path": "comment"
+        }
+      }
+    ]
+  },
+  "plugins": [
+    {
+      "type": "plugin.toloka",
+      "layout": {
+        "kind": "scroll",
+        "taskWidth": 900
+      }
+    }
+  ]
+}
