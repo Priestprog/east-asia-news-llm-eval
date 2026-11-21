@@ -20,7 +20,7 @@ import re
 from functools import lru_cache
 from typing import Sequence
 
-# Стоп-слова по леммам (docs/metrics.md, §3, шаг 8): предлоги, союзы, частицы; отрицательные
+# Стоп-слова по леммам (docs/metrics.md, §3, п. 6; список пуст): предлоги, союзы, частицы; отрицательные
 # частицы «не», «ни» в список не входят. Список версионируется вместе с выборкой.
 STOPWORDS_RU: frozenset[str] = frozenset()
 
