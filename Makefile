@@ -30,7 +30,7 @@ ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
 
-.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import validate stats stats-provisional tables oracle-contexts rerank truncation-check check prelim prelim-progress test paper slides reproduce
+.PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import audit-export audit-import validate stats stats-provisional tables oracle-contexts rerank truncation-check check prelim prelim-progress test paper slides reproduce
 
 help: ## список целей
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -178,6 +178,12 @@ hv-export: ## страницы G_h × H_h для Яндекс Заданий (в
 
 hv-import: ## выгрузки Яндекс Заданий → data/human_validation/{ratings.csv,ratings_excluded.csv,raters.csv,import_report.json}
 	$(PYTHON) -m code.eval.human_validation --config $(HV_CONFIG) import
+
+audit-export: ## ответы обеих строк Sumi на G⊥ test → закрытая таблица ручной проверки data/_private/audit/g_bot_audit.csv (ADR-033a, п. 2)
+	$(PYTHON) -m code.eval.audit_unanswerable export --run-id $(FULL_RUN_ID)
+
+audit-import: ## проверенные метки G⊥ (отказ, опора на интернет, без опоры) → results/tables/g_bot_audit.csv, g_bot_audit_summary.csv
+	$(PYTHON) -m code.eval.audit_unanswerable import
 
 validate: ## r_S(m, h̄) на всех парах и на вызовах судьи, потолок, α_h, κ, H4, H5, отбор M' → results/tables/validation_*.csv, validation_summary.json
 	$(PYTHON) -m code.eval.validate_metrics --config $(EVAL_CONFIG) --hv-config $(HV_CONFIG)

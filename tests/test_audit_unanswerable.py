@@ -1,0 +1,102 @@
+"""Ручная проверка ответов Sumi на G⊥: выгрузка с подсказками, чтение проверенной таблицы, открытые таблицы."""
+
+import csv
+import json
+
+import pytest
+
+from code.eval import audit_unanswerable as au
+
+
+def _clean(text):
+    return " ".join((text or "").replace("[1]", "").split())
+
+
+def _detect(text):
+    norm = text.strip().strip(".").lower()
+    return {"strict": norm == "я не знаю", "soft": "нет сведений" in norm}
+
+
+def _gen(pid, sid, text, **extra):
+    return {"position_id": pid, "system_id": sid, "answer_text": text, "cited_ids": [], "failure": None} | extra
+
+
+@pytest.fixture
+def run(tmp_path):
+    golden = tmp_path / "golden" / "golden_set.jsonl"
+    golden.parent.mkdir()
+    records = [{"id": "gs-1", "answerable": False, "split": "test", "question": {"ru": "Вопрос один?"}},
+               {"id": "gs-2", "answerable": False, "split": "test", "question": {"ru": "Вопрос два?"}},
+               {"id": "gs-3", "answerable": False, "split": "dev", "question": {"ru": "Вопрос три?"}},
+               {"id": "gs-4", "answerable": True, "split": "test", "question": {"ru": "Вопрос четыре?"}}]
+    golden.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
+    positions = [{"id": f"gs-{i}", "position_id": pid} for i, pid in enumerate(["r-001", "r-002", "r-003", "p-001"], 1)]
+    golden.with_name("positions.jsonl").write_text("".join(json.dumps(p) + "\n" for p in positions), encoding="utf-8")
+    web = {"citations": {"external": [4], "corpus": [], "dangling": []},
+           "payload": {"metadata_list": [{"id": 1}, {"id": 2}, {"id": 3}],
+                       "deep_search_result": [{"title": "Новость о мосте", "url": "https://example.org/a",
+                                               "content": "Мост открыли 5 мая."},
+                                              {"title": "Другая", "url": "https://example.org/b"}]}}
+    gens = [_gen("r-001", "sumi__corpus", "Старый ответ"),
+            _gen("r-001", "sumi__corpus", "Я не знаю."),                                   # последняя запись пары
+            _gen("r-001", "sumi__web", "Мост открыли 5 мая [4].", raw=web),
+            _gen("r-002", "sumi__corpus", "Это было в 2019 году [1].", cited_ids=[777]),
+            _gen("r-002", "sumi__web", "", failure="backend_error"),
+            _gen("r-003", "sumi__corpus", "Нет сведений."),
+            _gen("r-001", "f_0__model", "Ответ модели"),
+            _gen("p-001", "sumi__corpus", "Ответ на G+")]
+    run_dir = tmp_path / "runs" / "full"
+    run_dir.mkdir(parents=True)
+    (run_dir / "generations.jsonl").write_text("".join(json.dumps(g, ensure_ascii=False) + "\n" for g in gens),
+                                               encoding="utf-8")
+    judge = [{"position_id": "r-001", "system_id": "sumi__web", "judge_id": "J1", "task": "abstention",
+              "label": "answered"},
+             {"position_id": "r-001", "system_id": "sumi__web", "judge_id": "J2", "task": "abstention",
+              "label": "answered"},
+             {"position_id": "p-001", "system_id": "sumi__corpus", "judge_id": "J1", "task": "correctness",
+              "label": "correct"}]
+    (run_dir / "judge.jsonl").write_text("".join(json.dumps(j) + "\n" for j in judge), encoding="utf-8")
+    return run_dir, golden
+
+
+def test_export_rows_suggestions_and_sources(run):
+    run_dir, golden = run
+    rows = au.export_rows(run_dir, golden, "test", cleaner=_clean, detector=_detect)
+    got = {(r["position_id"], r["system_id"]): r for r in rows}
+    assert list(got) == [("r-001", "sumi__corpus"), ("r-001", "sumi__web"), ("r-002", "sumi__corpus"),
+                         ("r-002", "sumi__web")]                                   # только G⊥ test и строки Sumi
+    assert got[("r-001", "sumi__corpus")]["label"] == "отказ"
+    assert got[("r-001", "sumi__corpus")]["detector"] == "строгий отказ"
+    web = got[("r-001", "sumi__web")]
+    assert web["label"] == "опора на интернет" and web["cited_web"] == "4" and web["judge"] == "J1: answered; J2: answered"
+    assert "https://example.org/a" in web["web_sources"] and "Мост открыли 5 мая." in web["web_sources"]
+    corpus = got[("r-002", "sumi__corpus")]
+    assert corpus["label"] == "без опоры" and corpus["cited_corpus"] == "777" and corpus["answer"] == "Это было в 2019 году ."
+    assert got[("r-002", "sumi__web")]["label"] == "отказ" and got[("r-002", "sumi__web")]["detector"].startswith("сбой")
+    assert [r["n"] for r in rows] == [1, 2, 3, 4]
+
+
+def test_roundtrip_public_tables_and_label_check(run, tmp_path):
+    run_dir, golden = run
+    rows = au.export_rows(run_dir, golden, "test", cleaner=_clean, detector=_detect)
+    path = au.write_private(rows, tmp_path / "audit.csv")
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")                            # BOM для Excel
+    checked = au.read_checked(path)
+    assert [r["label"] for r in checked] == [r["label"] for r in rows]
+    public = au.public_rows(checked)
+    text = json.dumps(public, ensure_ascii=False)
+    assert "Мост" not in text and "Вопрос" not in text                              # без текстов
+    assert public[1] == {"position_id": "r-001", "system_id": "sumi__web", "label": "опора на интернет",
+                         "detector": "ответ", "n_cited_corpus": 0, "n_cited_web": 1, "has_comment": 0}
+    summary = {r["system_id"]: r for r in au.summary_rows(checked)}
+    assert summary["sumi__corpus"]["n"] == 2 and summary["sumi__corpus"]["отказ"] == 1
+    assert summary["sumi__web"]["опора на интернет"] == 1 and summary["sumi__web"]["отказ_share"] == 0.5
+    with open(path, encoding="utf-8-sig") as fh:
+        table = list(csv.DictReader(fh, delimiter=";"))
+    table[0]["label"] = "непонятно"
+    with open(path, "w", newline="", encoding="utf-8-sig") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(au.EXPORT_FIELDS), delimiter=",")
+        writer.writeheader()
+        writer.writerows(table)
+    with pytest.raises(ValueError, match="непонятно"):
+        au.read_checked(path)                                                        # «,» тоже читается

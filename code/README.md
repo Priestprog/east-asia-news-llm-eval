@@ -136,7 +136,8 @@ code/
 │   ├── judge.py                 # жюри J1, J2 (judge-v2): вход судьи, детерминированный шаг, разбор JSON, проверка семейств, согласие
 │   ├── run_judge.py             # оценка прогона жюри → judge.jsonl, judge_reliability.jsonl, judge_meta.json
 │   ├── score_run.py             # метрики, сбои, отказы, оценки судей → per_item.csv; --publish → results/tables/per_item_scores.csv
-│   ├── human_validation.py      # страницы Яндекс Заданий (ослепление, контрольные страницы) и импорт оценок
+│   ├── human_validation.py      # страницы Яндекс Заданий (ослепление, контрольные страницы, шаблон, инструкция) и импорт оценок
+│   ├── audit_unanswerable.py    # ручная проверка ответов Sumi на G⊥: таблица с подсказками → метки без текстов
 │   ├── validate_metrics.py      # r_S на всех парах и на вызовах судьи, потолок, α_h, κ, H4, H5, отбор M' → validation_*.csv
 │   ├── stats.py                 # критерий со сменой знаков, общий бутстреп, Q(f) по вопросам, Холм, интервалы рангов, защита ADR-034
 │   └── make_tables.py           # LaTeX из CSV: tab_main.tex, tab_comparisons.tex, tab_validation.tex, numbers.tex; рисунки eval_*
