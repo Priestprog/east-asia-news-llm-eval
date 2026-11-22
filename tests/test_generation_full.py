@@ -923,6 +923,74 @@ def test_server_guard_waits_before_block_and_pauses_inside(env):
     assert block["pauses"] == 1 and block["waited_s"] == 3.0 and meta(run_dir)["status"] == "completed"
 
 
+class ClockGuard(FakeGuard):
+    """Ночное окно по часам: ``near_blackout`` истинно один раз — на первом вызове, где ``night(n)`` истинно
+    (``n`` — номер вызова); сервер всегда свободен."""
+
+    def __init__(self, night=lambda n: False, **kw):
+        super().__init__(**kw)
+        self.blackout = (0, 4)
+        self.night = night
+        self.night_checks = 0
+        self.nights = 0
+
+    def near_blackout(self):
+        self.night_checks += 1
+        if not self.nights and self.night(self.night_checks):
+            self.nights += 1
+            return True
+        return False
+
+    def still_ours(self, model):
+        self.checks += 1
+        return True
+
+
+def test_blackout_checked_by_clock_before_each_new_request(env):
+    """Ночное окно проверяется перед каждой новой отправкой, а не раз в ``check_every`` ответов."""
+    env.cfg["server_guard"] = {"enabled": True, "check_every": 1000, "blackout_margin_minutes": 15}
+    guards = []
+
+    def factory(**kw):
+        guards.append(ClockGuard(night=lambda n: n == 2, **kw))
+        return guards[-1]
+
+    h = Harness()
+    run_dir = run_env(env, h, deps=h.deps(guard_factory=factory), models=["Alpha-7B-Q8_0"])
+    g = guards[0]
+    assert g.kw["margin_minutes"] == 15
+    block = meta(run_dir)["invocations"][0]["blocks"]["Alpha-7B-Q8_0"]
+    assert block["pauses"] == 1 and len(g.waits) == 2 and g.checks == 0    # сервер по check_every не опрашивался
+    assert meta(run_dir)["status"] == "completed" and h.calls() == 12
+
+
+def test_retries_wait_out_blackout(env):
+    """Повторы упавших запросов в конце блока тоже не идут в ночное окно."""
+    env.cfg["server_guard"] = {"enabled": True, "check_every": 1000}
+    calls = {"n": 0, "failed": False}
+
+    def script(kw):
+        calls["n"] += 1
+        text = kw["messages"][-1]["content"]
+        if "p-003" in text and "Документы" not in text and not calls["failed"]:
+            calls["failed"] = True
+            raise status_error(502)
+        return good_reply(kw)
+
+    guards = []
+
+    def factory(**kw):
+        # 6 позиций × 2 режима = 12 запросов основного цикла; дальше — только повтор
+        guards.append(ClockGuard(night=lambda n: calls["n"] >= 12, **kw))
+        return guards[-1]
+
+    h = Harness(script)
+    run_dir = run_env(env, h, deps=h.deps(guard_factory=factory), models=["Alpha-7B-Q8_0"])
+    block = meta(run_dir)["invocations"][0]["blocks"]["Alpha-7B-Q8_0"]
+    assert block["pauses"] == 1 and len(guards[0].waits) == 2 and block["n_retried_ok"] == 1
+    assert calls["n"] == 13 and meta(run_dir)["status"] == "completed"
+
+
 def test_real_server_guard_accepts_runner_arguments(env):
     """Совместимость с ``code.eval.server_guard.ServerGuard``: те же имена параметров, ожидание по fetch-заглушке."""
     from datetime import datetime

@@ -44,6 +44,25 @@ def test_blackout_window():
     assert (end.hour, end.day) == (4, 22)
 
 
+def test_blackout_margin_starts_window_early():
+    """Запас: за ``margin_minutes`` до полуночи новые запросы уже не отправляются (начатые успеют завершиться)."""
+    g, _ = guard([ServerState(loaded=[])], datetime(2026, 11, 22, 23, 46, tzinfo=MOSCOW), margin_minutes=15)
+    assert g.near_blackout()
+    g2, _ = guard([ServerState(loaded=[])], datetime(2026, 11, 22, 23, 44, tzinfo=MOSCOW), margin_minutes=15)
+    assert not g2.near_blackout()
+    g3, _ = guard([ServerState(loaded=[])], datetime(2026, 11, 23, 4, 0, tzinfo=MOSCOW), margin_minutes=15)
+    assert not g3.near_blackout()
+    g4, _ = guard([ServerState(loaded=[])], datetime(2026, 11, 22, 23, 50, tzinfo=MOSCOW))
+    assert not g4.near_blackout()                         # без запаса — прежнее окно 00:00–04:00
+
+
+def test_waits_out_blackout_margin():
+    g, clock = guard([ServerState(loaded=[])], datetime(2026, 11, 22, 23, 50, tzinfo=MOSCOW), margin_minutes=15)
+    waited = g.wait_for_window("ours")
+    assert clock.now.astimezone(MOSCOW).hour >= 4 and clock.now.astimezone(MOSCOW).day == 23
+    assert waited >= 4 * 3600
+
+
 def test_free_server_returns_immediately():
     g, _ = guard([ServerState(loaded=[])], datetime(2026, 11, 22, 10, 0, tzinfo=MOSCOW))
     assert g.wait_for_window("ours") == 0

@@ -42,8 +42,10 @@ llama-swap не перезагружал веса; внутри модели —
   модели — снимок ``/v1/models``, после первого ответа блока — best-effort ``/upstream/<id>/props`` (путь весов,
   сборка, контекст слота, sha256 шаблона); путь весов из ``/props``, не совпавший с ``path_regex`` реестра, —
   подмена модели (блок прерывается, его записи этого запуска — в ``quarantine.jsonl``); при включённом
-  ``server_guard`` блок ждёт окна на общем сервере (``code.eval.server_guard``: не с 00:00 до 04:00 по Москве и
-  не пока занята модель коллег) и приостанавливается внутри блока, если сервер заняли;
+  ``server_guard`` блок ждёт окна на общем сервере (``code.eval.server_guard``: не с 00:00 до 04:00 по Москве с
+  запасом ``blackout_margin_minutes`` и не пока занята модель коллег) и приостанавливается внутри блока: ночное
+  окно проверяется по часам перед каждой новой отправкой и перед повторами, занятость сервера — каждые
+  ``check_every`` ответов;
 * автомат прерывания блока (ADR-033a, п. 4): больше 10 % ответов среди первых 40 ответов блока обрезаны по
   ``max_tokens`` (``length_no_answer`` или ``raw.truncated`` — ответ есть, но генерация шла до предела), содержат
   служебные теги или склеенные реплики (``format_error``, у GigaChat-20B — отсечённая склейка ``raw.role_glue_cut``):
@@ -1344,7 +1346,8 @@ class FullRun:
             extra["fetch"] = lambda: ServerState(loaded=[])
         return factory(base_url=prov.get("base_url"), api_key=prov.get("api_key"), our_models=ours,
                        idle_minutes=float(gcfg.get("idle_minutes", 5)), poll_s=float(gcfg.get("poll_s", 60)),
-                       blackout=tuple(blackout) if blackout else None, log=log, **extra)
+                       blackout=tuple(blackout) if blackout else None,
+                       margin_minutes=float(gcfg.get("blackout_margin_minutes", 0)), log=log, **extra)
 
     def _guard_wait(self, guard, block_model: str, block: dict) -> bool:
         """Ждёт окна; ``False`` — окно не наступило за ``max_wait_s`` (блок пропускается)."""
@@ -1361,16 +1364,16 @@ class FullRun:
         return True
 
     @staticmethod
-    def _guard_should_pause(guard, block_model: str) -> bool:
-        if guard is None:
+    def _guard_night(guard) -> bool:
+        """Ночное окно с запасом — по часам, без запроса к серверу (проверка перед каждой новой отправкой)."""
+        if guard is None or not getattr(guard, "blackout", None):
             return False
-        blackout = getattr(guard, "blackout", None)
-        if blackout:
-            from code.eval.server_guard import in_blackout
+        near = getattr(guard, "near_blackout", None)
+        if near is not None:
+            return bool(near())
+        from code.eval.server_guard import in_blackout
 
-            if in_blackout(guard.clock(), *blackout):
-                return True
-        return not guard.still_ours(block_model)
+        return in_blackout(guard.clock(), *guard.blackout)
 
     def _breaker(self) -> CircuitBreaker:
         cb = self.cfg.get("circuit_breaker") or {}
@@ -1382,7 +1385,8 @@ class FullRun:
     def _execute(self, block_id: str, block: dict, tasks: list[_Task], concurrency: int, guard,
                  block_model: str, on_first: Callable[[], str | None] | None = None) -> None:
         """Задачи блока: не больше ``concurrency`` запросов одновременно; запись результатов — в главном потоке;
-        проверка сервера каждые ``check_every`` ответов; автомат прерывания; один повтор упавших по одному.
+        ночное окно (с запасом) — по часам перед каждой новой отправкой, занятость сервера — каждые ``check_every``
+        ответов; автомат прерывания; один повтор упавших по одному (тоже не в ночное окно).
         ``on_first`` вызывается после первого записанного ответа (модель заведомо загружена); непустой результат —
         причина прервать блок как подмену модели (записи блока этого запуска — в карантин)."""
         breaker = self._breaker()
@@ -1454,17 +1458,23 @@ class FullRun:
                         continue  # ответы после прерывания не пишутся: блок будет повторён
                     handle(task, fut)
                     completed += 1
-                if state["aborted"] or guard is None or not pending or completed < next_check:
+                if state["aborted"] or guard is None or not pending:
                     continue
-                next_check = completed + check_every
-                if self._guard_should_pause(guard, block_model):
+                if self._guard_night(guard):
+                    reason = "ночное окно"
+                elif completed >= next_check:
+                    next_check = completed + check_every
+                    reason = None if guard.still_ours(block_model) else "сервер занят коллегами"
+                else:
+                    continue
+                if reason is not None:
                     for fut in as_completed(list(in_flight)):  # допускаем начатые запросы, новые не шлём
                         task = in_flight.pop(fut)
                         if not state["aborted"]:
                             handle(task, fut)
                             completed += 1
                     block["pauses"] += 1
-                    log(f"  {block_id}: сервер занят коллегами или ночное окно — пауза")
+                    log(f"  {block_id}: {reason} — пауза")
                     if not state["aborted"] and not self._guard_wait(guard, block_model, block):
                         abort(f"окно не наступило: {block['abort_reason']}", "no_window")
 
@@ -1474,7 +1484,7 @@ class FullRun:
             return
         if state["aborted"]:
             return
-        self._retry(block_id, block, failed, call)
+        self._retry(block_id, block, failed, call, guard, block_model)
 
     def _quarantine_block(self, block: dict, reason: str) -> list[dict]:
         """Записи систем блока, сделанные этим запуском, — в ``quarantine.jsonl``; пары снова ожидают генерации."""
@@ -1487,8 +1497,10 @@ class FullRun:
             self.done.discard((rec["position_id"], rec["system_id"]))
         return moved
 
-    def _retry(self, block_id: str, block: dict, failed: list[tuple[_Task, BaseException]], call) -> None:
-        """Один повтор упавших запросов по одному; после неудачи — запись-сбой (ошибка кода — пара пуста)."""
+    def _retry(self, block_id: str, block: dict, failed: list[tuple[_Task, BaseException]], call, guard=None,
+               block_model: str | None = None) -> None:
+        """Один повтор упавших запросов по одному; после неудачи — запись-сбой (ошибка кода — пара пуста).
+        Перед каждым повтором — проверка ночного окна по часам: в окне блок ждёт его конца."""
         from code.systems.base import UnknownModelError
 
         for task, exc in failed:
@@ -1498,6 +1510,13 @@ class FullRun:
             if task.system.kind == "openai_compat" and kind == "timeout":
                 self._write(self.failure_record(task, kind, exc), block)  # клиент уже повторил таймаут
                 continue
+            if self._guard_night(guard):
+                block["pauses"] += 1
+                log(f"  {block_id}: ночное окно — пауза перед повторами")
+                if not self._guard_wait(guard, block_model, block):
+                    block["status"] = "aborted"
+                    block["abort_reason"] = f"окно не наступило: {block['abort_reason']}"
+                    return
             try:
                 out = call(task)
             except UnknownModelError as exc2:

@@ -4,7 +4,8 @@ r"""Работа на общем сервере моделей ИВ РАН (llam
 переводчик и прогоны коллег. Каждый запрос к модели, которая сейчас не загружена, заставляет
 llama-swap выгрузить чужую модель, поэтому прогон оценки запускает блок модели только когда:
 
-* сейчас не «чёрное окно» (по умолчанию 00:00–04:00 по Москве);
+* сейчас не «чёрное окно» (по умолчанию 00:00–04:00 по Москве) и до него больше ``margin_minutes`` минут —
+  запас, за который успевают завершиться уже отправленные запросы;
 * загруженной модели нет, или она наша (входит в список моделей прогона), или чужая модель
   простаивает не меньше ``idle_minutes`` минут (ни один слот llama-server не занят).
 
@@ -87,6 +88,7 @@ class ServerGuard:
     idle_minutes: float = 5.0
     poll_s: float = 60.0
     blackout: tuple[int, int] | None = (0, 4)
+    margin_minutes: float = 0.0
     log: Callable[[str], None] = print
     clock: Callable[[], datetime] = lambda: datetime.now(MOSCOW)
     sleep: Callable[[float], None] = time.sleep
@@ -98,6 +100,16 @@ class ServerGuard:
 
     def _ours(self, model: str) -> bool:
         return model in set(self.our_models)
+
+    def near_blackout(self, now: datetime | None = None) -> bool:
+        """Ночное окно или до него меньше ``margin_minutes`` минут — новые запросы не отправляются.
+
+        Проверка по часам, без запроса к серверу: раннер вызывает её перед каждой новой отправкой."""
+        if not self.blackout:
+            return False
+        now = now or self.clock()
+        return in_blackout(now, *self.blackout) or in_blackout(now + timedelta(minutes=self.margin_minutes),
+                                                               *self.blackout)
 
     def wait_for_window(self, next_model: str | None = None, max_wait_s: float | None = None) -> float:
         """Ждёт, пока можно грузить ``next_model``; возвращает время ожидания в секундах.
@@ -113,7 +125,7 @@ class ServerGuard:
             waited = (now - started).total_seconds()
             if max_wait_s is not None and waited > max_wait_s:
                 raise TimeoutError(f"окно для {next_model} не наступило за {waited:.0f} с")
-            if self.blackout and in_blackout(now, *self.blackout):
+            if self.near_blackout(now):
                 end = blackout_end(now, self.blackout[1])
                 msg = f"ночное окно Sumi до {end.strftime('%H:%M')}: ждём"
                 if msg != announced:
