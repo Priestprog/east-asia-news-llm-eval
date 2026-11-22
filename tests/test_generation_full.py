@@ -390,7 +390,7 @@ def test_gen_params_hash_stability():
     sumi = rg.sumi_system_configs(run_cfg)
     assert [c["system_id"] for c in sumi] == ["sumi__corpus", "sumi__web"]
     assert [c["deep_search"] for c in sumi] == [False, True]
-    assert sumi[0]["k"] == 8 and sumi[0]["m"] == 3 and sumi[0]["treshold"] == 0.5 and sumi[0]["tokens"] == 1200
+    assert sumi[0]["k"] == 8 and sumi[0]["m"] == 3 and sumi[0]["treshold"] == 0.5 and sumi[0]["tokens"] == 2048
     assert rg.gen_params_sha256(sumi[0]) != rg.gen_params_sha256(sumi[1])
 
 
@@ -1114,8 +1114,8 @@ def test_gen_params_hash_ignores_number_spelling():
     run_cfg = yaml.safe_load((REPO_ROOT / "code/configs/run_full.yaml").read_text(encoding="utf-8"))
     sumi = rg.sumi_system_configs(run_cfg)[0]
     sha = rg.gen_params_sha256(sumi)
-    assert sha == rg.gen_params_sha256(sumi | {"temp": 0, "treshold": 0.50, "k": 8.0, "tokens": 1200.0})
-    assert sha != rg.gen_params_sha256(sumi | {"tokens": 2048})
+    assert sha == rg.gen_params_sha256(sumi | {"temp": 0, "treshold": 0.50, "k": 8.0, "tokens": 2048.0})
+    assert sha != rg.gen_params_sha256(sumi | {"tokens": 1200})
     prompts = yaml.safe_load((REPO_ROOT / run_cfg["generation"]["prompts"]).read_text(encoding="utf-8"))
     rho = rg.full_system_config(run_cfg, rg.load_registry()["Qwen3.8-27B"], "with_retrieval", prompts,
                                 {"with_retrieval": ["a" * 64]})

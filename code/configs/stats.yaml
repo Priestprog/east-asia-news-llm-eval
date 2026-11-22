@@ -34,7 +34,7 @@ systems:
 # и по Q, файлы семей (family = S). false — только описательно в decomposition.csv (проба: веб-выдача непуста
 # менее чем у 50 % вопросов).
 secondary:
-  web_search: true
+  web_search: true             # зонд 22.11: веб-выдача непуста у 5 из 10 вопросов (50 %)
 
 # Защита ADR-034: окончательные comparisons/decisions/families/sensitivity/mdd.csv пишутся, только когда заданы оба поля;
 # до этого — лишь с флагом --provisional, по обеим ветвям (m_corr и f1), в файлы с суффиксом _provisional.
