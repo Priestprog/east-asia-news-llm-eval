@@ -1,0 +1,68 @@
+{
+  "embedding_truncation": {
+    "command": "python -m code.prelim.check_truncation",
+    "counts": {
+      "missing": 0,
+      "no_text": 0,
+      "no_vector": 0,
+      "ok": 200,
+      "points": 200,
+      "verdict": "индекс воспроизводит max_seq_length = 128: медианный косинус на 185 длинных фрагментах 1.0"
+    },
+    "created_at": "2026-11-22T01:06:05+00:00",
+    "git_dirty": false,
+    "git_sha": "e3fea08c03e59412b58c6f357b00a2a81bdfa7b4",
+    "inputs": [
+      {
+        "path": "data/_cache/retrieval/main_top20.jsonl",
+        "public": false,
+        "sha256": "8a249c1809cb60a632c28724ddac89aacf9158b7a97493948b0a99f6a3542f97"
+      },
+      {
+        "path": "data/_cache/retrieval/pilot_top20.jsonl",
+        "public": false,
+        "sha256": "fd7c3e5ea463cdad777af960be6811ee7b539190d5183690f6be3c63b02700fe"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/embedding_truncation.csv",
+        "public": true,
+        "sha256": "2dd8886e687681715aa3b5485279d9a682302f298da218e0e64a9b29ed3f5b2d"
+      },
+      {
+        "path": "results/prelim/embedding_truncation_points.csv",
+        "public": true,
+        "sha256": "292f460e178e7e1be4983e11d3f332650ce56ddfb9fdda2c1dfa12b0f246aeb7"
+      }
+    ],
+    "params": {
+      "collection": "переменная QDRANT_COLLECTION",
+      "default_max_seq_length": 128,
+      "device": "cpu",
+      "embedder": "sentence_transformers.SentenceTransformer",
+      "lengths": [
+        128,
+        512
+      ],
+      "model": "sentence-transformers/distiluse-base-multilingual-cased-v2",
+      "revision": null,
+      "sample": {
+        "n": 200,
+        "seed": 20260917
+      },
+      "snapshot": "bfe45d0732ca50787611c0fe107ba278c7f3f889",
+      "tol": 0.001,
+      "vector_name": null
+    },
+    "versions": {
+      "huggingface-hub": "2.4.0",
+      "numpy": "2.5.4",
+      "python": "3.12.2",
+      "qdrant-client": "1.15.1",
+      "sentence-transformers": "6.2.0",
+      "torch": "2.15.0",
+      "transformers": "5.22.1"
+    }
+  }
+}
