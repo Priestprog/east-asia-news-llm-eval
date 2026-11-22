@@ -105,17 +105,33 @@ code/
 │   ├── compute_summary.py       # сводная таблица наборов → datasets_summary.{csv,md}
 │   └── plots.py                 # рисунки по таблицам → results/figures/{freshqa_staleness_sketch,main_message}
 ├── annotation/                  # построение G
+│   ├── corpus.py                # доступ к корпусу D: PostgreSQL webmedia и коллекция Qdrant промышленной системы
 │   ├── sample_documents.py      # стратифицированный отбор webmedia ∩ Qdrant, снимок D_{t0}
+│   ├── remap_seed_pool.py       # перекладка seed pool: warc_id → webpage_id / urn_uuid / uri (ADR-023)
 │   ├── generate_drafts.py       # черновики (q, a, S, evidence, тип, дата) генератором g_draft на модели ℓ_draft ∉ L; seed pool
+│   ├── balance_types.py         # выбор черновика из меню кандидатов, чтобы типы вопроса были представлены поровну (ADR-026)
+│   ├── translate_documents.py   # перевод документов позиций на русский для разметки (ADR-025)
+│   ├── retrieve_topk.py         # топ-K ретривера промышленной системы для позиций (протокол разметки, §3)
 │   ├── export_sheets.py         # листы для R=3 аннотаторов и для человеческой валидации h
+│   ├── argilla_tasks.py         # разметка в Argilla: учётные записи, датасет, выгрузка заданий и ответов
+│   ├── yatasks.py               # выгрузки Яндекс Заданий → строки annotations.jsonl и решения экспертов
 │   ├── agreement.py             # krippendorff_alpha, fleiss_kappa, pairwise_answer_f1
 │   ├── aggregate.py             # сведение разметки трёх аннотаторов → итоговая запись
-│   └── build_golden_set.py      # JSONL по schema.json, split dev/test, sha256
+│   ├── build_golden_set.py      # JSONL по schema.json, split dev/test, sha256
+│   └── golden_report.py         # сводка по разметке и выборке G: воронка, состав, согласие, модель голосов, ретривер на S* → results/golden/
 ├── prelim/                      # предварительные эксперименты (ADR-030) и диагностика ретривера (ADR-033a, п. 8)
 │   ├── __main__.py              # python -m code.prelim [--stage …] (make prelim)
+│   ├── annotator_model.py       # модель меток статичности трёх аннотаторов: фильтр включения, согласие, EM-оценка по голосам
+│   ├── compute_filter.py        # фильтр аннотаторов и согласие на синтетических метках (предложения 2 и 3)
+│   ├── compute_pool.py          # пул из 300 черновиков: типы, регионы и годы, автоматические проверки, воронка
+│   ├── compute_retrieval.py     # ретривер промышленной системы на черновиках: найдёт ли поиск исходный документ
+│   ├── plots.py                 # рисунки prelim_* только по таблицам results/prelim/
+│   ├── manifest.py              # манифест воспроизводимости results/prelim/manifest.json
 │   ├── oracle_contexts.py       # контексты оракула f_★: опорный фрагмент и 4 отвлекающих из топ-20 → data/_cache/retrieval/oracle_top5.jsonl
 │   ├── rerank_top20.py          # переранжирование топ-20 кросс-энкодером: Hit@K и MRR до и после
-│   └── check_truncation.py      # векторы Qdrant против локальных при длине фрагмента 128 и 512 токенов
+│   ├── check_truncation.py      # векторы Qdrant против локальных при длине фрагмента 128 и 512 токенов
+│   ├── retrieval_diagnostics.py # причины низкого Hit@5: вид письма и год документов выдачи
+│   └── rerun_determinism.py     # недетерминированность сервера: повтор части прогона против основного
 ├── systems/                     # H_eval
 │   ├── base.py                  # System.answer(question) -> SystemOutput(answer, cited_ids, raw, model_reported)
 │   ├── prod_api.py              # Sumi через HTTP API: запрос интерфейса, статусы ответа, цитаты [N]/(N) → webpage_id, модель по умолчанию бэкенда
