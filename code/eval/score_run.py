@@ -546,7 +546,7 @@ def summarize(rows: list[dict], B: int, seed: int, significance_level: float) ->
             "n_unresolved": sum(r.get("n_unresolved", 0) for r in sub),
             "n_judge_single": sum(1 for r in sub if r.get("judge_flag") in ("only_J1", "only_J2")),
             "n_judge_missing": sum(1 for r in sub if r.get("judge_flag") == "no_judge"),
-            "models_reported": ";".join(sorted({r["model_reported"] or "" for r in sub})),
+            "models_reported": ";".join(sorted({r["model_reported"] for r in sub if r["model_reported"]})),
         }
         out.append(row)
     return out
@@ -591,16 +591,20 @@ def write_markdown(path: Path, run_id: str, meta: dict, ref_label: str, summary:
         return f"{row[m]:.{d}f} [{row[m + '_ci_low']:.{d}f}; {row[m + '_ci_high']:.{d}f}]"
 
     n_models = len({r["model_id"] for r in h3})
+    positions = meta.get("subset") or meta.get("positions") or {}  # подвыборка или позиции полного прогона
+    max_tokens = ((meta.get("config") or {}).get("generation") or {}).get("max_tokens")
     lines = [
         f"# Прогон {run_id}: {len(summary)} систем, split {split}",
         "",
         f"- Статус прогона: `{meta.get('status')}`; git `{meta.get('git_sha')}`; начало {meta.get('started_at')}, "
         f"окончание {meta.get('finished_at', '—')}; оценка {datetime.now(timezone.utc).isoformat(timespec='seconds')}.",
-        f"- Позиции: `{(meta.get('subset') or {}).get('path')}` (sha256 `{((meta.get('subset') or {}).get('sha256') or '')[:12]}…`), "
-        f"{(meta.get('subset') or {}).get('n_by_role')}; на split {split} в прогоне {expected_per_system} позиций эталона.",
+        f"- Позиции: `{positions.get('path')}` (sha256 `{(positions.get('sha256') or '')[:12]}…`), "
+        f"{positions.get('n_by_role') or positions.get('n')}; на split {split} в прогоне {expected_per_system} позиций "
+        "эталона.",
         f"- Эталон: {ref_label}.",
-        f"- Промпты: {', '.join((meta.get('prompts') or {}).get('versions', {}).keys())}; temperature 0, seed 20260917, "
-        f"max_tokens {((meta.get('config') or {}).get('generation') or {}).get('max_tokens')}; блок рассуждений отброшен.",
+        f"- Промпты: {', '.join((meta.get('prompts') or {}).get('versions', {}).keys()) or '—'}; temperature 0, "
+        "seed 20260917, "
+        f"max_tokens {max_tokens if max_tokens is not None else 'по реестру моделей'}; блок рассуждений отброшен.",
         f"- Интервалы — перцентильный бутстреп 95 %, B = {B}, seed 20260917. Ответ очищен (цитаты, скобки с "
         "оригинальным написанием); отказ — строгий или мягкий детектор; сбой генерации — худшее значение каждой "
         "метрики. Сравнения систем — `make stats`.",

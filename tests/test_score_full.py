@@ -209,7 +209,8 @@ def test_split_filter_and_publish_without_texts(run_setup):
         summary = {r["system_id"]: r for r in csv.DictReader(fh)}
     assert summary["f_0__model"]["n"] == "3" and summary["f_rho__model"]["n_failed"] == "2"
     assert summary["f_rho__model"]["flag_failures"] == "1"
-    assert "split test" in (run_dir / "summary.md").read_text(encoding="utf-8")
+    md = (run_dir / "summary.md").read_text(encoding="utf-8")
+    assert "split test" in md and "`: ;" not in md         # у записей-сбоев нет модели — в список не попадает
     published = tmp / "tables" / "per_item_scores.csv"
     text = published.read_text(encoding="utf-8")
     header = text.splitlines()[0].split(",")
