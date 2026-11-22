@@ -1,0 +1,44 @@
+{
+ "seed": 20260917,
+ "systems": [
+  "sumi__corpus",
+  "f_rho__deepseek-r1-distill-qwen-32b-q5_k_m",
+  "f_0__deepseek-r1-distill-qwen-32b-q5_k_m",
+  "f_0__qwen3.6-27b-q6_k"
+ ],
+ "fallback_used": {
+  "f_0__gigachat-20b-a3b-instruct-v1.5-q8_0": "f_0__qwen3.6-27b-q6_k"
+ },
+ "runs": [
+  "full-v1.0"
+ ],
+ "inputs": {
+  "data/golden_set/v1.0/golden_set.jsonl": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a",
+  "data/golden_set/v1.0/positions.jsonl": "7f2814c99a67d5af7eecc56aa7c36e6300e8d415c137bdae5a2343d1a673a8f3",
+  "results/subsets/gh-v1.jsonl": "acbe3b889bae7d404b3e732af7d8e95c43e5a678a2e0a2a9c921ada45b34ca87",
+  "results/runs/full-v1.0/generations.jsonl": "dd1a66ed7611e093064a7f514969e6fc8bd269aab06c1720b1bfdc0b8e94ff88"
+ },
+ "superseded_generations": 0,
+ "pages": {
+  "1": {
+   "main": 60,
+   "control": 6,
+   "answers_shown": 151
+  },
+  "2": {
+   "main": 40,
+   "control": 4,
+   "answers_shown": 96
+  }
+ },
+ "auto_labels": {
+  "strict_refusal": 151,
+  "failure:empty_query": 1,
+  "failure:backend_error": 1
+ },
+ "missing_pairs": 0,
+ "chars_per_main_page": {
+  "median": 568.5,
+  "max": 2291
+ }
+}
