@@ -352,7 +352,9 @@ def test_registry_overrides_match_plan():
             assert (ov["max_tokens"], ov["timeout_s"]) == (1024, 240)
         if e["thinking"] == "hybrid":
             assert ov["extra_body"] == {"chat_template_kwargs": {"enable_thinking": True}}
-        expected_conc = {"gemma-4-31B-it-UD-Q5_K_XL": 1, "GLM-4.7-Flash-Q6_K": 1, "T-pro-it-2.1-Q5_K_M": 1}.get(model_id, 4)
+        if e["backbone"] == "Gemma":  # шаблон сервера включает рассуждение по умолчанию — выключено явно
+            assert ov["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+        expected_conc = {"GLM-4.7-Flash-Q6_K": 1, "T-pro-it-2.1-Q5_K_M": 1}.get(model_id, 4)
         assert ov["concurrency"] == expected_conc
         assert model_matches(f"/models/hf/{e['gguf']['file']}", model_id, e["path_regex"])
         assert not model_matches("/models/hf/Something-Else-Q8_0.gguf", model_id, e["path_regex"])

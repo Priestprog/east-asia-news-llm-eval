@@ -130,12 +130,15 @@ models:
     gguf: {repo: unsloth/gemma-4-31B-it-GGUF, file: gemma-4-31B-it-UD-Q5_K_XL.gguf, size_gb: null}
     quantization: UD-Q5_K_XL
     status: new
-    thinking: none                  # переключатель есть, по умолчанию выключен — не включаем
+    thinking: none                  # переключатель есть, в выпущенной модели по умолчанию выключен
     path_regex: '(?:^|/)gemma-4-31B-it-UD-Q5_K_XL\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240
-      concurrency: 1                # -c 16384 -np 1
+      concurrency: 4                # на сервере -c 65536, 4 слота (props 23.11)
+      # шаблон сервера (--jinja) включает рассуждение по умолчанию: 23.11 оно шло в каждом ответе, и 11 % ответов
+      # Gemma-4-12B обрывались по max_tokens до ответа; выключаем явно, как у выпущенной модели (ADR-033a, п. 4)
+      extra_body: {chat_template_kwargs: {enable_thinking: false}}
 
   - id: gemma-4-12b-it-UD-Q8_K_XL
     display: Gemma-4-12B-it
@@ -151,6 +154,7 @@ models:
       max_tokens: 1024
       timeout_s: 240
       concurrency: 4
+      extra_body: {chat_template_kwargs: {enable_thinking: false}}   # как у Gemma-4-31B
 
   - id: GLM-4.6V-Flash-Q8_0
     display: GLM-4.6V-Flash
