@@ -339,7 +339,7 @@ def test_registry_overrides_match_plan():
     models = run_cfg["models"]
     assert len(models) == 15 and models[0] == "DeepSeek-R1-Distill-Qwen-32B-Q5_K_M"
     assert [m for m, e in registry.items() if e["status"] == "judge"] == [
-        "Mistral-Small-3.2-24B-Instruct-2506-Q6_K", "aya-expanse-32b-Q5_K_M"]
+        "Mistral-Small-3.2-24B-Instruct-2506-UD-Q6_K_XL", "aya-expanse-32b-q5_k_m"]
     assert {e.get("judge_id") for e in registry.values() if e["status"] == "judge"} == {"J1", "J2"}
     for model_id in models:
         e = registry[model_id]
@@ -352,7 +352,7 @@ def test_registry_overrides_match_plan():
             assert (ov["max_tokens"], ov["timeout_s"]) == (1024, 240)
         if e["thinking"] == "hybrid":
             assert ov["extra_body"] == {"chat_template_kwargs": {"enable_thinking": True}}
-        expected_conc = {"gemma-4-31B-it-Q6_K": 1, "GLM-4.7-Flash-Q6_K": 1, "T-pro-it-2.1-Q5_K_M": 1}.get(model_id, 4)
+        expected_conc = {"gemma-4-31B-it-UD-Q5_K_XL": 1, "GLM-4.7-Flash-Q6_K": 1, "T-pro-it-2.1-Q5_K_M": 1}.get(model_id, 4)
         assert ov["concurrency"] == expected_conc
         assert model_matches(f"/models/hf/{e['gguf']['file']}", model_id, e["path_regex"])
         assert not model_matches("/models/hf/Something-Else-Q8_0.gguf", model_id, e["path_regex"])
@@ -363,7 +363,7 @@ def test_registry_overrides_match_plan():
     assert registry["YandexGPT-5-Lite-8B-instruct.Q8_0"]["overrides"]["merge_system"] is True
     assert [m for m, e in registry.items() if (e.get("overrides") or {}).get("role_glue_guard")] == [
         "GigaChat-20B-A3B-instruct-v1.5-q8_0"]
-    assert registry["aya-expanse-32b-Q5_K_M"]["overrides"]["concurrency"] == 1
+    assert registry["aya-expanse-32b-q5_k_m"]["overrides"]["concurrency"] == 1
 
 
 def test_gen_params_hash_stability():

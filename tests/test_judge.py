@@ -21,8 +21,8 @@ from code.eval.judge import (CORRECTNESS_LABELS, LABEL_SCORES, TASK_ABSTENTION, 
 
 PROMPT_PATH = REPO_ROOT / "code/configs/prompts/judge_v2.yaml"
 GOLDEN_PATH = REPO_ROOT / "data/golden_set/v1.0/golden_set.jsonl"
-J1_MODEL = "Mistral-Small-3.2-24B-Instruct-2506-Q6_K"
-J2_MODEL = "aya-expanse-32b-Q5_K_M"
+J1_MODEL = "Mistral-Small-3.2-24B-Instruct-2506-UD-Q6_K_XL"
+J2_MODEL = "aya-expanse-32b-q5_k_m"
 REPORTED = {J1_MODEL: f"/models/hf/{J1_MODEL}.gguf", J2_MODEL: f"/models/hf/{J2_MODEL}.gguf"}
 SETTINGS = {"temperature": 0.0, "seed": 20260917, "max_tokens": 400, "max_retries": 3, "transport_retries": 2,
             "retry_backoff_s": 0, "response_format": "json_schema", "fail_fast_on_unknown_model": True}
@@ -380,7 +380,7 @@ REGISTRY = {"models": [
     {"id": "Qwen3.8-27B", "family": "Qwen", "backbone": "Qwen", "status": "installed"},
     {"id": "DeepSeek-R1-Distill-Qwen-32B-Q5_K_M", "family": "DeepSeek", "backbone": "Qwen", "status": "installed"},
     {"id": J1_MODEL, "family": "Mistral", "backbone": "Mistral", "status": "judge", "judge_id": "J1",
-     "path_regex": r"(?:^|/)Mistral-Small-3\.2-24B-Instruct-2506-Q6_K\.gguf$"},
+     "path_regex": r"(?:^|/)Mistral-Small-3\.2-24B-Instruct-2506-UD-Q6_K_XL\.gguf$"},
     {"id": J2_MODEL, "family": "Cohere", "backbone": "Cohere", "status": "judge", "judge_id": "J2",
      "path_regex": r"(?:^|/)aya-expanse-32b-Q5_K_M\.gguf$"},
 ]}
@@ -581,6 +581,101 @@ def test_dry_run_makes_no_calls(workspace, capsys):
     out = capsys.readouterr().out
     assert "пример промпта" in out and "--- начало ответа системы ---" in out
     assert not (workspace.run_dir / "judge.jsonl").exists()
+
+
+# ---------------------------------------------------------------- общий сервер (server_guard)
+
+GUARD_CFG = {"enabled": True, "idle_minutes": 5, "poll_s": 60, "blackout": [0, 4], "blackout_margin_minutes": 15,
+             "check_every": 1000, "max_wait_s": None, "protected_models": ["DeepSeek-R1-Distill-Qwen-32B-Q5_K_M"]}
+
+
+class FakeGuard:
+    """Заглушка ``ServerGuard``: ночное окно — на ``night_at``-й проверке часов, чужая модель — на ``busy_at``-й
+    проверке занятости; ``wait_for_window`` запоминает модели (или бросает ``TimeoutError``)."""
+
+    blackout = (0, 4)
+
+    def __init__(self, night_at=None, busy_at=None, timeout=False):
+        self.night_at, self.busy_at, self.timeout = night_at, busy_at, timeout
+        self.night_checks = self.busy_checks = 0
+        self.waits = []
+
+    def near_blackout(self):
+        self.night_checks += 1
+        return self.night_checks == self.night_at
+
+    def still_ours(self, model):
+        self.busy_checks += 1
+        return self.busy_checks != self.busy_at
+
+    def wait_for_window(self, model, max_wait_s=None):
+        self.waits.append(model)
+        if self.timeout:
+            raise TimeoutError(f"окно для {model} не наступило за 0 с")
+        return 0.0
+
+
+def _with_guard(workspace, **overrides):
+    config = json.loads(workspace.config_path.read_text(encoding="utf-8"))
+    config["server_guard"] = GUARD_CFG | overrides
+    workspace.config_path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+
+
+def _judge_block(workspace):
+    return json.loads((workspace.run_dir / "meta.json").read_text(encoding="utf-8"))["judge"]
+
+
+def test_make_guard_from_config():
+    seen = {}
+
+    def factory(**kwargs):
+        seen.update(kwargs)
+        return "guard"
+
+    specs = [JudgeSpec("J1", J1_MODEL, "Mistral", 2), JudgeSpec("J2", J2_MODEL, "Cohere", 1)]
+    registry = {"models": [{"id": "Qwen3.8-27B"}, {"id": "DeepSeek-R1-Distill-Qwen-32B-Q5_K_M"}, {"id": J1_MODEL}]}
+    assert run_judge.make_guard({}, registry, specs, factory=factory) is None
+    assert run_judge.make_guard({"server_guard": {"enabled": False}}, registry, specs, factory=factory) is None
+    cfg = {"base_url": "http://judge.test/v1", "api_key": "k", "server_guard": GUARD_CFG}
+    assert run_judge.make_guard(cfg, registry, specs, factory=factory) == "guard"
+    assert seen["our_models"] == sorted(["Qwen3.8-27B", J1_MODEL, J2_MODEL])      # модель прода — чужая
+    assert (seen["blackout"], seen["margin_minutes"], seen["idle_minutes"]) == ((0, 4), 15.0, 5.0)
+    assert seen["base_url"] == "http://judge.test/v1" and "fetch" not in seen
+
+
+def test_judges_wait_for_window_and_pause_at_night(workspace):
+    _with_guard(workspace)
+    guard = FakeGuard(night_at=1)
+    workspace.go(guard_factory=lambda **kw: guard)
+    assert len(_rows(workspace.run_dir / "judge.jsonl")) == 18                   # все пары оценены
+    assert [len(c.calls) for c in workspace.clients.values()] == [5, 5]
+    assert guard.waits == [J1_MODEL, J1_MODEL, J2_MODEL]                         # окно до судьи и после паузы
+    assert guard.busy_checks == 0                                                # check_every = 1000
+    block = _judge_block(workspace)
+    counts = block["invocations"][-1]["counts"]
+    assert counts["J1"]["pauses"] == 1 and "pauses" not in counts["J2"]
+    assert block["status"] == "completed" and block["server_guard"]["blackout_margin_minutes"] == 15
+
+
+def test_judges_pause_when_server_busy(workspace):
+    _with_guard(workspace, check_every=1)
+    guard = FakeGuard(busy_at=2)
+    workspace.go(guard_factory=lambda **kw: guard)
+    assert len(_rows(workspace.run_dir / "judge.jsonl")) == 18
+    assert guard.waits.count(J1_MODEL) == 2 and guard.waits[-1] == J2_MODEL
+    assert _judge_block(workspace)["invocations"][-1]["counts"]["J1"]["pauses"] == 1
+
+
+def test_judges_stop_without_window(workspace):
+    _with_guard(workspace, max_wait_s=1)
+    guard = FakeGuard(timeout=True)
+    workspace.go(guard_factory=lambda **kw: guard)
+    rows = _rows(workspace.run_dir / "judge.jsonl")
+    assert rows and all(r["deterministic"] for r in rows)                        # без окна — только без вызовов
+    assert not any(c.calls for c in workspace.clients.values())
+    block = _judge_block(workspace)
+    assert block["status"] == "incomplete"
+    assert block["invocations"][-1]["counts"]["J1"]["no_window"] == 1
 
 
 def test_reliability_run(workspace):

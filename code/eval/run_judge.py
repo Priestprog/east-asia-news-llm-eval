@@ -21,6 +21,13 @@ sha256 промпта и sha256 входа; если ответ системы �
 судьи — ``concurrency`` параллельных запросов. ``--parallel-judges`` (или ``parallel_judges: true``) запускает
 судей одновременно, если сервер держит обе модели.
 
+Общий сервер ИВ РАН (раздел ``server_guard`` конфигурации судьи, те же правила, что у генерации в
+``run_full.yaml``; ``code.eval.server_guard``): судья начинает, когда загруженная модель коллег простаивает
+``idle_minutes`` и до ночного окна Sumi больше ``blackout_margin_minutes`` минут; внутри судьи ночное окно
+проверяется по часам перед каждой новой отправкой, занятость сервера — каждые ``check_every`` ответов. В обоих
+случаях начатые запросы завершаются, новые не отправляются до следующего окна. «Наши» модели — судьи и модели
+реестра, кроме моделей прода (``protected_models``).
+
 Режим ``--reliability``: seeded-выборка доли ``reliability.fraction`` пар, оцениваемых вызовом судьи (без
 детерминированного прохода), оценивается повторно в ``judge_reliability.jsonl``; по каждому судье — доля
 одинаковых меток, $\kappa$ Коэна, доля одинаковых баллов и $r_S$ между прогонами (docs/metrics.md, §5.4).
@@ -38,8 +45,8 @@ import random
 import sys
 import threading
 import time
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections import Counter, deque
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -316,10 +323,16 @@ def judge_items(
     *,
     use_prepass: bool = True,
     max_consecutive_errors: int = 10,
+    guard: Any = None,
+    check_every: int = 20,
+    max_wait_s: float | None = None,
 ) -> dict:
     """Оценка пар одним судьёй: пропуск сделанных (``done``), детерминированный проход (``use_prepass``), затем
     вызовы с параллельностью ``judge.spec.concurrency``. Сетевой сбой → ``judge_errors.jsonl``; после
-    ``max_consecutive_errors`` сбоев подряд судья останавливается. Возвращает счётчики."""
+    ``max_consecutive_errors`` сбоев подряд судья останавливается. С ``guard`` (``make_guard``) вызовы начинаются в
+    окне сервера, ночное окно проверяется по часам перед каждой новой отправкой, занятость — каждые
+    ``check_every`` ответов; пауза — до следующего окна (не дождались за ``max_wait_s`` — судья остановлен, пары
+    остаются на дозапуск). Возвращает счётчики."""
     counts: Counter = Counter()
     pending = []
     for item in items:
@@ -336,36 +349,121 @@ def judge_items(
     if not pending:
         log(f"{judge.spec.id}: вызовов нет ({dict(counts)})")
         return dict(counts)
+    if guard is not None and not _guard_wait(guard, judge.spec, max_wait_s, counts):
+        return dict(counts)
     log(f"{judge.spec.id} ({judge.spec.model}): {len(pending)} вызовов, параллельно {judge.spec.concurrency}")
-    started, consecutive, finished = time.time(), 0, 0
+    started = time.time()
+    state = {"consecutive": 0, "finished": 0, "stop": False}
+
+    def handle(item: JudgeItem, fut) -> None:
+        try:
+            verdict = fut.result()
+        except JudgeTransportError as exc:
+            counts["errors"] += 1
+            state["consecutive"] += 1
+            errors.write({"position_id": item.position_id, "system_id": item.system_id,
+                          "judge_id": judge.spec.id, "task": item.task, "error": str(exc), "at": _now()})
+            log(f"  ошибка {judge.spec.id} {item.system_id} {item.position_id}: {exc}")
+            if state["consecutive"] >= max_consecutive_errors and not state["stop"]:
+                state["stop"] = True
+                counts["stopped"] = 1
+                log(f"{judge.spec.id}: {state['consecutive']} сетевых сбоев подряд — судья остановлен, "
+                    "пары остаются на дозапуск")
+            return
+        state["consecutive"] = 0
+        writer.write(judgment_row(item, judge.spec, judge.prompt, verdict))
+        counts["called"] += 1
+        counts["na"] += int(verdict.is_na)
+        state["finished"] += 1
+        n = state["finished"]
+        if n % 50 == 0 or n == len(pending):
+            log(f"  {judge.spec.id}: {n}/{len(pending)} за {time.time() - started:.0f} с")
+
+    queue = deque(pending)
+    in_flight: dict = {}
+    completed, next_check = 0, check_every
     pool = ThreadPoolExecutor(max_workers=judge.spec.concurrency)
     try:
-        futures = {pool.submit(judge.call, item): item for item in pending}
-        for fut in as_completed(futures):
-            item = futures[fut]
-            try:
-                verdict = fut.result()
-            except JudgeTransportError as exc:
-                counts["errors"] += 1
-                consecutive += 1
-                errors.write({"position_id": item.position_id, "system_id": item.system_id,
-                              "judge_id": judge.spec.id, "task": item.task, "error": str(exc), "at": _now()})
-                log(f"  ошибка {judge.spec.id} {item.system_id} {item.position_id}: {exc}")
-                if consecutive >= max_consecutive_errors:
-                    counts["stopped"] = 1
-                    log(f"{judge.spec.id}: {consecutive} сетевых сбоев подряд — судья остановлен, пары остаются на дозапуск")
-                    break
+        while queue or in_flight:
+            while queue and len(in_flight) < judge.spec.concurrency and not state["stop"]:
+                item = queue.popleft()
+                in_flight[pool.submit(judge.call, item)] = item
+            if not in_flight:
+                break
+            finished_now, _ = wait(list(in_flight), return_when=FIRST_COMPLETED)
+            for fut in finished_now:
+                handle(in_flight.pop(fut), fut)
+                completed += 1
+            if state["stop"]:
+                break                     # начатые запросы дорабатывают при shutdown, их пары — на дозапуск
+            if guard is None or not queue:
                 continue
-            consecutive = 0
-            writer.write(judgment_row(item, judge.spec, judge.prompt, verdict))
-            counts["called"] += 1
-            counts["na"] += int(verdict.is_na)
-            finished += 1
-            if finished % 50 == 0 or finished == len(pending):
-                log(f"  {judge.spec.id}: {finished}/{len(pending)} за {time.time() - started:.0f} с")
+            if _guard_night(guard):
+                reason = "ночное окно"
+            elif completed >= next_check:
+                next_check = completed + check_every
+                reason = None if guard.still_ours(judge.spec.model) else "сервер занят коллегами"
+            else:
+                continue
+            if reason is None:
+                continue
+            for fut in as_completed(list(in_flight)):   # начатые запросы завершаются, новые не отправляются
+                handle(in_flight.pop(fut), fut)
+                completed += 1
+            counts["pauses"] += 1
+            log(f"{judge.spec.id}: {reason} — пауза")
+            if state["stop"] or not _guard_wait(guard, judge.spec, max_wait_s, counts):
+                break
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
     return dict(counts)
+
+
+def _guard_night(guard) -> bool:
+    """Ночное окно с запасом — по часам, без запроса к серверу (перед каждой новой отправкой)."""
+    if guard is None or not getattr(guard, "blackout", None):
+        return False
+    return bool(guard.near_blackout())
+
+
+def _guard_wait(guard, spec: JudgeSpec, max_wait_s: float | None, counts: Counter) -> bool:
+    """Ждёт окна сервера для модели судьи; ``False`` — окно не наступило за ``max_wait_s`` (судья остановлен)."""
+    try:
+        waited = guard.wait_for_window(spec.model, max_wait_s=max_wait_s)
+    except TimeoutError as exc:
+        counts["stopped"] = 1
+        counts["no_window"] = 1
+        log(f"{spec.id}: {exc} — судья остановлен, пары остаются на дозапуск")
+        return False
+    counts["waited_s"] = round(counts.get("waited_s", 0) + float(waited or 0.0), 1)
+    return True
+
+
+def make_guard(cfg: Mapping[str, Any], registry: Mapping[str, Any] | None, specs: Sequence[JudgeSpec],
+               factory: Any = None):
+    """Защита общего сервера по разделу ``server_guard`` конфигурации судьи; ``None``, если раздела нет или он
+    выключен. «Наши» модели — судьи и все модели реестра, кроме ``protected_models`` (модели прода)."""
+    gcfg = cfg.get("server_guard") or {}
+    if not gcfg.get("enabled"):
+        return None
+    if factory is None:
+        from code.eval.server_guard import ServerGuard
+
+        factory = ServerGuard
+    protected = set(gcfg.get("protected_models") or [])
+    registry_ids = {str(m["id"]) for m in (registry or {}).get("models") or [] if m.get("id")}
+    ours = sorted((registry_ids | {s.model for s in specs}) - protected)
+    blackout = gcfg.get("blackout", [0, 4])
+    extra = {}
+    if not cfg.get("base_url"):  # нет адреса llama-swap: проверяется только ночное окно
+        from code.eval.server_guard import ServerState
+
+        log("ВНИМАНИЕ: нет base_url судьи — занятость сервера не проверяется, только ночное окно")
+        extra["fetch"] = lambda: ServerState(loaded=[])
+    return factory(base_url=cfg.get("base_url"), api_key=cfg.get("api_key"), our_models=ours,
+                   idle_minutes=float(gcfg.get("idle_minutes", 5)), poll_s=float(gcfg.get("poll_s", 60)),
+                   blackout=tuple(blackout) if blackout else None,
+                   margin_minutes=float(gcfg.get("blackout_margin_minutes", 0)), log=log, **extra)
 
 
 def snapshot_models(client) -> dict:
@@ -429,11 +527,13 @@ def run(
     golden_path: str | Path | None = None,
     positions_path: str | Path | None = None,
     registry_path: str | Path | None = None,
+    guard_factory: Any = None,
 ) -> Path:
     """Оценка прогона ``run_id`` жюри (см. докстринг модуля); возвращает каталог прогона.
 
     ``clients`` — клиенты по ``judge_id`` (в тестах — заглушки), ``runs_dir``, ``golden_path``, ``positions_path``,
-    ``registry_path`` — замена путей из конфигураций. ``split = 'all'`` — без фильтра по разбиению.
+    ``registry_path`` — замена путей из конфигураций, ``guard_factory`` — замена ``ServerGuard`` (в тестах).
+    ``split = 'all'`` — без фильтра по разбиению.
     """
     from code.systems.base import UnknownModelError
 
@@ -511,6 +611,7 @@ def run(
             for s in specs},
         "settings": {k: cfg.get(k) for k in settings_keys} | {"answer_max_chars": answer_max_chars},
         "parallel_judges": bool(cfg.get("parallel_judges", False) if parallel_judges is None else parallel_judges),
+        "server_guard": dict(cfg.get("server_guard") or {}) or None,
         "models_snapshot": snapshot,
         "models_reported": previous.get("models_reported") or {},
         "response_format_fallback": previous.get("response_format_fallback") or {},
@@ -527,10 +628,13 @@ def run(
     writer, errors = _JsonlWriter(out_path), _JsonlWriter(run_dir / ERRORS_FILE)
     done = done_keys(out_path)
     max_errors = int(cfg.get("max_consecutive_errors", 10))
+    gcfg = cfg.get("server_guard") or {}
+    guard = make_guard(cfg, registry, specs, factory=guard_factory)
 
     def one(judge: Judge) -> dict:
         return judge_items(judge, work, writer, errors, done, use_prepass=not reliability,
-                           max_consecutive_errors=max_errors)
+                           max_consecutive_errors=max_errors, guard=guard,
+                           check_every=int(gcfg.get("check_every", 20)), max_wait_s=gcfg.get("max_wait_s"))
 
     counts: dict[str, dict] = {}
     try:

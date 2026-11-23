@@ -120,31 +120,33 @@ models:
       stop: ["</answer>"]           # 12.11: после </answer> модель зацикливалась до max_tokens
 
   # --- новые (9), имя у llama-swap = имя GGUF-файла без расширения ---------------------------------
-  - id: gemma-4-31B-it-Q6_K
+  # Gemma-4 установлены разработчиком ИВ РАН 23.11 в квантованиях Unsloth Dynamic (UD-Q5_K_XL вместо Q6_K листа
+  # установки, UD-Q8_K_XL вместо Q8_0) — оцениваются в том виде, в каком установлены (отклонение, ресурсное).
+  - id: gemma-4-31B-it-UD-Q5_K_XL
     display: Gemma-4-31B-it
     family: Google
     backbone: Gemma
     hf: https://huggingface.co/google/gemma-4-31B-it
-    gguf: {repo: unsloth/gemma-4-31B-it-GGUF, file: gemma-4-31B-it-Q6_K.gguf, size_gb: 25.2}
-    quantization: Q6_K
+    gguf: {repo: unsloth/gemma-4-31B-it-GGUF, file: gemma-4-31B-it-UD-Q5_K_XL.gguf, size_gb: null}
+    quantization: UD-Q5_K_XL
     status: new
     thinking: none                  # переключатель есть, по умолчанию выключен — не включаем
-    path_regex: '(?:^|/)gemma-4-31B-it-Q6_K\.gguf$'
+    path_regex: '(?:^|/)gemma-4-31B-it-UD-Q5_K_XL\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240
       concurrency: 1                # -c 16384 -np 1
 
-  - id: gemma-4-12b-it-Q8_0
+  - id: gemma-4-12b-it-UD-Q8_K_XL
     display: Gemma-4-12B-it
     family: Google
     backbone: Gemma
     hf: https://huggingface.co/google/gemma-4-12B-it
-    gguf: {repo: unsloth/gemma-4-12b-it-GGUF, file: gemma-4-12b-it-Q8_0.gguf, size_gb: 12.7}
-    quantization: Q8_0
+    gguf: {repo: unsloth/gemma-4-12b-it-GGUF, file: gemma-4-12b-it-UD-Q8_K_XL.gguf, size_gb: null}
+    quantization: UD-Q8_K_XL
     status: new
     thinking: none
-    path_regex: '(?:^|/)gemma-4-12b-it-Q8_0\.gguf$'
+    path_regex: '(?:^|/)gemma-4-12b-it-UD-Q8_K_XL\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240
@@ -260,23 +262,25 @@ models:
       concurrency: 4
 
   # --- судьи (не оцениваются; семейства вне L ∪ {ℓ_prod}) -------------------------------------------
-  - id: Mistral-Small-3.2-24B-Instruct-2506-Q6_K
+  # Установлены разработчиком ИВ РАН 23.11: J1 — в квантовании UD-Q6_K_XL (в листе установки Q6_K), J2 — тот же
+  # файл Q5_K_M, имя у llama-swap в нижнем регистре.
+  - id: Mistral-Small-3.2-24B-Instruct-2506-UD-Q6_K_XL
     display: Mistral-Small-3.2-24B
     family: Mistral
     backbone: Mistral
     hf: https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506
-    gguf: {repo: unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF, file: Mistral-Small-3.2-24B-Instruct-2506-Q6_K.gguf, size_gb: 19.4}
-    quantization: Q6_K
+    gguf: {repo: unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF, file: Mistral-Small-3.2-24B-Instruct-2506-UD-Q6_K_XL.gguf, size_gb: null}
+    quantization: UD-Q6_K_XL
     status: judge
     judge_id: J1
     thinking: none
-    path_regex: '(?:^|/)Mistral-Small-3\.2-24B-Instruct-2506-Q6_K\.gguf$'
+    path_regex: '(?:^|/)Mistral-Small-3\.2-24B-Instruct-2506-UD-Q6_K_XL\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240
       concurrency: 4
 
-  - id: aya-expanse-32b-Q5_K_M
+  - id: aya-expanse-32b-q5_k_m
     display: Aya-Expanse-32B
     family: Cohere
     backbone: Cohere

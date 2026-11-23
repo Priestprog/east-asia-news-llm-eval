@@ -23,12 +23,27 @@ api_key: ${IVRAN_LLM_API_KEY}
 # проверки ADR-008, число параллельных запросов (= -np llama-server этой модели, как в models.yaml);
 # необязательный timeout_s судьи заменяет общий.
 judges:
-  - {id: J1, model: Mistral-Small-3.2-24B-Instruct-2506-Q6_K, family: Mistral, concurrency: 4}
-  - {id: J2, model: aya-expanse-32b-Q5_K_M, family: Cohere, concurrency: 1}
+  - {id: J1, model: Mistral-Small-3.2-24B-Instruct-2506-UD-Q6_K_XL, family: Mistral, concurrency: 4}
+  - {id: J2, model: aya-expanse-32b-q5_k_m, family: Cohere, concurrency: 1}
 
 # Судьи одновременно (true) или по очереди (false). На одной GPU веса обоих судей (19,4 + 23,1 ГБ) не помещаются,
 # и llama-swap перезагружал бы модель при каждом чередовании запросов; одновременно — только если сервер держит обе.
 parallel_judges: false
+
+# Общий сервер ИВ РАН — те же правила, что у генерации (run_full.yaml, раздел server_guard; ADR-033a, п. 10):
+# судья начинает, когда загруженная модель коллег простаивает idle_minutes; с 23:45 до 04:00 (ночное окно Sumi с
+# запасом) новые запросы не отправляются — по часам перед каждой отправкой; занятость сервера — каждые check_every
+# ответов. «Наши» модели — судьи и модели реестра, кроме protected_models.
+server_guard:
+  enabled: true
+  idle_minutes: 5
+  poll_s: 60
+  blackout: [0, 4]
+  blackout_margin_minutes: 15
+  max_wait_s: null              # null — ждать сколько нужно
+  check_every: 20
+  protected_models:
+    - DeepSeek-R1-Distill-Qwen-32B-Q5_K_M
 
 temperature: 0.0
 seed: 20260917
