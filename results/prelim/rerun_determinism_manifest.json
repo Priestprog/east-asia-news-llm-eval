@@ -1,0 +1,45 @@
+{
+  "rerun": {
+    "command": "python -m code.prelim.rerun_determinism",
+    "counts": {
+      "pairs": 146
+    },
+    "created_at": "2026-11-23T04:13:36+00:00",
+    "git_dirty": false,
+    "git_sha": "a0ba29f5c5d0059e10ba0b2b4324ea9630a5e57f",
+    "inputs": [
+      {
+        "path": "results/runs/full-v1.0/generations.jsonl",
+        "public": false,
+        "sha256": "f5799ecdd0d00fe3bd5eeac0b8cb89cc90e9a8839a8778db80fb1c7449946a19"
+      },
+      {
+        "path": "results/runs/rerun-v1.0/generations.jsonl",
+        "public": false,
+        "sha256": "1bb937cbc0c0ba1a3c45ce9a9c6948d63c0bdb0e91d55ccaed43ec37574eeb55"
+      },
+      {
+        "path": "data/golden_set/v1.0/golden_set.jsonl",
+        "public": true,
+        "sha256": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "results/prelim/rerun_determinism.csv",
+        "public": true,
+        "sha256": "2c40f03c3074d51ac6b8fab1091ac4d66a911a13d0eb3a73672d9700710ce2f3"
+      }
+    ],
+    "params": {
+      "B": 10000,
+      "base": "full-v1.0",
+      "rerun": "rerun-v1.0",
+      "seed": 20260917
+    },
+    "versions": {
+      "numpy": "2.5.4",
+      "python": "3.12.2"
+    }
+  }
+}
