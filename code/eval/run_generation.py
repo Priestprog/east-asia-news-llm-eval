@@ -973,6 +973,7 @@ class FullRun:
         self.inv: dict = {}
         self.done: set[tuple[str, str]] = set()
         self._acc: dict[int, dict] = {}  # накопители блоков (задержки, модели ответа) вне meta.json
+        self._last_own: tuple[str, float] | None = None  # модель нашего последнего блока с ответами и время конца
 
     # ------------------------------------------------------------------ подготовка
 
@@ -1309,6 +1310,8 @@ class FullRun:
         block["finished_at"] = _now()
         if block["status"] == "running":
             block["status"] = "completed"
+        if block.get("guard_model") and block.get("n_new"):
+            self._last_own = (block["guard_model"], time.time())   # льгота на старт следующего блока (server_guard)
         if acc["thinking"] & {"hybrid", "always"} and block["n_new"] >= 5 and block["n_reasoning"] == 0:
             block["thinking_not_observed"] = True   # ADR-033a, п. 4: рассуждение включено, но сервер его не включил
             log(f"  ВНИМАНИЕ: {block_id}: рассуждающая модель ни разу не рассуждала (нет reasoning_content и "
@@ -1335,7 +1338,19 @@ class FullRun:
 
             factory = ServerGuard
         protected = set(gcfg.get("protected_models") or [])
-        ours = sorted({m for m in self.cfg.get("models") or [] if m not in protected} | {block_model})
+        # «Своя» модель — только модель этого блока. Любая другая загруженная модель чужая, даже из списка прогона:
+        # ею могут пользоваться коллеги (23.11 коллега работал с Qwen3.6-27B). Модель нашего предыдущего блока
+        # (закончился не раньше чем own_grace_minutes назад) можно выгрузить на старте блока без ожидания простоя,
+        # если у неё нет занятых слотов (grace_models, code.eval.server_guard). Модели прода — без льготы.
+        ours = [block_model]
+        grace = {}
+        if self._last_own is not None:
+            prev, ended = self._last_own
+            grace_s = float(gcfg.get("own_grace_minutes", 3)) * 60
+            if prev != block_model and prev not in protected and time.time() - ended <= grace_s:
+                from code.eval.server_guard import MOSCOW
+
+                grace[prev] = datetime.fromtimestamp(ended + grace_s, MOSCOW)
         blackout = gcfg.get("blackout", [0, 4])
         prov = self.cfg["provider"]
         extra = {}
@@ -1345,6 +1360,7 @@ class FullRun:
             log("  ВНИМАНИЕ: нет IVRAN_LLM_BASE_URL — занятость сервера не проверяется, только ночное окно")
             extra["fetch"] = lambda: ServerState(loaded=[])
         return factory(base_url=prov.get("base_url"), api_key=prov.get("api_key"), our_models=ours,
+                       grace_models=grace,
                        idle_minutes=float(gcfg.get("idle_minutes", 5)), poll_s=float(gcfg.get("poll_s", 60)),
                        blackout=tuple(blackout) if blackout else None,
                        margin_minutes=float(gcfg.get("blackout_margin_minutes", 0)), log=log, **extra)
@@ -1573,6 +1589,7 @@ class FullRun:
             return
         prov = self.cfg["provider"]
         guard = self._guard(model_id)
+        block["guard_model"] = model_id
         if not self._guard_wait(guard, model_id, block):
             self._close_block(model_id, block, None)
             return
@@ -1672,6 +1689,7 @@ class FullRun:
             return
         backend_model = str(lead.config.get("model") or "")
         guard = self._guard(backend_model)
+        block["guard_model"] = backend_model
         if not self._guard_wait(guard, backend_model, block):
             self._close_block(SUMI_BLOCK, block, None)
             return

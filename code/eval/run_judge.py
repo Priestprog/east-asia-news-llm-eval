@@ -25,8 +25,8 @@ sha256 промпта и sha256 входа; если ответ системы �
 ``run_full.yaml``; ``code.eval.server_guard``): судья начинает, когда загруженная модель коллег простаивает
 ``idle_minutes`` и до ночного окна Sumi больше ``blackout_margin_minutes`` минут; внутри судьи ночное окно
 проверяется по часам перед каждой новой отправкой, занятость сервера — каждые ``check_every`` ответов. В обоих
-случаях начатые запросы завершаются, новые не отправляются до следующего окна. «Наши» модели — судьи и модели
-реестра, кроме моделей прода (``protected_models``).
+случаях начатые запросы завершаются, новые не отправляются до следующего окна. «Наши» модели — только судьи
+этого запуска: остальными загруженными моделями могут пользоваться коллеги.
 
 Режим ``--reliability``: seeded-выборка доли ``reliability.fraction`` пар, оцениваемых вызовом судьи (без
 детерминированного прохода), оценивается повторно в ``judge_reliability.jsonl``; по каждому судье — доля
@@ -440,9 +440,10 @@ def _guard_wait(guard, spec: JudgeSpec, max_wait_s: float | None, counts: Counte
 
 
 def make_guard(cfg: Mapping[str, Any], registry: Mapping[str, Any] | None, specs: Sequence[JudgeSpec],
-               factory: Any = None):
+               factory: Any = None, grace_models: Mapping[str, datetime] | None = None):
     """Защита общего сервера по разделу ``server_guard`` конфигурации судьи; ``None``, если раздела нет или он
-    выключен. «Наши» модели — судьи и все модели реестра, кроме ``protected_models`` (модели прода)."""
+    выключен. «Наши» модели — судьи ``specs`` (при поочерёдной работе — один текущий судья); ``grace_models`` —
+    модель предыдущего судьи этого запуска, которую можно выгрузить без ожидания, пока она простаивает."""
     gcfg = cfg.get("server_guard") or {}
     if not gcfg.get("enabled"):
         return None
@@ -451,8 +452,9 @@ def make_guard(cfg: Mapping[str, Any], registry: Mapping[str, Any] | None, specs
 
         factory = ServerGuard
     protected = set(gcfg.get("protected_models") or [])
-    registry_ids = {str(m["id"]) for m in (registry or {}).get("models") or [] if m.get("id")}
-    ours = sorted((registry_ids | {s.model for s in specs}) - protected)
+    # «Свои» — только модели судей этого запуска: любой другой загруженной моделью (в том числе из реестра) могут
+    # пользоваться коллеги, её выгружают только после простоя idle_minutes.
+    ours = sorted({s.model for s in specs} - protected)
     blackout = gcfg.get("blackout", [0, 4])
     extra = {}
     if not cfg.get("base_url"):  # нет адреса llama-swap: проверяется только ночное окно
@@ -461,7 +463,7 @@ def make_guard(cfg: Mapping[str, Any], registry: Mapping[str, Any] | None, specs
         log("ВНИМАНИЕ: нет base_url судьи — занятость сервера не проверяется, только ночное окно")
         extra["fetch"] = lambda: ServerState(loaded=[])
     return factory(base_url=cfg.get("base_url"), api_key=cfg.get("api_key"), our_models=ours,
-                   idle_minutes=float(gcfg.get("idle_minutes", 5)), poll_s=float(gcfg.get("poll_s", 60)),
+                   grace_models=dict(grace_models or {}), idle_minutes=float(gcfg.get("idle_minutes", 5)), poll_s=float(gcfg.get("poll_s", 60)),
                    blackout=tuple(blackout) if blackout else None,
                    margin_minutes=float(gcfg.get("blackout_margin_minutes", 0)), log=log, **extra)
 
@@ -629,12 +631,27 @@ def run(
     done = done_keys(out_path)
     max_errors = int(cfg.get("max_consecutive_errors", 10))
     gcfg = cfg.get("server_guard") or {}
-    guard = make_guard(cfg, registry, specs, factory=guard_factory)
+    parallel = bool(block["parallel_judges"] and len(judge_objs) > 1)
+    shared_guard = make_guard(cfg, registry, specs, factory=guard_factory) if parallel else None
+    grace_s = float(gcfg.get("own_grace_minutes", 3)) * 60
+    last_judge: dict = {}                            # модель предыдущего судьи с вызовами и время конца
 
     def one(judge: Judge) -> dict:
-        return judge_items(judge, work, writer, errors, done, use_prepass=not reliability,
-                           max_consecutive_errors=max_errors, guard=guard,
-                           check_every=int(gcfg.get("check_every", 20)), max_wait_s=gcfg.get("max_wait_s"))
+        if parallel:
+            guard = shared_guard
+        else:                                        # «свой» — только текущий судья; предыдущий — льгота на старт
+            grace = {}
+            if last_judge and last_judge["model"] != judge.spec.model and time.time() - last_judge["ended"] <= grace_s:
+                from code.eval.server_guard import MOSCOW
+
+                grace[last_judge["model"]] = datetime.fromtimestamp(last_judge["ended"] + grace_s, MOSCOW)
+            guard = make_guard(cfg, registry, [judge.spec], factory=guard_factory, grace_models=grace)
+        counts = judge_items(judge, work, writer, errors, done, use_prepass=not reliability,
+                             max_consecutive_errors=max_errors, guard=guard,
+                             check_every=int(gcfg.get("check_every", 20)), max_wait_s=gcfg.get("max_wait_s"))
+        if counts.get("called"):
+            last_judge.update(model=judge.spec.model, ended=time.time())
+        return counts
 
     counts: dict[str, dict] = {}
     try:

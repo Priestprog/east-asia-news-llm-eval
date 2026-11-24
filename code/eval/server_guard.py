@@ -6,7 +6,8 @@ llama-swap выгрузить чужую модель, поэтому прого
 
 * сейчас не «чёрное окно» (по умолчанию 00:00–04:00 по Москве) и до него больше ``margin_minutes`` минут —
   запас, за который успевают завершиться уже отправленные запросы;
-* загруженной модели нет, или она наша (входит в список моделей прогона), или чужая модель
+* загруженной модели нет, или она наша (модель этого блока), или это модель нашего предыдущего блока,
+  закончившегося только что, и она простаивает (``grace_models``: только для начала блока), или чужая модель
   простаивает не меньше ``idle_minutes`` минут (ни один слот llama-server не занят).
 
 Занятость слотов читается из ``/upstream/<модель>/slots`` той модели, что уже загружена, —
@@ -80,7 +81,14 @@ def blackout_end(now: datetime, end_hour: int = 4) -> datetime:
 
 @dataclass
 class ServerGuard:
-    """Ожидание окна для блока модели; параметры — из ``run_full.yaml`` (раздел ``server_guard``)."""
+    """Ожидание окна для блока модели; параметры — из ``run_full.yaml`` (раздел ``server_guard``).
+
+    ``our_models`` — модели, которые блок использует сам (модель блока; у судей при одновременной работе — обе).
+    ``grace_models`` — модель нашего предыдущего блока → срок (Москва). Пока срок не вышел и у модели нет занятых
+    слотов, первое ``wait_for_window`` блока выгружает её без ожидания простоя: наши запросы к ней закончились, а
+    занятые слоты значат, что ею пользуется кто-то ещё, и тогда она чужая до конца блока. Внутри блока
+    (``still_ours``) и при ожидании после паузы она всегда чужая: льгота действует только на старт блока.
+    """
 
     base_url: str
     api_key: str | None
@@ -94,6 +102,7 @@ class ServerGuard:
     sleep: Callable[[float], None] = time.sleep
     fetch: Callable[[], ServerState] | None = None
     waited_s: float = 0.0
+    grace_models: dict[str, datetime] = field(default_factory=dict)
 
     def _state(self) -> ServerState:
         return self.fetch() if self.fetch else fetch_state(self.base_url, self.api_key)
@@ -142,9 +151,18 @@ class ServerGuard:
                     announced = msg
                 self.sleep(self.poll_s)
                 continue
-            foreign = [m for m in state.loaded if not self._ours(m)]
+            foreign = []
+            for m in state.loaded:
+                if self._ours(m) or m == next_model:
+                    continue
+                deadline = self.grace_models.get(m)
+                if deadline is not None and now < deadline and not state.busy_slots.get(m, 0):
+                    continue                      # наш предыдущий блок, простаивает: выгружать можно сразу
+                self.grace_models.pop(m, None)    # занята кем-то ещё или срок вышел — дальше как чужая
+                foreign.append(m)
             busy = [m for m in foreign if state.busy_slots.get(m, 0) > 0]
             if not foreign:
+                self.grace_models.clear()         # льгота — только на старт блока
                 self.waited_s += waited
                 return waited
             if busy:
@@ -158,6 +176,7 @@ class ServerGuard:
             idle_since = idle_since or now
             idle_for = (now - idle_since).total_seconds() / 60
             if idle_for >= self.idle_minutes:
+                self.grace_models.clear()
                 self.waited_s += waited
                 return waited
             msg = f"чужая модель {', '.join(foreign)} простаивает {idle_for:.0f} из {self.idle_minutes:.0f} мин"

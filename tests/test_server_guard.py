@@ -101,3 +101,35 @@ def test_still_ours_detects_foreign_busy_model():
     assert not g.still_ours("ours")
     g2, _ = guard([ServerState(loaded=["ours"], busy_slots={"ours": 3})], datetime(2026, 11, 22, 10, 0, tzinfo=MOSCOW))
     assert g2.still_ours("ours")
+
+
+# ------------------------------------------------------------------ модель нашего предыдущего блока (grace_models)
+
+START = datetime(2026, 11, 24, 10, 0, tzinfo=MOSCOW)
+PREV_IDLE = ServerState(loaded=["prev"], busy_slots={"prev": 0})
+PREV_BUSY = ServerState(loaded=["prev"], busy_slots={"prev": 2})
+
+
+def test_idle_grace_model_is_evicted_at_block_start():
+    g, _ = guard([PREV_IDLE], START, grace_models={"prev": START + timedelta(minutes=3)})
+    assert g.wait_for_window("ours") == 0
+    assert g.grace_models == {}                                   # льгота только на старт блока
+
+
+def test_busy_grace_model_is_foreign():
+    """Наши запросы к прошлой модели закончились; занятые слоты — чужие запросы: ждём простоя как у чужой модели."""
+    g, _ = guard([PREV_BUSY] + [PREV_IDLE] * 10, START, grace_models={"prev": START + timedelta(minutes=3)})
+    assert g.wait_for_window("ours") >= 5 * 60
+
+
+def test_expired_grace_model_is_foreign():
+    g, _ = guard([PREV_IDLE] * 10, START, grace_models={"prev": START - timedelta(seconds=1)})
+    assert g.wait_for_window("ours") >= 5 * 60
+
+
+def test_grace_model_is_foreign_inside_block_and_after_pause():
+    states = [PREV_IDLE, PREV_BUSY] + [PREV_IDLE] * 10
+    g, _ = guard(states, START, grace_models={"prev": START + timedelta(minutes=3)})
+    assert g.wait_for_window("ours") == 0                          # старт блока: прошлая модель простаивает
+    assert not g.still_ours("ours")                                # коллега загрузил её и генерирует — пауза
+    assert g.wait_for_window("ours") >= 5 * 60                     # после паузы льготы нет: ждём простоя

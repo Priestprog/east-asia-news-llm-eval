@@ -920,9 +920,53 @@ def test_server_guard_waits_before_block_and_pauses_inside(env):
     run_dir = run_env(env, h, deps=h.deps(guard_factory=factory))
     assert [g.waits[0] for g in guards] == ["Alpha-7B-Q8_0", "Beta-9B"]
     assert guards[0].kw["our_models"] == ["Alpha-7B-Q8_0"]           # защищённая Beta — не «наша» в чужом блоке
-    assert sorted(guards[1].kw["our_models"]) == ["Alpha-7B-Q8_0", "Beta-9B"]
+    assert guards[1].kw["our_models"] == ["Beta-9B"] and list(guards[1].kw["grace_models"]) == ["Alpha-7B-Q8_0"]
     block = meta(run_dir)["invocations"][0]["blocks"]["Alpha-7B-Q8_0"]
     assert block["pauses"] == 1 and block["waited_s"] == 3.0 and meta(run_dir)["status"] == "completed"
+
+
+def test_server_guard_own_model_is_this_block_only(env):
+    """«Своя» модель — только модель блока; модель нашего предыдущего блока — льгота на старт (grace_models), другие
+    модели списка прогона — чужие: ими могут пользоваться коллеги."""
+    env.cfg["server_guard"] = {"enabled": True, "check_every": 1000}
+    guards = []
+
+    def factory(**kw):
+        guards.append(FakeGuard(**kw))
+        return guards[-1]
+
+    h = Harness()
+    run_env(env, h, deps=h.deps(guard_factory=factory))
+    assert [g.kw["our_models"] for g in guards] == [["Alpha-7B-Q8_0"], ["Beta-9B"]]
+    assert guards[0].kw["grace_models"] == {} and list(guards[1].kw["grace_models"]) == ["Alpha-7B-Q8_0"]
+
+
+def test_server_guard_grace_expires_and_skips_empty_and_protected_blocks(env):
+    """Льготы нет: после own_grace_minutes; после блока без ответов (модели нет у провайдера); для модели прода."""
+    def guards_for(cfg_guard, ids=None, models=None):
+        import shutil
+
+        shutil.rmtree(env.runs / "r1", ignore_errors=True)      # каждый сценарий — новый прогон
+        env.cfg["server_guard"] = cfg_guard
+        guards = []
+
+        def factory(**kw):
+            guards.append(FakeGuard(**kw))
+            return guards[-1]
+
+        h = Harness()
+        if ids is not None:
+            h.ids = ids
+        run_env(env, h, deps=h.deps(guard_factory=factory), **({"models": models} if models else {}))
+        return guards
+
+    expired = guards_for({"enabled": True, "check_every": 1000, "own_grace_minutes": 0})
+    assert expired[1].kw["grace_models"] == {}
+    missing = guards_for({"enabled": True, "check_every": 1000}, ids=["Beta-9B"])   # блок Alpha — missing_model
+    assert missing[1].kw["our_models"] == ["Beta-9B"] and missing[1].kw["grace_models"] == {}
+    protected = guards_for({"enabled": True, "check_every": 1000, "protected_models": ["Beta-9B"]},
+                           models=["Beta-9B", "Alpha-7B-Q8_0"])
+    assert protected[1].kw["our_models"] == ["Alpha-7B-Q8_0"] and protected[1].kw["grace_models"] == {}
 
 
 class ClockGuard(FakeGuard):

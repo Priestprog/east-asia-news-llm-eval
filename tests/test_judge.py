@@ -638,7 +638,7 @@ def test_make_guard_from_config():
     assert run_judge.make_guard({"server_guard": {"enabled": False}}, registry, specs, factory=factory) is None
     cfg = {"base_url": "http://judge.test/v1", "api_key": "k", "server_guard": GUARD_CFG}
     assert run_judge.make_guard(cfg, registry, specs, factory=factory) == "guard"
-    assert seen["our_models"] == sorted(["Qwen3.8-27B", J1_MODEL, J2_MODEL])      # модель прода — чужая
+    assert seen["our_models"] == sorted([J1_MODEL, J2_MODEL])     # модели реестра и прода — чужие: ими пользуются коллеги
     assert (seen["blackout"], seen["margin_minutes"], seen["idle_minutes"]) == ((0, 4), 15.0, 5.0)
     assert seen["base_url"] == "http://judge.test/v1" and "fetch" not in seen
 
@@ -655,6 +655,20 @@ def test_judges_wait_for_window_and_pause_at_night(workspace):
     counts = block["invocations"][-1]["counts"]
     assert counts["J1"]["pauses"] == 1 and "pauses" not in counts["J2"]
     assert block["status"] == "completed" and block["server_guard"]["blackout_margin_minutes"] == 15
+
+
+def test_sequential_judges_get_own_guard_each(workspace):
+    """Судьи по очереди: «свой» — только текущий судья, предыдущий — льгота на старт (если вызывался)."""
+    _with_guard(workspace)
+    made = []
+
+    def factory(**kw):
+        made.append(kw)
+        return FakeGuard()
+
+    workspace.go(guard_factory=factory)
+    assert [m["our_models"] for m in made] == [[J1_MODEL], [J2_MODEL]]
+    assert made[0]["grace_models"] == {} and list(made[1]["grace_models"]) == [J1_MODEL]
 
 
 def test_judges_pause_when_server_busy(workspace):
