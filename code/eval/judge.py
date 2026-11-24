@@ -26,7 +26,9 @@ r"""Жюри судей-LLM: правильность ответа относи�
 разбор текста (блок ```json```, первый сбалансированный объект, висячие запятые, литерал Python, поля по
 шаблону). Неразобранный ответ или несогласованные метка и балл → повтор с сообщением об ошибке, до
 ``max_retries`` = 3 повторов, затем $\mathrm{NA}$ (``label = score = None``, причина в ``error``). Если сервер
-отклоняет ``response_format``, судья продолжает без схемы с отметкой ``response_format = 'none'``.
+отклоняет ``response_format`` (400) или не может разобрать ответ, построенный по схеме (500 «does not match the
+expected … format» парсера чата llama.cpp; так 24.11 отвечал J2 Aya-Expanse), судья продолжает без схемы с отметкой
+``response_format = 'none'``.
 
 Агрегация: $m_J^{\mathrm{corr}}$ одного судьи — ``score / 5``; жюри — среднее по судьям с оценкой, без
 округления; $\mathrm{NA}$ одного судьи → значение другого с флагом (``jury_corr``). Для сравнения с людьми
@@ -87,6 +89,11 @@ LEGACY_DIMENSIONS: tuple[str, ...] = (
 )
 RUBRIC_DIMENSIONS: tuple[str, ...] = NEW_DIMENSIONS + LEGACY_DIMENSIONS
 """Восемь измерений рубрики judge-v1; в judge-v2 оценивается только ``correctness_vs_reference``."""
+
+
+# Ошибка 500 парсера чата llama.cpp, когда ответ, построенный по грамматике схемы, не совпал с форматом шаблона
+# модели (24.11 так отвечала Aya-Expanse на каждый запрос со схемой): то же, что отказ от схемы.
+SCHEMA_PARSE_ERROR = "does not match the expected"
 
 
 class JudgeConflictError(ValueError):
@@ -560,7 +567,7 @@ class Judge:
             raise UnknownModelError(f"судья {self.spec.id}: ожидалась модель {self.spec.model!r}, "
                                     f"ответ пришёл от {reported!r}")
 
-    def _complete(self, messages: list[dict], task: str):
+    def _complete(self, messages: list[dict], task: str):  # noqa: C901 — повторы и отказ от схемы в одном цикле
         """Один запрос с повторами при сетевых сбоях; при отказе сервера от схемы — повтор без неё.
 
         Returns:
@@ -592,6 +599,10 @@ class Judge:
             except APIStatusError as exc:
                 if exc.status_code < 500 and exc.status_code not in (408, 409, 429):
                     raise
+                if "response_format" in kwargs and SCHEMA_PARSE_ERROR in str(exc):
+                    kwargs.pop("response_format")   # сервер не разобрал ответ по схеме: тот же запрос без неё
+                    dropped = exc
+                    continue
                 error = exc
             else:
                 if dropped is not None:

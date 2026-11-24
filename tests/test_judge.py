@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from openai import APITimeoutError, BadRequestError
+from openai import APITimeoutError, BadRequestError, InternalServerError
 from openai.types.chat import ChatCompletion
 
 from code import REPO_ROOT
@@ -295,6 +295,27 @@ def test_schema_rejected_by_server_falls_back(prompt, golden):
     assert not judge.use_schema and "BadRequestError" in judge.schema_fallback
     judge.call(item)
     assert "response_format" not in client.calls[-1]                       # схема больше не отправляется
+
+
+def test_schema_parse_error_500_falls_back(prompt, golden):
+    """500 парсера чата llama.cpp на ответ по схеме (так 24.11 отвечала Aya-Expanse) — как отказ от схемы."""
+    def server_error(message):
+        return InternalServerError(message, response=httpx.Response(500, request=_request()), body=None)
+
+    def responder(kw, n):
+        if "response_format" in kw:
+            return server_error("The model produced output that does not match the expected peg-native format")
+        return verdict_json("correct", 5) + "<|END_OF_TURN_TOKEN|>"
+
+    client = FakeClient(responder=responder)
+    judge = make_judge(prompt, client)
+    item = build_item(gen("p-002", "s", "В начале апреля"), golden["gs-0001"])
+    verdict = judge.call(item)
+    assert (verdict.label, verdict.score, verdict.response_format) == ("correct", 5, "none")
+    assert not judge.use_schema and "InternalServerError" in judge.schema_fallback
+    other = make_judge(prompt, FakeClient(responder=lambda kw, n: server_error("upstream exited")), transport_retries=0)
+    with pytest.raises(JudgeTransportError):                                 # прочие 500 — сбой сети, как раньше
+        other.call(item)
 
 
 def test_bad_request_without_schema_gives_na(prompt, golden):
