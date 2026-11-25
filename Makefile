@@ -195,8 +195,8 @@ audit-import: ## проверенные метки G⊥ (отказ, опора 
 sumi-diag: ## строки Sumi на test: доля ответов с веб-выдачей, различие переведённых запросов двух режимов, неразрешённые ссылки → results/tables/sumi_diagnostics.csv
 	$(PYTHON) -m code.eval.sumi_diagnostics --run-id $(FULL_RUN_ID)
 
-judge-summary: ## жюри на test: оценки вызовом, NA, разбор из текста, воспроизводимость J1 и J2, согласие J1–J2 → results/tables/judge_summary.csv
-	$(PYTHON) -m code.eval.judge_summary --run-id $(FULL_RUN_ID)
+judge-summary: ## жюри на test: оценки вызовом, NA, разбор из текста, воспроизводимость J1 и J2 на текущей выборке, согласие J1–J2 → results/tables/judge_summary.csv
+	$(PYTHON) -m code.eval.judge_summary --judge-config $(JUDGE_CONFIG) --run-id $(FULL_RUN_ID)
 
 validate: ## r_S(m, h̄) на всех парах и на вызовах судьи, потолок, α_h, κ, H4, H5, отбор M' → results/tables/validation_*.csv, validation_summary.json
 	$(PYTHON) -m code.eval.validate_metrics --config $(EVAL_CONFIG) --hv-config $(HV_CONFIG)
