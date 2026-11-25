@@ -469,7 +469,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 families: Sequence[Mapping], ranks: Sequence[Mapping], decomposition: Sequence[Mapping],
                 mdd: Sequence[Mapping], validation: Sequence[Mapping], provisional: bool,
                 labels: Labels, m_prime: Mapping[str, bool] | None = None,
-                weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = ()) -> str:
+                weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = (),
+                judges: Sequence[Mapping] = ()) -> str:
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
@@ -480,7 +481,9 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     ``val/<метрика>/mprime``, ``val/ceiling/<подмножество>/rs|ci``; ``qw/<ветвь>/<вариант>/leader|kept|tau``
     (``q_weights.csv``: ``kept`` — да/нет, у ``dirichlet`` — процент выборок); ``diag/<система>/<величина>``
     (``sumi_diagnostics.csv``, ``code.eval.sumi_diagnostics``: доли ``…_share`` — в процентах, ``mean_…`` — с одним
-    знаком, остальное — счётчики).
+    знаком, остальное — счётчики); ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
+    ``code.eval.judge_summary``: доли ``…_share`` — в процентах, $\kappa$, $r_S$ и средний модуль разности баллов — с
+    двумя знаками, остальное — счётчики).
     До ADR-034 ключи сравнений и семей начинаются с ``cmpprov``, ``estprov``, ``famprov``, ``mddprov``."""
     entries: dict[str, str] = {}
     suffix = "prov" if provisional else ""
@@ -572,6 +575,14 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
             put(key, fmt_num(value, 1, 100))
         elif r["quantity"].startswith("mean_"):
             put(key, fmt_num(value, 1))
+        else:
+            put(key, str(value) if value not in (None, "") else fmt_num(None))
+    for r in judges:
+        key, value, q = f"judge/{r['judge_id']}/{r['quantity']}", r.get("value"), r["quantity"]
+        if q.endswith("_share"):
+            put(key, fmt_num(value, 1, 100))
+        elif "kappa" in q or "spearman" in q or q.endswith("_diff"):
+            put(key, fmt_num(value, 2))
         else:
             put(key, str(value) if value not in (None, "") else fmt_num(None))
     lines = [
@@ -751,6 +762,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     decomposition = _optional(tables_dir / "decomposition.csv")
     weights = _optional(tables_dir / "q_weights.csv")
     diagnostics = _optional(tables_dir / "sumi_diagnostics.csv")
+    judges = _optional(tables_dir / "judge_summary.csv")
     validation, m_prime = load_validation(tables_dir)
     written: list[Path] = []
 
@@ -765,7 +777,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     if validation:
         write("tab_validation.tex", validation_table(validation, m_prime))
     write("numbers.tex", numbers_tex(summary, comparisons, decisions, families, ranks, decomposition, mdd,
-                                     validation, provisional, labels, m_prime, weights, diagnostics))
+                                     validation, provisional, labels, m_prime, weights, diagnostics, judges))
     if figures_dir is not None:
         written += plot_comparisons(decisions, labels, Path(figures_dir) / f"eval_comparisons{suffix}", provisional)
         q_branch, _ = _q_branch(cfg, _summary_index(summary)[0])

@@ -528,6 +528,9 @@ def test_latex_tables_from_csv(stats_setup):
     (out / "sumi_diagnostics.csv").write_text(
         "system_id,quantity,value\nsumi__web,web_nonempty_share,0.742188\nsumi__web,mean_n_web,3.5\n"
         "sumi,query_differ,250\nsumi,query_differ_share,\n", encoding="utf-8")
+    (out / "judge_summary.csv").write_text(
+        "judge_id,quantity,value\nJ2,text_parsed_share,1.0\njury,correctness_cohen_kappa,0.763441\n"
+        "J1,rel_n,218\n", encoding="utf-8")
     registry = [{"id": DS, "display": "DeepSeek"}]
     written = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     first = {p.name: p.read_bytes() for p in written}
@@ -563,6 +566,9 @@ def test_latex_tables_from_csv(stats_setup):
     assert r"\csname resnum@diag/sumi__web/mean_n_web\endcsname{3{,}5}" in numbers
     assert r"\csname resnum@diag/sumi/query_differ\endcsname{250}" in numbers
     assert "/nleaders\\endcsname{" in numbers and "/nranked\\endcsname{" in numbers
+    assert r"\csname resnum@judge/J2/text_parsed_share\endcsname{100{,}0}" in numbers
+    assert r"\csname resnum@judge/jury/correctness_cohen_kappa\endcsname{0{,}76}" in numbers
+    assert r"\csname resnum@judge/J1/rel_n\endcsname{218}" in numbers
     assert r"\csname resnum@diag/sumi/query_differ_share\endcsname{\ensuremath{\NA}}" in numbers
     again = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     assert {p.name: p.read_bytes() for p in again} == first
