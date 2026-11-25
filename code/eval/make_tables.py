@@ -466,6 +466,12 @@ def validation_table(rows: Sequence[Mapping], m_prime: Mapping[str, bool] | None
 # --- numbers.tex ---------------------------------------------------------------------------------
 
 
+def _metric_label(metric: str | None) -> str:
+    r"""Подпись метрики для текста: ``VALIDATION_LABELS``, иначе экранированный идентификатор; нет метрики —
+    ``$\NA$``."""
+    return VALIDATION_LABELS.get(str(metric), latex_escape(str(metric))) if metric else fmt_num(None)
+
+
 def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], decisions: Sequence[Mapping],
                 families: Sequence[Mapping], ranks: Sequence[Mapping], decomposition: Sequence[Mapping],
                 mdd: Sequence[Mapping], validation: Sequence[Mapping], provisional: bool,
@@ -487,8 +493,11 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     ``code.eval.judge_summary``: доли ``…_share`` — в процентах, $\kappa$, $r_S$ и средний модуль разности баллов — с
     двумя знаками, остальное — счётчики); человеческая валидация (``validation_summary.json`` и
     ``validation_h5.csv``, ``code.eval.validate_metrics``): ``hv/n/<величина>``, ``hv/alpha/<шкала>``,
-    ``hv/h4/<метрика>/holds|rs_all|ci_all|rs_called|ci_called``, ``hv/h5/<судья>/holds``, ``hv/primary`` (подпись
-    первичной метрики), ``hv/h5/<судья>/<множество>/<система>/diff|ci|within``.
+    ``hv/h4/<метрика>/holds|rs_all|ci_all|rs_called|ci_called``, ``hv/h5/<судья>/holds``,
+    ``hv/h5/<судья>/<множество>/<система>/diff|ci|within``; решение о первичной метрике (поле ``primary`` —
+    словарь ``primary_metric_decision``, ADR-034; строка с идентификатором метрики — прежний формат):
+    ``hv/primary`` и ``hv/h3metric`` — подписи первичной метрики и метрики для $H_3$ (нет метрики — ``$\NA$``),
+    ``hv/h1h2`` — проверяются ли $H_1$ и $H_2$ валидированной метрикой (да/нет; нет сведений — ``$\NA$``).
     До ADR-034 ключи сравнений и семей начинаются с ``cmpprov``, ``estprov``, ``famprov``, ``mddprov``."""
     entries: dict[str, str] = {}
     suffix = "prov" if provisional else ""
@@ -605,8 +614,13 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 put(f"{key}/ci_{name}", fmt_ci(ci[0], ci[1], 2, signed=False))
         for name, h in (hv_summary.get("h5") or {}).items():
             put(f"hv/h5/{name}/holds", "да" if h.get("holds") else "нет")
-        primary = hv_summary.get("primary")
-        put("hv/primary", VALIDATION_LABELS.get(str(primary), latex_escape(str(primary))) if primary else fmt_num(None))
+        decision = hv_summary.get("primary")
+        if not isinstance(decision, Mapping):  # прежний формат: идентификатор метрики строкой
+            decision = {"primary": decision}
+        put("hv/primary", _metric_label(decision.get("primary")))
+        put("hv/h3metric", _metric_label(decision.get("h3_metric")))
+        testable = decision.get("h1_h2_testable")
+        put("hv/h1h2", fmt_num(None) if testable is None else "да" if testable else "нет")
     for r in h5_rows:
         key = f"hv/h5/{r['judge']}/{r['subset']}/{r['system_id']}"
         put(f"{key}/diff", fmt_signed(r.get("diff_vs_others")))

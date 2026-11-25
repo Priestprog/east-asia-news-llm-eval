@@ -11,6 +11,7 @@ import pytest
 
 from code.eval import make_tables as mt
 from code.eval import stats as st
+from code.eval import validate_metrics as vm
 
 
 def _brute_force_p(deltas):
@@ -536,7 +537,8 @@ def test_latex_tables_from_csv(stats_setup):
         "alpha_h": {"ordinal3": 0.7123, "nominal4": 0.65},
         "h4": {"judge_corr": {"r_s_all": 0.81, "ci_all": [0.75, 0.86], "r_s_called": 0.55,
                                 "ci_called": [0.41, 0.66], "holds": True}},
-        "h5": {"jury": {"holds": False, "sets": {"all": False}}}, "primary": "judge_corr"}),
+        "h5": {"jury": {"holds": False, "sets": {"all": False}}},
+        "primary": vm.primary_metric_decision(["judge_corr", "cr_id", "ar", "one_minus_far"])}),
         encoding="utf-8")
     (out / "validation_h5.csv").write_text(
         "judge,subset,system_id,diff_vs_others,diff_ci_low,diff_ci_high,within_margin\n"
@@ -586,11 +588,30 @@ def test_latex_tables_from_csv(stats_setup):
     assert r"\csname resnum@hv/h4/judge_corr/ci_called\endcsname{[0{,}41; 0{,}66]}" in numbers
     assert r"\csname resnum@hv/h5/jury/holds\endcsname{нет}" in numbers
     assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} (жюри)}" in numbers
+    assert r"resnum@hv/h3metric\endcsname{\ensuremath{\mcorr} (жюри)}" in numbers
+    assert r"\csname resnum@hv/h1h2\endcsname{да}" in numbers
     assert r"\csname resnum@hv/h5/jury/all/sumi__corpus/within\endcsname{нет}" in numbers
     assert r"\csname resnum@hv/h5/jury/all/sumi__corpus/diff\endcsname{\ensuremath{+0{,}121}}" in numbers
     assert r"\csname resnum@diag/sumi/query_differ_share\endcsname{\ensuremath{\NA}}" in numbers
     again = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     assert {p.name: p.read_bytes() for p in again} == first
+
+
+def test_numbers_tex_primary_metric_decision():
+    """``primary`` в validation_summary.json — решение primary_metric_decision (ADR-034); строка — прежний формат."""
+    def hv_numbers(primary):
+        return mt.numbers_tex([], [], [], [], [], [], [], [], False, mt.Labels({}, {}, []),
+                              hv_summary={"primary": primary})
+
+    none = hv_numbers(vm.primary_metric_decision(["cr_id", "ar", "one_minus_far"]))   # в M' только M_det
+    assert r"\csname resnum@hv/primary\endcsname{\ensuremath{\NA}}" in none
+    assert r"\csname resnum@hv/h3metric\endcsname{\ensuremath{\NA}}" in none
+    assert r"\csname resnum@hv/h1h2\endcsname{нет}" in none
+    fallback = hv_numbers(vm.primary_metric_decision(["f1", "ar"]))                  # F1 — только для H3
+    assert r"\csname resnum@hv/h3metric\endcsname{F1}" in fallback and r"resnum@hv/h1h2\endcsname{нет}" in fallback
+    legacy = hv_numbers("judge_corr")
+    assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} (жюри)}" in legacy
+    assert r"\csname resnum@hv/h1h2\endcsname{\ensuremath{\NA}}" in legacy
 
 
 def _write_csv(path, header, rows):
