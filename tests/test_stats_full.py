@@ -213,7 +213,23 @@ DISPLAY = {"sumi__corpus": "Sumi без поиска", "sumi__web": "Sumi с п�
            "f_rho__qwen-agentworld-35b-a3b": "Qwen-AgentWorld-35B-A3B"}
 FIELDS = ("run_id", "system_id", "model_id", "mode", "display", "family", "kind", "position_id", "split",
           "answerable", "failed", "failure_kind", "abstained", "refusal_strict", "refusal_soft", "em", "f1", "m_corr",
-          "m_corr_j1", "m_corr_j2", "judge_flag", "cp_id", "cr_id", "cr_id_source", "ar", "one_minus_far")
+          "m_corr_j1", "m_corr_j2", "judge_label_j1", "judge_label_j2", "judge_flag", "cp_id", "cr_id", "cr_id_source",
+          "ar", "one_minus_far")
+
+
+def judge_label(score, ans, failed, refused):
+    """Метка судьи синтетической строки по уже выбранным значениям (без новых случайных чисел, поэтому прежние
+    значения не меняются): сбой — метка детерминированного шага, отказ — not_attempted на G+ и abstained на G⊥,
+    иначе метка по баллу (docs/metrics.md, §5.4); None — у судьи нет оценки."""
+    if score is None:
+        return None
+    if failed:
+        return "incorrect" if ans else "answered"
+    if refused:
+        return "not_attempted" if ans else "abstained"
+    if not ans:
+        return "answered"
+    return "correct" if score >= 0.8 else "partial" if score >= 0.6 else "incorrect"
 
 
 def synthetic_rows(seed=0, n_pos=36, n_neg=8, n_dev=4):
@@ -233,12 +249,17 @@ def synthetic_rows(seed=0, n_pos=36, n_neg=8, n_dev=4):
             if failed or refusal:
                 j1 = j2 = 0.0
             m = [v for v in (j1, j2) if v is not None]
+            # Sumi отказывается длинными фразами: детектор их не находит, а судьи видят — на G⊥ все такие ответы,
+            # на G+ ответы с нулевым баллом судьи; у остальных систем метки отказа совпадают с детектором
+            missed = sid == "sumi__corpus" and not (failed or refusal)
             model_id = sid.split("__", 1)[1] if sid.startswith(("f_0__", "f_rho__")) else sid
             row = {"run_id": "synthetic", "system_id": sid, "model_id": model_id, "mode": sid.split("__")[0],
                    "display": DISPLAY[sid], "family": "", "kind": "", "position_id": pid, "split": split,
                    "answerable": ans, "failed": failed, "failure_kind": "empty" if failed else "",
                    "abstained": refusal, "refusal_strict": int(refusal and rng.random() < 0.7),
-                   "refusal_soft": refusal}
+                   "refusal_soft": refusal,
+                   "judge_label_j1": judge_label(j1, ans, failed, refusal or (missed and (not ans or j1 == 0))),
+                   "judge_label_j2": judge_label(j2, ans, failed, refusal or (missed and (not ans or j2 == 0)))}
             if ans:
                 cr = (rng.random() < skill) if (retrieval and not failed and not refusal) else 0
                 row |= {"em": int(correct and rng.random() < 0.5), "f1": round(float(correct) * rng.random(), 4),
@@ -715,3 +736,95 @@ def test_prereg_cutoff_variant_restricts_models(stats_setup):
     path.write_text(json.dumps(cfg), encoding="utf-8")
     with pytest.raises(ValueError, match="prereg_cutoff_pattern"):
         st.main(["--config", str(path), "--out-dir", str(tmp / "cut2"), "--provisional"])
+
+
+# --- AR и 1 − FAR по меткам жюри ---------------------------------------------------------------------------
+
+
+def _labelled(sid, pid, ans, failed=0, strict=0, j1="", j2=""):
+    return {"system_id": sid, "position_id": pid, "split": "test", "answerable": str(ans), "failed": str(failed),
+            "refusal_strict": str(strict), "judge_label_j1": j1, "judge_label_j2": j2}
+
+
+def test_jury_refusal_columns_in_item_table():
+    """Доля судей с меткой отказа среди судей с меткой; сбой — худшее значение, без меток и вне страты — NA."""
+    rows = [
+        _labelled("s", "p-1", 1, j1="correct", j2="not_attempted"),            # судьи разошлись: 1 − 1/2
+        _labelled("s", "p-2", 1, j1="not_attempted"),                          # у J2 метки нет: по J1
+        _labelled("s", "p-3", 1, failed=1, j1="incorrect", j2="incorrect"),    # сбой: 0, хотя отказа нет
+        _labelled("s", "p-4", 1),                                              # меток нет: NA
+        _labelled("s", "r-1", 0, j1="abstained", j2="answered"),
+        _labelled("s", "r-2", 0, strict=1, j2="abstained"),
+        _labelled("s", "r-3", 0, failed=1, j1="answered", j2="answered"),
+        _labelled("s", "r-4", 0, failed=1),                                    # сбой без меток — тоже худшее
+        _labelled("s", "r-5", 0),
+    ] + [_labelled("t", f"r-{j}", 0, j1="answered", j2="answered") for j in range(1, 6)]
+    table = st.build_item_table(rows)
+    s, nan = table.values["s"], np.nan
+    np.testing.assert_array_equal(s["one_minus_far_jury"], [0.5, 0, 0, nan, nan, nan, nan, nan, nan])
+    np.testing.assert_array_equal(s["ar_jury"], [nan, nan, nan, nan, 0.5, 1, 0, 0, nan])
+    np.testing.assert_array_equal(s["one_minus_far_strict"], [1, 1, 0, 1, nan, nan, nan, nan, nan])
+    np.testing.assert_array_equal(s["ar_strict"], [nan, nan, nan, nan, 0, 1, 0, 0, 0])
+    np.testing.assert_array_equal(table.values["t"]["ar_jury"], [nan] * 4 + [0] * 5)
+    # значения 0.5 — не бинарная метрика: критерий устойчивости Уилкоксона, а не Мак-Немара
+    assert not {"ar_jury", "one_minus_far_jury"} & st.BINARY_METRICS
+    pair = st._pair(table, st.SharedBootstrap(table.n_pos, table.n_neg, 200, 1), "s", "t", "ar_jury", 0.05)
+    assert pair["robust_test"] == "wilcoxon_zsplit" and pair["n"] == 4
+    assert pair["delta"] == pytest.approx(0.375)
+
+
+def test_jury_refusal_summary_and_sensitivity_variant(stats_setup):
+    """Сводка и numbers.tex несут ar_jury и one_minus_far_jury; вариант refusal_jury подставляет их в Q, поэтому
+    вклады AR и 1 − FAR меняются только в сравнениях с Sumi, у которой метки жюри расходятся с детектором."""
+    tmp, make_config = stats_setup
+    path = make_config("jury.yaml")
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["sensitivity"] = {"variants": ["refusal_jury"]}
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    out = tmp / "jury"
+    st.main(["--config", str(path), "--out-dir", str(out), "--provisional"])
+
+    test_rows = [r for r in synthetic_rows() if r["split"] == "test"]
+
+    def expected(sid, ans):
+        refusal, values = ("not_attempted" if ans else "abstained"), []
+        for r in test_rows:
+            if r["system_id"] == sid and r["answerable"] == ans:
+                labels = [x for x in (r["judge_label_j1"], r["judge_label_j2"]) if x]
+                share = sum(x == refusal for x in labels) / len(labels)
+                values.append(0.0 if r["failed"] else (1 - share if ans else share))
+        return sum(values) / len(values)
+
+    summary = {(r["system_id"], r["metric"]): r for r in _read(out / "system_summary.csv")}
+    for sid in SKILL:
+        ar, omf = summary[(sid, "ar_jury")], summary[(sid, "one_minus_far_jury")]
+        assert int(ar["n"]) + int(ar["n_na"]) == 8 and int(omf["n"]) + int(omf["n_na"]) == 36
+        assert float(ar["mean"]) == pytest.approx(expected(sid, 0), abs=1e-6)
+        assert float(omf["mean"]) == pytest.approx(expected(sid, 1), abs=1e-6)
+        assert ar["ci_low"] and ar["k"] == ar["wilson_low"] == omf["k"] == omf["wilson_high"] == ""   # не доли 0/1
+        if sid != "sumi__corpus":                                       # метки совпадают с детектором
+            assert (ar["mean"], omf["mean"]) == (summary[(sid, "ar")]["mean"], summary[(sid, "one_minus_far")]["mean"])
+    assert float(summary[("sumi__corpus", "ar_jury")]["mean"]) > float(summary[("sumi__corpus", "ar")]["mean"])
+
+    main = {(r["branch"], r["family"], r["system_x"], r["system_y"], r["metric"]): r
+            for r in _read(out / "comparisons_provisional.csv")}
+    sens = _read(out / "sensitivity_provisional.csv")
+    assert {r["variant"] for r in sens} == {"refusal_jury"} and len(sens) == len(main)
+    for r in sens:
+        m = main[(r["branch"], r["family"], r["system_x"], r["system_y"], r["metric"])]
+        if r["metric"] != "q":
+            assert (r["delta"], r["ci_low"], r["ci_high"]) == (m["delta"], m["ci_low"], m["ci_high"])  # та же метрика
+        elif "sumi__corpus" in (r["system_x"], r["system_y"]):
+            assert float(r["dq_ar"]) != pytest.approx(float(m["dq_ar"]))
+            assert float(r["dq_one_minus_far"]) != pytest.approx(float(m["dq_one_minus_far"]))
+            parts = sum(float(r[c]) for c in ("dq_primary", "dq_one_minus_far", "dq_cr_id", "dq_ar"))
+            assert parts == pytest.approx(float(r["delta"]), abs=1e-5)
+        else:
+            assert (r["delta"], r["dq_ar"], r["dq_one_minus_far"]) == (m["delta"], m["dq_ar"], m["dq_one_minus_far"])
+    assert {r["family"] for r in sens if r["metric"] == "q" and "sumi__corpus" in (r["system_x"], r["system_y"])} \
+        == {"C1", "S"}
+
+    mt.make_tables(cfg, out, figures_dir=None, registry=[])
+    numbers = (out / "numbers.tex").read_text(encoding="utf-8")
+    assert r"\csname resnum@sum/sumi__corpus/ar_jury\endcsname{87{,}5}" in numbers
+    assert "resnum@sum/f_0__alpha/one_minus_far_jury/ci" in numbers and "resnum@famprov/refusal_jury/" in numbers

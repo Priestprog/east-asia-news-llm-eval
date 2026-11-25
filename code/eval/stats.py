@@ -253,7 +253,8 @@ def mcnemar_exact(x: Sequence[float], y: Sequence[float]) -> float:
 
 BINARY_METRICS = frozenset({"em", "ar", "one_minus_far", "abstained", "failed", "refusal_strict", "refusal_soft",
                             "ar_strict", "one_minus_far_strict"})
-"""Метрики с поточечными значениями из $\\{0, 1\\}$: для них критерий устойчивости — Мак-Немар, интервал — также Уилсона."""
+"""Метрики с поточечными значениями из $\\{0, 1\\}$: для них критерий устойчивости — Мак-Немар, интервал — также Уилсона.
+Доли по меткам жюри ``ar_jury`` и ``one_minus_far_jury`` сюда не входят: при расхождении судей они равны 0.5."""
 
 
 def paired_comparison(
@@ -737,11 +738,17 @@ DEFAULT_CONFIG = "code/configs/stats.yaml"
 ITEM_METRICS = ("m_corr", "m_corr_j1", "m_corr_j2", "em", "f1", "cp_id", "cr_id", "cr_id_source",
                 "one_minus_far", "ar", "failed", "abstained", "refusal_strict", "refusal_soft")
 """Числовые столбцы ``per_item_scores.csv``, которые читает ``make stats``."""
+JUDGE_LABEL_COLUMNS = ("judge_label_j1", "judge_label_j2")
+"""Метки судей J1 и J2 в ``per_item_scores.csv`` (строки; пусто — у судьи нет метки)."""
+JURY_REFUSAL_LABEL = {1: "not_attempted", 0: "abstained"}
+r"""Метка отказа судьи по ``answerable``: ``not_attempted`` в задаче ``correctness`` ($G^+$), ``abstained`` в задаче
+``abstention`` ($G^{\bot}$; ``code.eval.judge``)."""
 INFO_COLUMNS = ("display", "family", "kind", "mode", "model_id")
-NEG_METRICS = frozenset({"ar", "ar_strict"})
+NEG_METRICS = frozenset({"ar", "ar_strict", "ar_jury"})
 ALL_METRICS = frozenset({"failed", "abstained", "refusal_strict", "refusal_soft"})
 SUMMARY_METRICS = ("m_corr", "m_corr_j1", "m_corr_j2", "em", "f1", "cp_id", "cr_id", "cr_id_source",
-                   "one_minus_far", "ar", "failed", "abstained", "refusal_strict", "refusal_soft")
+                   "one_minus_far", "ar", "one_minus_far_jury", "ar_jury", "failed", "abstained", "refusal_strict",
+                   "refusal_soft")
 COMPONENT_COLUMNS = ("primary", "one_minus_far", "cr_id", "ar")
 BRANCHES = ("m_corr", "f1")
 VARIANTS = ("without_pilot", "without_agentworld", "jury_J1", "jury_J2", "q_without_cr_id", "q_without_ar",
@@ -766,11 +773,36 @@ class ItemTable:
         return sorted(self.values)
 
 
+def _jury_refusal_share(row: Mapping[str, str]) -> float | None:
+    r"""Доля судей, назвавших ответ отказом (метка ``JURY_REFUSAL_LABEL`` страты строки), среди судей с меткой
+    (``JUDGE_LABEL_COLUMNS``): 0, 0.5 или 1 при двух судьях; ``None``, если меток нет."""
+    refusal = JURY_REFUSAL_LABEL[int(float(row["answerable"]))]
+    labels = [label for label in (str(row.get(c) or "").strip() for c in JUDGE_LABEL_COLUMNS) if label]
+    if not labels:
+        return None
+    return sum(label == refusal for label in labels) / len(labels)
+
+
+def _refusal_columns(refused, failed, n_pos: int):
+    r"""$1 - \mathrm{FAR}$ на $G^+$ и $\mathrm{AR}$ на $G^{\bot}$ по поточечной доле отказа ``refused`` (вопросы — в
+    порядке ``ItemTable``, первые ``n_pos`` — $G^+$): сбой (``failed`` = 1) — худшее значение 0 в обоих столбцах
+    (ADR-033a, п. 5), иначе NA в ``refused`` остаётся NA; вне своей страты — NA."""
+    import numpy as np
+
+    omf = np.where(failed == 1, 0.0, 1.0 - refused)
+    ar = np.where(failed == 1, 0.0, refused)
+    omf[n_pos:] = np.nan
+    ar[:n_pos] = np.nan
+    return omf, ar
+
+
 def build_item_table(rows: Iterable[Mapping[str, str]], split: str = "test",
                      exclude_positions: Iterable[str] = ()) -> ItemTable:
     r"""Таблица из строк ``per_item_scores.csv``: фильтр по ``split`` (``all`` — без фильтра; строки без ``split``
-    сохраняются), исключение позиций, роли $G^+$/$G^{\bot}$ по ``answerable``; производные индикаторы
-    строгого детектора отказа ``one_minus_far_strict`` и ``ar_strict`` (сбой — худшее значение)."""
+    сохраняются), исключение позиций, роли $G^+$/$G^{\bot}$ по ``answerable``; производные столбцы отказа
+    (``_refusal_columns``, сбой — худшее значение): по строгому детектору — индикаторы ``one_minus_far_strict`` и
+    ``ar_strict``, по меткам жюри — ``one_minus_far_jury`` и ``ar_jury`` (доля судей с меткой отказа
+    ``_jury_refusal_share``: 0, 0.5 или 1; без меток — NA)."""
     import numpy as np
 
     excluded = set(exclude_positions)
@@ -786,6 +818,7 @@ def build_item_table(rows: Iterable[Mapping[str, str]], split: str = "test",
     universe = pos + neg
     index = {p: j for j, p in enumerate(universe)}
     values: dict[str, dict] = {}
+    jury: dict[str, object] = {}
     info: dict[str, dict] = {}
     seen: set[tuple[str, str]] = set()
     for r in kept:
@@ -795,21 +828,21 @@ def build_item_table(rows: Iterable[Mapping[str, str]], split: str = "test",
             raise ValueError(f"повтор строки (система, позиция) {key}")
         seen.add(key)
         arrays = values.setdefault(sid, {m: np.full(len(universe), np.nan) for m in ITEM_METRICS})
+        refused = jury.setdefault(sid, np.full(len(universe), np.nan))
         info.setdefault(sid, {c: (r.get(c) or "") for c in INFO_COLUMNS})
         j = index[r["position_id"]]
         for m in ITEM_METRICS:
             v = r.get(m)
             if v not in (None, ""):
                 arrays[m][j] = float(v)
-    for arrays in values.values():
+        share = _jury_refusal_share(r)
+        if share is not None:
+            refused[j] = share
+    for sid, arrays in values.items():
         failed = arrays["failed"]
-        strict = arrays["refusal_strict"]
-        omf = np.where(failed == 1, 0.0, 1.0 - strict)
-        ar = np.where(failed == 1, 0.0, strict)
-        omf[len(pos):] = np.nan
-        ar[:len(pos)] = np.nan
-        arrays["one_minus_far_strict"] = omf
-        arrays["ar_strict"] = ar
+        arrays["one_minus_far_strict"], arrays["ar_strict"] = _refusal_columns(arrays["refusal_strict"], failed,
+                                                                               len(pos))
+        arrays["one_minus_far_jury"], arrays["ar_jury"] = _refusal_columns(jury[sid], failed, len(pos))
     return ItemTable(universe, len(pos), len(neg), values, info)
 
 
@@ -977,7 +1010,9 @@ def build_variants(cfg: dict, pilot_ids: Iterable[str] | None) -> list[Variant]:
     r"""Основной анализ ``main`` и варианты из ``sensitivity.variants``: без вопросов пилота 12.11, без AgentWorld,
     только J1 / только J2, $Q$ без $\mathrm{CR}_{\mathrm{id}}$ / без $\mathrm{AR}$, только строгий детектор отказа;
     ``prereg_cutoff`` — $\mathcal{L}$ по исходному правилу ADR-033a, п. 1 (ADR-033c): системы моделей, установленных
-    после срока, исключаются по выражению ``sensitivity.prereg_cutoff_pattern`` (только если вариант указан явно)."""
+    после срока, исключаются по выражению ``sensitivity.prereg_cutoff_pattern`` (только если вариант указан явно);
+    ``refusal_jury`` — $\mathrm{AR}$ и $1 - \mathrm{FAR}$ в $Q$ по меткам жюри ``ar_jury``, ``one_minus_far_jury``
+    (тоже только если вариант указан явно)."""
     sens = cfg.get("sensitivity") or {}
     names = sens.get("variants", list(VARIANTS))
     out = [Variant("main")]
@@ -1004,6 +1039,9 @@ def build_variants(cfg: dict, pilot_ids: Iterable[str] | None) -> list[Variant]:
         elif name == "refusal_strict":
             out.append(Variant(name, component_map=(("one_minus_far", "one_minus_far_strict"),
                                                     ("ar", "ar_strict"))))
+        elif name == "refusal_jury":
+            out.append(Variant(name, component_map=(("one_minus_far", "one_minus_far_jury"),
+                                                    ("ar", "ar_jury"))))
         else:
             raise ValueError(f"неизвестный вариант чувствительности: {name}")
     return out
