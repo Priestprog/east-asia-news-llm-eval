@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import re
 from pathlib import Path
@@ -470,7 +471,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 mdd: Sequence[Mapping], validation: Sequence[Mapping], provisional: bool,
                 labels: Labels, m_prime: Mapping[str, bool] | None = None,
                 weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = (),
-                judges: Sequence[Mapping] = ()) -> str:
+                judges: Sequence[Mapping] = (), hv_summary: Mapping | None = None,
+                h5_rows: Sequence[Mapping] = ()) -> str:
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
@@ -483,7 +485,10 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     (``sumi_diagnostics.csv``, ``code.eval.sumi_diagnostics``: доли ``…_share`` — в процентах, ``mean_…`` — с одним
     знаком, остальное — счётчики); ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
     ``code.eval.judge_summary``: доли ``…_share`` — в процентах, $\kappa$, $r_S$ и средний модуль разности баллов — с
-    двумя знаками, остальное — счётчики).
+    двумя знаками, остальное — счётчики); человеческая валидация (``validation_summary.json`` и
+    ``validation_h5.csv``, ``code.eval.validate_metrics``): ``hv/n/<величина>``, ``hv/alpha/<шкала>``,
+    ``hv/h4/<метрика>/holds|rs_all|ci_all|rs_called|ci_called``, ``hv/h5/<судья>/holds``, ``hv/primary`` (подпись
+    первичной метрики), ``hv/h5/<судья>/<множество>/<система>/diff|ci|within``.
     До ADR-034 ключи сравнений и семей начинаются с ``cmpprov``, ``estprov``, ``famprov``, ``mddprov``."""
     entries: dict[str, str] = {}
     suffix = "prov" if provisional else ""
@@ -585,6 +590,28 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
             put(key, fmt_num(value, 2))
         else:
             put(key, str(value) if value not in (None, "") else fmt_num(None))
+    if hv_summary:
+        for k, v in (hv_summary.get("n") or {}).items():
+            put(f"hv/n/{k}", fmt_num(v, 1, 100) if k.startswith("share") else str(v))
+        for scale, v in (hv_summary.get("alpha_h") or {}).items():
+            put(f"hv/alpha/{scale}", fmt_num(v, 2))
+        for metric, h in (hv_summary.get("h4") or {}).items():
+            key = f"hv/h4/{metric}"
+            put(f"{key}/holds", "да" if h.get("holds") else "нет")
+            put(f"{key}/rs_all", fmt_num(h.get("r_s_all"), 2))
+            put(f"{key}/rs_called", fmt_num(h.get("r_s_called"), 2))
+            for name in ("all", "called"):
+                ci = h.get(f"ci_{name}") or [None, None]
+                put(f"{key}/ci_{name}", fmt_ci(ci[0], ci[1], 2, signed=False))
+        for name, h in (hv_summary.get("h5") or {}).items():
+            put(f"hv/h5/{name}/holds", "да" if h.get("holds") else "нет")
+        primary = hv_summary.get("primary")
+        put("hv/primary", VALIDATION_LABELS.get(str(primary), latex_escape(str(primary))) if primary else fmt_num(None))
+    for r in h5_rows:
+        key = f"hv/h5/{r['judge']}/{r['subset']}/{r['system_id']}"
+        put(f"{key}/diff", fmt_signed(r.get("diff_vs_others")))
+        put(f"{key}/ci", fmt_ci(r.get("diff_ci_low"), r.get("diff_ci_high")))
+        put(f"{key}/within", "да" if str(r.get("within_margin")).lower() in ("1", "true") else "нет")
     lines = [
         "% Сгенерировано python -m code.eval.make_tables из CSV в results/tables/; не править вручную.",
         f"% Режим сравнений: {'предварительный (до ADR-034)' if provisional else 'окончательный'}.",
@@ -763,6 +790,9 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     weights = _optional(tables_dir / "q_weights.csv")
     diagnostics = _optional(tables_dir / "sumi_diagnostics.csv")
     judges = _optional(tables_dir / "judge_summary.csv")
+    hv_path = tables_dir / "validation_summary.json"
+    hv_summary = json.loads(hv_path.read_text(encoding="utf-8")) if hv_path.exists() else None
+    h5_rows = _optional(tables_dir / "validation_h5.csv")
     validation, m_prime = load_validation(tables_dir)
     written: list[Path] = []
 
@@ -777,7 +807,8 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     if validation:
         write("tab_validation.tex", validation_table(validation, m_prime))
     write("numbers.tex", numbers_tex(summary, comparisons, decisions, families, ranks, decomposition, mdd,
-                                     validation, provisional, labels, m_prime, weights, diagnostics, judges))
+                                     validation, provisional, labels, m_prime, weights, diagnostics, judges,
+                                     hv_summary, h5_rows))
     if figures_dir is not None:
         written += plot_comparisons(decisions, labels, Path(figures_dir) / f"eval_comparisons{suffix}", provisional)
         q_branch, _ = _q_branch(cfg, _summary_index(summary)[0])

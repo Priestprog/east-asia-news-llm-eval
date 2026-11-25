@@ -531,6 +531,16 @@ def test_latex_tables_from_csv(stats_setup):
     (out / "judge_summary.csv").write_text(
         "judge_id,quantity,value\nJ2,text_parsed_share,1.0\njury,correctness_cohen_kappa,0.763441\n"
         "J1,rel_n,218\n", encoding="utf-8")
+    (out / "validation_summary.json").write_text(json.dumps({
+        "n": {"pairs_all": 400, "share_by_construction": 0.4125},
+        "alpha_h": {"ordinal3": 0.7123, "nominal4": 0.65},
+        "h4": {"judge_corr": {"r_s_all": 0.81, "ci_all": [0.75, 0.86], "r_s_called": 0.55,
+                                "ci_called": [0.41, 0.66], "holds": True}},
+        "h5": {"jury": {"holds": False, "sets": {"all": False}}}, "primary": "judge_corr"}),
+        encoding="utf-8")
+    (out / "validation_h5.csv").write_text(
+        "judge,subset,system_id,diff_vs_others,diff_ci_low,diff_ci_high,within_margin\n"
+        "jury,all,sumi__corpus,0.121,0.05,0.19,0\n", encoding="utf-8")
     registry = [{"id": DS, "display": "DeepSeek"}]
     written = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     first = {p.name: p.read_bytes() for p in written}
@@ -569,6 +579,15 @@ def test_latex_tables_from_csv(stats_setup):
     assert r"\csname resnum@judge/J2/text_parsed_share\endcsname{100{,}0}" in numbers
     assert r"\csname resnum@judge/jury/correctness_cohen_kappa\endcsname{0{,}76}" in numbers
     assert r"\csname resnum@judge/J1/rel_n\endcsname{218}" in numbers
+    assert r"\csname resnum@hv/n/pairs_all\endcsname{400}" in numbers
+    assert r"\csname resnum@hv/n/share_by_construction\endcsname{41{,}2}" in numbers
+    assert r"\csname resnum@hv/alpha/ordinal3\endcsname{0{,}71}" in numbers
+    assert r"\csname resnum@hv/h4/judge_corr/holds\endcsname{да}" in numbers
+    assert r"\csname resnum@hv/h4/judge_corr/ci_called\endcsname{[0{,}41; 0{,}66]}" in numbers
+    assert r"\csname resnum@hv/h5/jury/holds\endcsname{нет}" in numbers
+    assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} (жюри)}" in numbers
+    assert r"\csname resnum@hv/h5/jury/all/sumi__corpus/within\endcsname{нет}" in numbers
+    assert r"\csname resnum@hv/h5/jury/all/sumi__corpus/diff\endcsname{\ensuremath{+0{,}121}}" in numbers
     assert r"\csname resnum@diag/sumi/query_differ_share\endcsname{\ensuremath{\NA}}" in numbers
     again = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     assert {p.name: p.read_bytes() for p in again} == first
