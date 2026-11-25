@@ -39,7 +39,7 @@ HEADERS = {
     "cr_id": r"$\CR_{\mathrm{id}}$", "cr_id_source": r"$\CR_{\mathrm{id}}^{\mathrm{src}}$", "ar": r"$\AR$",
     "one_minus_far": r"$1-\FAR$", "failed": "сбои",
 }
-MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "кэш выдачи, топ-5", "f_star__": "оракул"}
+MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "с выдачей, топ-5", "f_star__": "оракул"}
 MODE_SYMBOLS = {"f_0__": r"$f_0$", "f_rho__": r"$f_\rho$", "f_star__": r"$f_\star$"}
 """Режимы обозначениями статьи: подписи сравнений и рисунков (matplotlib понимает эту запись)."""
 SYSTEM_LABELS = {

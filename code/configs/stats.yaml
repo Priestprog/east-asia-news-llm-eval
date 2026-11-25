@@ -72,7 +72,7 @@ tables:
   main_columns: [q, m_corr, em, f1, cp_id, cr_id, ar, one_minus_far]
   mode_labels:
     f_0__: без поиска
-    f_rho__: кэш выдачи, топ-5
+    f_rho__: с выдачей, топ-5
     f_star__: оракул
   system_labels:
     sumi__corpus: [Sumi, без поиска]
