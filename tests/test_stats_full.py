@@ -525,6 +525,9 @@ def test_latex_tables_from_csv(stats_setup):
         "m_corr,all,0.71,0.62,0.78,300,1\nm_corr,judge_called,0.55,0.41,0.66,160,1\n"
         "f1,all,0.48,0.37,0.58,300,0\nf1,judge_called,0.31,0.15,0.45,160,0\n"
         "ceiling,all,0.83,0.77,0.88,300,\n", encoding="utf-8")
+    (out / "sumi_diagnostics.csv").write_text(
+        "system_id,quantity,value\nsumi__web,web_nonempty_share,0.742188\nsumi__web,mean_n_web,3.5\n"
+        "sumi,query_differ,250\nsumi,query_differ_share,\n", encoding="utf-8")
     registry = [{"id": DS, "display": "DeepSeek"}]
     written = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     first = {p.name: p.read_bytes() for p in written}
@@ -556,6 +559,10 @@ def test_latex_tables_from_csv(stats_setup):
     assert "resnum@cmp/m_corr/C1/sumi__corpus/" in numbers and "cmpprov" not in numbers
     assert "resnum@fam/main/m_corr/H3/k" in numbers
     assert "resnum@qw/m_corr/dirichlet/kept" in numbers and "resnum@qw/f1/without_ar/leader" in numbers
+    assert r"\csname resnum@diag/sumi__web/web_nonempty_share\endcsname{74{,}2}" in numbers
+    assert r"\csname resnum@diag/sumi__web/mean_n_web\endcsname{3{,}5}" in numbers
+    assert r"\csname resnum@diag/sumi/query_differ\endcsname{250}" in numbers
+    assert r"\csname resnum@diag/sumi/query_differ_share\endcsname{\ensuremath{\NA}}" in numbers
     again = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     assert {p.name: p.read_bytes() for p in again} == first
 

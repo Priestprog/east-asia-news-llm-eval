@@ -469,7 +469,7 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 families: Sequence[Mapping], ranks: Sequence[Mapping], decomposition: Sequence[Mapping],
                 mdd: Sequence[Mapping], validation: Sequence[Mapping], provisional: bool,
                 labels: Labels, m_prime: Mapping[str, bool] | None = None,
-                weights: Sequence[Mapping] = ()) -> str:
+                weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = ()) -> str:
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
@@ -477,7 +477,9 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     ``rank/<метрика>/<система>/lo|hi``; ``dec/<ветвь>/<metric|q>/<вклад>/<x>/delta|ci``;
     ``mdd/<ветвь>/<семья>/<metric|q>/pp|holmpp`` (процентные пункты); ``val/<метрика>[/<подмножество>]/rs|ci|passed``,
     ``val/<метрика>/mprime``, ``val/ceiling/<подмножество>/rs|ci``; ``qw/<ветвь>/<вариант>/leader|kept|tau``
-    (``q_weights.csv``: ``kept`` — да/нет, у ``dirichlet`` — процент выборок).
+    (``q_weights.csv``: ``kept`` — да/нет, у ``dirichlet`` — процент выборок); ``diag/<система>/<величина>``
+    (``sumi_diagnostics.csv``, ``code.eval.sumi_diagnostics``: доли ``…_share`` — в процентах, ``mean_…`` — с одним
+    знаком, остальное — счётчики).
     До ADR-034 ключи сравнений и семей начинаются с ``cmpprov``, ``estprov``, ``famprov``, ``mddprov``."""
     entries: dict[str, str] = {}
     suffix = "prov" if provisional else ""
@@ -561,6 +563,14 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
             put(f"{key}/kept", fmt_num(r.get("leader_kept"), 1, 100))
         else:
             put(f"{key}/kept", "да" if r.get("leader_kept") == "1" else "нет")
+    for r in diagnostics:
+        key, value = f"diag/{r['system_id']}/{r['quantity']}", r.get("value")
+        if r["quantity"].endswith("_share"):
+            put(key, fmt_num(value, 1, 100))
+        elif r["quantity"].startswith("mean_"):
+            put(key, fmt_num(value, 1))
+        else:
+            put(key, str(value) if value not in (None, "") else fmt_num(None))
     lines = [
         "% Сгенерировано python -m code.eval.make_tables из CSV в results/tables/; не править вручную.",
         f"% Режим сравнений: {'предварительный (до ADR-034)' if provisional else 'окончательный'}.",
@@ -737,6 +747,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     ranks = _optional(tables_dir / "rank_intervals.csv")
     decomposition = _optional(tables_dir / "decomposition.csv")
     weights = _optional(tables_dir / "q_weights.csv")
+    diagnostics = _optional(tables_dir / "sumi_diagnostics.csv")
     validation, m_prime = load_validation(tables_dir)
     written: list[Path] = []
 
@@ -751,7 +762,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     if validation:
         write("tab_validation.tex", validation_table(validation, m_prime))
     write("numbers.tex", numbers_tex(summary, comparisons, decisions, families, ranks, decomposition, mdd,
-                                     validation, provisional, labels, m_prime, weights))
+                                     validation, provisional, labels, m_prime, weights, diagnostics))
     if figures_dir is not None:
         written += plot_comparisons(decisions, labels, Path(figures_dir) / f"eval_comparisons{suffix}", provisional)
         q_branch, _ = _q_branch(cfg, _summary_index(summary)[0])
