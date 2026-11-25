@@ -156,16 +156,20 @@ models:
       concurrency: 4
       extra_body: {chat_template_kwargs: {enable_thinking: false}}   # как у Gemma-4-31B
 
-  - id: GLM-4.6V-Flash-Q8_0
+  # Остальные семь установлены разработчиком ИВ РАН 25.11 около 22:00, после срока правила членства (ADR-033a,
+  # п. 1: 25.11, 18:00), и не в квантованиях листа установки: BF16 или F16 вместо Q8_0 у пяти моделей на 8–10 млрд
+  # параметров, UD-Q5_K_XL вместо Q6_K у GLM-4.7-Flash; у T-pro-it-2.1 — Q5_K_M, как в листе. Оцениваются в том
+  # виде, в каком установлены (отклонение от листа установки).
+  - id: GLM-4.6V-Flash-BF16
     display: GLM-4.6V-Flash
     family: Zhipu
     backbone: GLM
     hf: https://huggingface.co/zai-org/GLM-4.6V-Flash
-    gguf: {repo: unsloth/GLM-4.6V-Flash-GGUF, file: GLM-4.6V-Flash-Q8_0.gguf, size_gb: 10.0}
-    quantization: Q8_0
+    gguf: {repo: unsloth/GLM-4.6V-Flash-GGUF, file: GLM-4.6V-Flash-BF16.gguf, size_gb: null}
+    quantization: BF16
     status: new
     thinking: hybrid
-    path_regex: '(?i)(?:^|/)GLM-4\.6V-Flash-Q8_0(?:-\d{5}-of-\d{5})?\.gguf$'
+    path_regex: '(?:^|/)GLM-4\.6V-Flash-BF16\.gguf$'
     overrides:
       max_tokens: 8192
       timeout_s: 600
@@ -181,85 +185,85 @@ models:
     quantization: Q5_K_M
     status: new
     thinking: none
-    path_regex: '(?i)(?:^|/)T-pro-it-2\.1-Q5_K_M(?:-\d{5}-of-\d{5})?\.gguf$'
+    path_regex: '(?:^|/)T-pro-it-2\.1-Q5_K_M\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240
       concurrency: 1                # -c 16384 -np 1
 
-  - id: GLM-4.7-Flash-Q6_K
+  - id: GLM-4.7-Flash-UD-Q5_K_XL
     display: GLM-4.7-Flash
     family: Zhipu
     backbone: GLM
     hf: https://huggingface.co/zai-org/GLM-4.7-Flash
-    gguf: {repo: unsloth/GLM-4.7-Flash-GGUF, file: GLM-4.7-Flash-Q6_K.gguf, size_gb: 24.7}
-    quantization: Q6_K
+    gguf: {repo: unsloth/GLM-4.7-Flash-GGUF, file: GLM-4.7-Flash-UD-Q5_K_XL.gguf, size_gb: null}
+    quantization: UD-Q5_K_XL
     status: new
     thinking: hybrid
-    path_regex: '(?:^|/)GLM-4\.7-Flash-Q6_K\.gguf$'
+    path_regex: '(?:^|/)GLM-4\.7-Flash-UD-Q5_K_XL\.gguf$'
     overrides:
       max_tokens: 8192
       timeout_s: 600
       concurrency: 1                # -c 16384 -np 1
       extra_body: {chat_template_kwargs: {enable_thinking: true}}
 
-  - id: DeepSeek-R1-0528-Qwen3-8B-Q8_0
+  - id: DeepSeek-R1-0528-Qwen3-8B-BF16
     display: DeepSeek-R1-0528-Qwen3-8B
     family: DeepSeek
     backbone: Qwen
     hf: https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
-    gguf: {repo: unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF, file: DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf, size_gb: 8.7}
-    quantization: Q8_0
+    gguf: {repo: unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF, file: DeepSeek-R1-0528-Qwen3-8B-BF16.gguf, size_gb: null}
+    quantization: BF16
     status: new
     thinking: always
-    path_regex: '(?:^|/)DeepSeek-R1-0528-Qwen3-8B-Q8_0\.gguf$'
+    path_regex: '(?:^|/)DeepSeek-R1-0528-Qwen3-8B-BF16\.gguf$'
     overrides:
       max_tokens: 8192
       timeout_s: 600
       concurrency: 4
 
-  - id: Qwen3.5-9B-Q8_0
+  - id: Qwen3.5-9B-BF16
     display: Qwen3.5-9B
     family: Qwen
     backbone: Qwen
     hf: https://huggingface.co/Qwen/Qwen3.5-9B
-    gguf: {repo: unsloth/Qwen3.5-9B-GGUF, file: Qwen3.5-9B-Q8_0.gguf, size_gb: 9.5}
-    quantization: Q8_0
+    gguf: {repo: unsloth/Qwen3.5-9B-GGUF, file: Qwen3.5-9B-BF16.gguf, size_gb: null}
+    quantization: BF16
     status: new
     thinking: hybrid
-    path_regex: '(?:^|/)Qwen3\.5-9B-Q8_0\.gguf$'
+    path_regex: '(?:^|/)Qwen3\.5-9B-BF16\.gguf$'
     overrides:
       max_tokens: 8192
       timeout_s: 600
       concurrency: 4
       extra_body: {chat_template_kwargs: {enable_thinking: true}}
 
-  - id: YandexGPT-5-Lite-8B-instruct.Q8_0
+  - id: YandexGPT-5-Lite-8B-instruct.f16
     display: YandexGPT-5-Lite-8B
     family: Yandex
     backbone: YandexGPT
     hf: https://huggingface.co/yandex/YandexGPT-5-Lite-8B-instruct
-    gguf: {repo: mradermacher/YandexGPT-5-Lite-8B-instruct-GGUF, file: YandexGPT-5-Lite-8B-instruct.Q8_0.gguf, size_gb: 8.5}
-    quantization: Q8_0
+    gguf: {repo: mradermacher/YandexGPT-5-Lite-8B-instruct-GGUF, file: YandexGPT-5-Lite-8B-instruct.f16.gguf, size_gb: null}
+    quantization: F16
     status: new
     thinking: none
-    path_regex: '(?:^|/)YandexGPT-5-Lite-8B-instruct\.Q8_0\.gguf$'
+    path_regex: '(?:^|/)YandexGPT-5-Lite-8B-instruct\.f16\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240
       concurrency: 4
       merge_system: true            # шаблон модели отбрасывает системную реплику
 
-  - id: GigaChat3.1-10B-A1.8B-q8_0
+  - id: GigaChat3.1-10B-A1.8B-bf16
     display: GigaChat3.1-10B-A1.8B
     family: Sber
     backbone: GigaChat
     hf: https://huggingface.co/ai-sage/GigaChat3.1-10B-A1.8B
-    gguf: {repo: ai-sage/GigaChat3.1-10B-A1.8B-GGUF, file: GigaChat3.1-10B-A1.8B-q8_0.gguf, size_gb: 11.35}
-    quantization: Q8_0
+    gguf: {repo: ai-sage/GigaChat3.1-10B-A1.8B-GGUF, file: GigaChat3.1-10B-A1.8B-bf16.gguf, size_gb: null}
+    quantization: BF16
     status: new
     thinking: none
-    path_regex: '(?:^|/)GigaChat3\.1-10B-A1\.8B-q8_0\.gguf$'
+    path_regex: '(?:^|/)GigaChat3\.1-10B-A1\.8B-bf16\.gguf$'
     overrides:
       max_tokens: 1024
       timeout_s: 240

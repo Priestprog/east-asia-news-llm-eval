@@ -169,13 +169,16 @@ def test_model_matches_never_accepts_finetune_or_other_quantization():
     assert not model_matches("/models/hf/Qwen-AgentWorld-35B-A3B-Q8_0.gguf", "Qwen-AgentWorld-35B-A3B",
                              agent["path_regex"])
     # регистр имени файла не меняет модель; идентификатор llama-swap в ответе принимается как есть
-    giga = registry["GigaChat3.1-10B-A1.8B-q8_0"]
-    assert model_matches("/models/hf/GigaChat3.1-10B-A1.8B-Q8_0.gguf", "GigaChat3.1-10B-A1.8B-q8_0", giga["path_regex"])
+    giga = registry["GigaChat3.1-10B-A1.8B-bf16"]
+    assert model_matches("/models/hf/GigaChat3.1-10B-A1.8B-BF16.gguf", "GigaChat3.1-10B-A1.8B-bf16", giga["path_regex"])
+    assert not model_matches("/models/hf/GigaChat3.1-10B-A1.8B-q8_0.gguf", "GigaChat3.1-10B-A1.8B-bf16",
+                             giga["path_regex"])
     assert model_matches("Qwen3.8-27B", "Qwen3.8-27B", qwen["path_regex"])
     # часть разбитого файла весов — тот же файл; часть другого квантования — нет
-    glm = registry["GLM-4.7-Flash-Q6_K"]
-    assert model_matches("/models/hf/GLM-4.7-Flash-Q6_K-00001-of-00002.gguf", "GLM-4.7-Flash-Q6_K", glm["path_regex"])
-    assert not model_matches("/models/hf/GLM-4.7-Flash-Q4_K_M-00001-of-00002.gguf", "GLM-4.7-Flash-Q6_K",
+    glm = registry["GLM-4.7-Flash-UD-Q5_K_XL"]
+    assert model_matches("/models/hf/GLM-4.7-Flash-UD-Q5_K_XL-00001-of-00002.gguf", "GLM-4.7-Flash-UD-Q5_K_XL",
+                         glm["path_regex"])
+    assert not model_matches("/models/hf/GLM-4.7-Flash-Q6_K-00001-of-00002.gguf", "GLM-4.7-Flash-UD-Q5_K_XL",
                              glm["path_regex"])
 
 
@@ -354,15 +357,16 @@ def test_registry_overrides_match_plan():
             assert ov["extra_body"] == {"chat_template_kwargs": {"enable_thinking": True}}
         if e["backbone"] == "Gemma":  # шаблон сервера включает рассуждение по умолчанию — выключено явно
             assert ov["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
-        expected_conc = {"GLM-4.7-Flash-Q6_K": 1, "T-pro-it-2.1-Q5_K_M": 1}.get(model_id, 4)
+        expected_conc = {"GLM-4.7-Flash-UD-Q5_K_XL": 1, "T-pro-it-2.1-Q5_K_M": 1}.get(model_id, 4)
         assert ov["concurrency"] == expected_conc
         assert model_matches(f"/models/hf/{e['gguf']['file']}", model_id, e["path_regex"])
         assert not model_matches("/models/hf/Something-Else-Q8_0.gguf", model_id, e["path_regex"])
     hybrid = {m for m in models if registry[m]["thinking"] == "hybrid"}
-    assert hybrid == {"Qwen3.8-27B", "Qwen3.6-27B-Q6_K", "Qwen3.5-9B-Q8_0", "GLM-4.7-Flash-Q6_K", "GLM-4.6V-Flash-Q8_0"}
+    assert hybrid == {"Qwen3.8-27B", "Qwen3.6-27B-Q6_K", "Qwen3.5-9B-BF16", "GLM-4.7-Flash-UD-Q5_K_XL",
+                      "GLM-4.6V-Flash-BF16"}
     assert not any("gpt-oss" in m for m in registry)  # исключены решением автора (ADR-033a)
     assert registry["GLM-4.1V-9B-Thinking-BF16"]["overrides"]["stop"] == ["</answer>"]
-    assert registry["YandexGPT-5-Lite-8B-instruct.Q8_0"]["overrides"]["merge_system"] is True
+    assert registry["YandexGPT-5-Lite-8B-instruct.f16"]["overrides"]["merge_system"] is True
     assert [m for m, e in registry.items() if (e.get("overrides") or {}).get("role_glue_guard")] == [
         "GigaChat-20B-A3B-instruct-v1.5-q8_0"]
     assert registry["aya-expanse-32b-q5_k_m"]["overrides"]["concurrency"] == 1
@@ -387,7 +391,7 @@ def test_gen_params_hash_stability():
     assert oracle["system_id"] == "f_star__qwen3.8-27b" and oracle["prompt_version"] == config["prompt_version"]
     closed = rg.full_system_config(run_cfg, entry, "closed_book", prompts, caches)
     assert closed["system_id"] == "f_0__qwen3.8-27b" and rg.gen_params(closed)["cache_sha256"] is None
-    yandex = rg.full_system_config(run_cfg, registry["YandexGPT-5-Lite-8B-instruct.Q8_0"], "closed_book", prompts)
+    yandex = rg.full_system_config(run_cfg, registry["YandexGPT-5-Lite-8B-instruct.f16"], "closed_book", prompts)
     assert yandex["merge_system"] and yandex["max_tokens"] == 1024 and yandex["concurrency"] == 4
     sumi = rg.sumi_system_configs(run_cfg)
     assert [c["system_id"] for c in sumi] == ["sumi__corpus", "sumi__web"]
