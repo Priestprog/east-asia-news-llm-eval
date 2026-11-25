@@ -335,8 +335,8 @@ Q(f) = \sum_{m_k \in M'_Q} w_k\, \bar m_k(f), \qquad w_k \ge 0, \quad \sum_k w_k
 | `cr_id` | $`\mathrm{CR}_{\mathrm{id}}`$ | цитирование | `cr_id`; относительно документа-источника — `cr_id_source` |
 | `cp_ent` | $`\mathrm{CP}_{\mathrm{ent}}`$ | цитирование | — |
 | `cp_ent_claim` | $`\mathrm{CP}_{\mathrm{ent}}^{\mathrm{claim}}`$ | цитирование (дополнительно) | — |
-| `ar` | $`\mathrm{AR}`$ | отказ | `ar` |
-| `one_minus_far` | $`1 - \mathrm{FAR}`$ | отказ | `one_minus_far` |
+| `ar` | $`\mathrm{AR}`$ | отказ | `ar`; по меткам жюри — `ar_jury` (§8) |
+| `one_minus_far` | $`1 - \mathrm{FAR}`$ | отказ | `one_minus_far`; по меткам жюри — `one_minus_far_jury` (§8) |
 | `hit_at_K`, `recall_at_K`, `mrr`, `ndcg_at_K`, где `K` подставляется числом ($`K \in \{1, 3, 5, 10\}`$: `hit_at_5`) | метрики поиска | поиск (вне $`Q`$) | — (диагностика ретривера — `results/golden/retrieval.csv`, `results/prelim/`) |
 | `q_composite` | $`Q(f)`$ | композит | `q__m_corr`, `q__f1` (по ветвям) в `system_summary.csv`; `q` в сравнениях |
 
