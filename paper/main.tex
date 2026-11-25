@@ -693,7 +693,7 @@
   \centering
   \small
   \setlength{\tabcolsep}{4pt}
-  \IfFileExists{../results/tables/tab_main.tex}{\input{../results/tables/tab_main.tex}}{\tbd{results/tables/tab_main.tex (make tables)}}
+  \IfFileExists{../results/tables/tab_main.tex}{\input{../results/tables/tab_main.tex}}{\tbd{results/tables/tab\_main.tex (make tables)}}
 \end{table}
 
 \textbf{Результаты} (таблица~\ref{tab:main}). Без поиска открытые модели отвечают на вопросы о региональных новостях 2016--2023 годов плохо: $\mcorr$ систем $f_0^{(\ell)}$ лежит между \resnum{sum/f_0__glm-4.1v-9b-thinking-bf16/m_corr}\,\% у GLM-4.1V-9B-Thinking и \resnum{sum/f_0__gemma-4-31b-it-ud-q5_k_xl/m_corr}\,\% у Gemma-4-31B. Модели различаются прежде всего тем, как часто они берутся отвечать. Gemma-4-31B отвечает на \resnum{sum/f_0__gemma-4-31b-it-ud-q5_k_xl/one_minus_far}\,\% вопросов $G^+$ и отказывается лишь на \resnum{sum/f_0__gemma-4-31b-it-ud-q5_k_xl/ar}\,\% вопросов $G^{\refuse}$. Модели Qwen, DeepSeek и GLM осторожнее: они отвечают на \resnum{sum/f_0__glm-4.1v-9b-thinking-bf16/one_minus_far}--\resnum{sum/f_0__qwen-agentworld-35b-a3b/one_minus_far}\,\% вопросов $G^+$ и отказываются на \resnum{sum/f_0__deepseek-r1-distill-qwen-32b-q5_k_m/ar}--\resnum{sum/f_0__qwen3.8-27b/ar}\,\% вопросов $G^{\refuse}$.
@@ -717,7 +717,7 @@ Sumi почти никогда не отказывается. Она содер�
   \label{tab:validation}
   \centering
   \small
-  \IfFileExists{../results/tables/tab_validation.tex}{\input{../results/tables/tab_validation.tex}}{\tbd{results/tables/tab_validation.tex (make validate, make tables)}}
+  \IfFileExists{../results/tables/tab_validation.tex}{\input{../results/tables/tab_validation.tex}}{\tbd{results/tables/tab\_validation.tex (make validate, make tables)}}
 \end{table}
 
 \textbf{Гипотезы $H_4$ и $H_5$} (таблица~\ref{tab:validation}). Согласие людей по шкале правильности $\alpha_h=\tbd{XX}$; метрика $\mcorr$ согласуется с людьми с $\rS=\tbd{XX}$ при потолке \tbd{XX}, поэтому $H_4$ \tbd{подтверждается / опровергается}, и первичной метрикой становится \tbd{$\mcorr$ / F1}. Точное совпадение и токенный F1 проверяются отдельно на вопросах с транслитерацией китайских имён. Самопредпочтение судьи: разность $\mcorr$ и средней оценки людей для ответов родственных судье моделей и остальных равна \tbd{XX} [\tbd{XX}; \tbd{XX}], $H_5$ \tbd{подтверждается / опровергается}. При повторной оценке баллы совпали в \resnum{judge/J1/rel_identical_score_share}\,\% случаев у $J_1$ и в \resnum{judge/J2/rel_identical_score_share}\,\% у $J_2$.
