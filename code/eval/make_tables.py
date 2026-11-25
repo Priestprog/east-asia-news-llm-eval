@@ -473,7 +473,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
-    ``est/<ветвь>/<x>/<y>``; ``fam/<вариант>/<ветвь>/<гипотеза>/k|m|kprimary|kq|all``; ``rank/<метрика>/leaders|best``,
+    ``est/<ветвь>/<x>/<y>``; ``fam/<вариант>/<ветвь>/<гипотеза>/k|m|kprimary|kq|all``;
+    ``rank/<метрика>/leaders|best|nleaders`` (``nleaders`` — число систем во множестве лидеров, ``nranked`` — всего),
     ``rank/<метрика>/<система>/lo|hi``; ``dec/<ветвь>/<metric|q>/<вклад>/<x>/delta|ci``;
     ``mdd/<ветвь>/<семья>/<metric|q>/pp|holmpp`` (процентные пункты); ``val/<метрика>[/<подмножество>]/rs|ci|passed``,
     ``val/<метрика>/mprime``, ``val/ceiling/<подмножество>/rs|ci``; ``qw/<ветвь>/<вариант>/leader|kept|tau``
@@ -535,6 +536,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
         rows = sorted(rows, key=lambda r: (int(r["rank"]), r["system_id"]))
         put(f"rank/{metric}/best", labels.full(rows[0]["system_id"]))
         put(f"rank/{metric}/leaders", ", ".join(labels.full(r["system_id"]) for r in rows if r.get("leader") == "1"))
+        put(f"rank/{metric}/nleaders", str(sum(1 for r in rows if r.get("leader") == "1")))
+        put(f"rank/{metric}/nranked", str(len(rows)))
     for r in decomposition:
         metric = "q" if r["metric"] == "q" else "primary"
         key = f"dec/{r['branch']}/{metric}/{r['contribution']}/{r['system_x']}"

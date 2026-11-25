@@ -562,6 +562,7 @@ def test_latex_tables_from_csv(stats_setup):
     assert r"\csname resnum@diag/sumi__web/web_nonempty_share\endcsname{74{,}2}" in numbers
     assert r"\csname resnum@diag/sumi__web/mean_n_web\endcsname{3{,}5}" in numbers
     assert r"\csname resnum@diag/sumi/query_differ\endcsname{250}" in numbers
+    assert "/nleaders\\endcsname{" in numbers and "/nranked\\endcsname{" in numbers
     assert r"\csname resnum@diag/sumi/query_differ_share\endcsname{\ensuremath{\NA}}" in numbers
     again = mt.make_tables(cfg, out, figures_dir=None, registry=registry)
     assert {p.name: p.read_bytes() for p in again} == first
