@@ -54,6 +54,7 @@ decomposition:
 # Анализ чувствительности: семьи C1, C2 пересчитываются целиком (Холм — внутри варианта).
 sensitivity:
   variants:
+    - prereg_cutoff            # L по исходному правилу ADR-033a, п. 1 (проба до 25.11 18:00): без поздних моделей (ADR-033c)
     - without_pilot            # без вопросов предварительного прогона 12.11
     - without_agentworld       # без Qwen-AgentWorld-35B-A3B (размер семей уменьшается)
     - jury_J1                  # m_corr только по судье J1
@@ -62,6 +63,8 @@ sensitivity:
     - q_without_ar             # Q без AR (21 вопрос G⊥ в test)
     - refusal_strict           # AR и 1 − FAR только по строгому детектору отказа (docs/metrics.md, §8)
   agentworld_pattern: agentworld
+  # Модели, не прошедшие пробу к сроку 25.11 18:00: GigaChat-20B (шаблон сервера) и семь установленных 25.11 около 22:00.
+  prereg_cutoff_pattern: '^f_(0|rho)__(gigachat|yandexgpt|qwen3\.5-9b|deepseek-r1-0528|glm-4\.6v-flash|glm-4\.7-flash|t-pro-it-2\.1)'
   dirichlet_draws: 1000        # q_weights.csv: веса Q из Dir(1, …, 1), τ Кендалла с ранжированием при равных весах (§10.4)
 
 # Подписи в таблицах LaTeX (make tables).

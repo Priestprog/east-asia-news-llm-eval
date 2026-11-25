@@ -975,7 +975,9 @@ class Variant:
 
 def build_variants(cfg: dict, pilot_ids: Iterable[str] | None) -> list[Variant]:
     r"""Основной анализ ``main`` и варианты из ``sensitivity.variants``: без вопросов пилота 12.11, без AgentWorld,
-    только J1 / только J2, $Q$ без $\mathrm{CR}_{\mathrm{id}}$ / без $\mathrm{AR}$, только строгий детектор отказа."""
+    только J1 / только J2, $Q$ без $\mathrm{CR}_{\mathrm{id}}$ / без $\mathrm{AR}$, только строгий детектор отказа;
+    ``prereg_cutoff`` — $\mathcal{L}$ по исходному правилу ADR-033a, п. 1 (ADR-033c): системы моделей, установленных
+    после срока, исключаются по выражению ``sensitivity.prereg_cutoff_pattern`` (только если вариант указан явно)."""
     sens = cfg.get("sensitivity") or {}
     names = sens.get("variants", list(VARIANTS))
     out = [Variant("main")]
@@ -987,6 +989,11 @@ def build_variants(cfg: dict, pilot_ids: Iterable[str] | None) -> list[Variant]:
             out.append(Variant(name, exclude_positions=frozenset(pilot_ids)))
         elif name == "without_agentworld":
             out.append(Variant(name, exclude_systems=sens.get("agentworld_pattern", "agentworld")))
+        elif name == "prereg_cutoff":
+            pattern = sens.get("prereg_cutoff_pattern")
+            if not pattern:
+                raise ValueError("вариант prereg_cutoff требует sensitivity.prereg_cutoff_pattern")
+            out.append(Variant(name, exclude_systems=str(pattern)))
         elif name in ("jury_J1", "jury_J2"):
             col = "m_corr_j1" if name.endswith("J1") else "m_corr_j2"
             out.append(Variant(name, primary_override=(("m_corr", col),), branches=("m_corr",)))

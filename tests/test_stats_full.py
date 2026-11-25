@@ -674,3 +674,23 @@ def test_figures_from_csv(stats_setup):
     names = {p.name for p in written}
     assert {"tab_comparisons_provisional.tex", "eval_comparisons_provisional.pdf", "eval_ranks.png"} <= names
     assert all(p.stat().st_size > 0 for p in written)
+
+
+def test_prereg_cutoff_variant_restricts_models(stats_setup):
+    """Вариант prereg_cutoff (ADR-033c): семьи по исходному правилу ADR-033a — без систем поздних моделей."""
+    tmp, make_config = stats_setup
+    path = make_config("cut.yaml", models=["alpha", DS, "qwen-agentworld-35b-a3b"])
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["sensitivity"] = {"variants": ["prereg_cutoff"], "prereg_cutoff_pattern": "^f_(0|rho)__alpha$"}
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    out = tmp / "cut"
+    st.main(["--config", str(path), "--out-dir", str(out), "--provisional"])
+    sens = [r for r in _read(out / "sensitivity_provisional.csv") if r["variant"] == "prereg_cutoff"]
+    assert {r["family"]: r["m_family"] for r in sens if r["branch"] == "m_corr"} == {"C1": "4", "C2": "2", "S": "1"}
+    assert not any("alpha" in r["system_x"] + r["system_y"] for r in sens)
+    main = [r for r in _read(out / "comparisons_provisional.csv") if r["branch"] == "m_corr" and r["family"] == "C2"]
+    assert {r["m_family"] for r in main} == {"3"}                          # основной анализ — весь список L
+    cfg["sensitivity"] = {"variants": ["prereg_cutoff"]}
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match="prereg_cutoff_pattern"):
+        st.main(["--config", str(path), "--out-dir", str(tmp / "cut2"), "--provisional"])
