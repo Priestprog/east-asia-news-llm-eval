@@ -76,6 +76,44 @@ def test_export_rows_suggestions_and_sources(run):
     assert [r["n"] for r in rows] == [1, 2, 3, 4]
 
 
+@pytest.mark.parametrize("refusal, n_web, judges, expected", [
+    (True, 1, ("answered", "answered"), "отказ"),                  # отказ по детектору
+    (False, 1, ("abstained", "abstained"), "отказ"),               # оба судьи: отказ, детектор молчит
+    (False, 0, ("abstained",), "отказ"),                           # метка только у одного судьи
+    (False, 0, ("abstained", None), "отказ"),                      # NA второго судьи не считается
+    (False, 1, ("abstained", "answered"), "опора на интернет"),    # судьи разошлись — по ссылкам
+    (False, 0, ("answered", "abstained"), "без опоры"),
+    (False, 0, (None, None), "без опоры"),                         # меток нет — по ссылкам
+    (False, 1, (), "опора на интернет"),                           # строк судей нет — по ссылкам
+    (False, 0, (), "без опоры"),
+])
+def test_suggest_label(refusal, n_web, judges, expected):
+    assert au.suggest_label(refusal, n_web, judges) == expected
+
+
+def test_export_rows_judges_abstained(run):
+    run_dir, golden = run
+    judge = [{"position_id": "r-002", "system_id": "sumi__corpus", "judge_id": "J2", "task": "abstention",
+              "label": "abstained"},
+             {"position_id": "r-002", "system_id": "sumi__corpus", "judge_id": "J1", "task": "abstention",
+              "label": "answered"},
+             {"position_id": "r-002", "system_id": "sumi__corpus", "judge_id": "J1", "task": "abstention",
+              "label": "abstained"},                                           # последняя строка судьи
+             {"position_id": "r-001", "system_id": "sumi__web", "judge_id": "J1", "task": "abstention",
+              "label": "abstained"},
+             {"position_id": "r-001", "system_id": "sumi__web", "judge_id": "J2", "task": "abstention",
+              "label": "answered"}]
+    (run_dir / "judge.jsonl").write_text("".join(json.dumps(j) + "\n" for j in judge), encoding="utf-8")
+    rows = au.export_rows(run_dir, golden, "test", cleaner=_clean, detector=_detect)
+    got = {(r["position_id"], r["system_id"]): r for r in rows}
+    corpus = got[("r-002", "sumi__corpus")]
+    assert corpus["detector"] == "ответ" and corpus["judge"] == "J1: abstained; J2: abstained"
+    assert corpus["label"] == "отказ"                                          # детектор молчит, оба судьи: отказ
+    web = got[("r-001", "sumi__web")]
+    assert web["judge"] == "J1: abstained; J2: answered" and web["label"] == "опора на интернет"
+    assert got[("r-001", "sumi__corpus")]["judge"] == "" and got[("r-001", "sumi__corpus")]["label"] == "отказ"
+
+
 def test_roundtrip_public_tables_and_label_check(run, tmp_path):
     run_dir, golden = run
     rows = au.export_rows(run_dir, golden, "test", cleaner=_clean, detector=_detect)

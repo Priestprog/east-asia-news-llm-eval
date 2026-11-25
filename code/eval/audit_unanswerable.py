@@ -8,8 +8,11 @@ r"""Ручная проверка ответов Sumi на вопросы $G^{\b
 * «без опоры» — ответ дан, но процитированные источники его не подтверждают или цитат нет.
 
 ``export`` пишет закрытую таблицу (тексты ответов, адреса и фрагменты веб-страниц) с подсказкой метки в столбце
-``label``: детектор отказа (``code.eval.answer_clean.detect_refusal``) → «отказ»; иначе ответ со ссылкой на
-веб-страницу → «опора на интернет», без неё → «без опоры». Автор проверяет каждую строку и исправляет метку.
+``label``: «отказ», если отказ нашёл детектор (``code.eval.answer_clean.detect_refusal``; сбой генерации — тоже
+отказ) или в задаче «отказ или ответ» abstained поставили все судьи с меткой — оба или единственный, если у другого
+нет строки или NA (детектор пропускает длинные отказы Sumi). Иначе ответ со ссылкой на веб-страницу →
+«опора на интернет», без неё → «без опоры». Метки судей — в столбце ``judge``. Автор проверяет каждую строку
+и исправляет метку.
 ``import`` переносит метки в открытые таблицы без текстов: ``results/tables/g_bot_audit.csv`` (по парам) и
 ``g_bot_audit_summary.csv`` (число меток по системам).
 
@@ -40,6 +43,7 @@ EXPORT_FIELDS = ("n", "position_id", "system_id", "system", "question", "answer"
 PUBLIC_FIELDS = ("position_id", "system_id", "label", "detector", "n_cited_corpus", "n_cited_web", "has_comment")
 WEB_TEXT_KEYS = ("content", "text", "snippet", "body", "summary")
 WEB_TEXT_MAX = 1500
+JUDGE_ABSTAINED = "abstained"  # метка отказа в задаче судей «отказ или ответ» (code.eval.judge.ABSTENTION_LABELS)
 
 
 def _read_jsonl(path: Path) -> list[dict]:
@@ -63,18 +67,22 @@ def latest_generations(path: Path, systems: Sequence[str]) -> dict[tuple[str, st
     return out
 
 
-def judge_hints(path: Path) -> dict[tuple[str, str], str]:
-    """Метки судей задачи «отказ или ответ» по паре: ``"J1: abstained; J2: answered"`` (последняя строка на судью)."""
+def judge_labels(path: Path) -> dict[tuple[str, str], dict[str, str | None]]:
+    """Метки судей задачи «отказ или ответ» по паре: ``{"J1": "abstained", "J2": "answered"}`` (последняя строка
+    на судью; NA — ``None``)."""
     if not path.exists():
         return {}
-    last: dict[tuple[str, str, str], str] = {}
+    labels: dict[tuple[str, str], dict[str, str | None]] = {}
     for row in _read_jsonl(path):
         if row.get("task") == "abstention":
-            last[(row["position_id"], row["system_id"], row["judge_id"])] = str(row.get("label"))
-    hints: dict[tuple[str, str], list[str]] = {}
-    for (pid, sid, jid), label in sorted(last.items()):
-        hints.setdefault((pid, sid), []).append(f"{jid}: {label}")
-    return {key: "; ".join(parts) for key, parts in hints.items()}
+            labels.setdefault((row["position_id"], row["system_id"]), {})[row["judge_id"]] = row.get("label")
+    return labels
+
+
+def judge_hints(labels: Mapping[tuple[str, str], Mapping[str, str | None]]) -> dict[tuple[str, str], str]:
+    """Метки судей ``judge_labels`` по паре одной строкой: ``"J1: abstained; J2: answered"`` (NA — ``None``)."""
+    return {key: "; ".join(f"{jid}: {label}" for jid, label in sorted(by_judge.items()))
+            for key, by_judge in labels.items()}
 
 
 def _web_text(item: Mapping) -> str:
@@ -106,9 +114,12 @@ def web_sources(rec: Mapping) -> tuple[list[int], str]:
     return external, "\n".join(parts)
 
 
-def suggest_label(refusal: bool, n_cited_web: int) -> str:
-    """Подсказка метки: отказ по детектору; иначе есть ли ссылка на веб-страницу."""
-    if refusal:
+def suggest_label(refusal: bool, n_cited_web: int, judges: Sequence[str | None] = ()) -> str:
+    """Подсказка метки: «отказ» при отказе по детектору (``refusal``) или если все судьи пары с меткой, хотя бы
+    один, поставили abstained (``judges`` — метки судей пары, NA = ``None`` не считается); иначе есть ли ссылка
+    на веб-страницу."""
+    labelled = [label for label in judges if label is not None]
+    if refusal or (labelled and all(label == JUDGE_ABSTAINED for label in labelled)):
         return "отказ"
     return "опора на интернет" if n_cited_web else "без опоры"
 
@@ -122,7 +133,8 @@ def export_rows(run_dir: Path, golden_path: Path, split: str = "test", cleaner: 
         cleaner, detector = cleaner or clean_answer, detector or detect_refusal
     questions = unanswerable_questions(golden_path, split)
     gens = latest_generations(run_dir / "generations.jsonl", SYSTEMS)
-    hints = judge_hints(run_dir / "judge.jsonl")
+    judges = judge_labels(run_dir / "judge.jsonl")
+    hints = judge_hints(judges)
     rows = []
     for pid in sorted(questions):
         for sid in SYSTEMS:
@@ -145,7 +157,8 @@ def export_rows(run_dir: Path, golden_path: Path, split: str = "test", cleaner: 
                 "judge": hints.get((pid, sid), ""),
                 "cited_corpus": " ".join(str(i) for i in rec.get("cited_ids") or []),
                 "cited_web": " ".join(str(n) for n in external), "web_sources": sources,
-                "label": suggest_label(refusal, len(external)), "comment": "",
+                "label": suggest_label(refusal, len(external), tuple(judges.get((pid, sid), {}).values())),
+                "comment": "",
             })
     return rows
 
