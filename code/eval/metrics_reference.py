@@ -165,6 +165,8 @@ def bertscore_f1(
     batch_size: int = 32,
     scorer=None,
     cache: dict[str, float] | None = None,
+    chunk_size: int = 256,
+    on_chunk=None,
 ) -> list[float | None]:
     r"""BERTScore-F1 (Zhang et al., 2020) по паре (ответ, алиас), максимум по алиасам; батчевая версия.
 
@@ -176,6 +178,10 @@ def bertscore_f1(
     ``scorer`` — объект с атрибутом ``hash`` и методом ``score(cands, refs) -> (P, R, F)``, как у
     ``bert_score.BERTScorer``; по умолчанию создаётся, только если в ``cache`` нет хотя бы одной пары.
     ``cache`` — словарь «``bertscore_pair_key`` → F1 пары»; новые пары в него дописываются.
+    Новые пары считаются частями по ``chunk_size``: ``bert_score`` держит в памяти вложения всех предложений
+    одного вызова, а на машине с 8 ГБ памяти полный набор пар не помещается. После каждой части вызывается
+    ``on_chunk(new, done, total)`` (``new`` — значения пар этой части), чтобы вызывающий код сохранял кэш по ходу;
+    на значения F1 разбиение не влияет.
     """
     cache = {} if cache is None else cache
     scorer_hash: str | None = None
@@ -203,9 +209,15 @@ def bertscore_f1(
     if todo:
         scorer = scorer if scorer is not None else make_bertscorer(model_type, batch_size)
         keys = list(todo)
-        _, _, f1 = scorer.score([todo[k][0] for k in keys], [todo[k][1] for k in keys])
-        values = f1.tolist() if hasattr(f1, "tolist") else list(f1)
-        cache.update({k: float(v) for k, v in zip(keys, values, strict=True)})
+        step = max(1, int(chunk_size))
+        for start in range(0, len(keys), step):
+            part = keys[start:start + step]
+            _, _, f1 = scorer.score([todo[k][0] for k in part], [todo[k][1] for k in part])
+            values = f1.tolist() if hasattr(f1, "tolist") else list(f1)
+            new = {k: float(v) for k, v in zip(part, values, strict=True)}
+            cache.update(new)
+            if on_chunk is not None:
+                on_chunk(new, start + len(part), len(keys))
     for i, keys in enumerate(item_keys):
         if keys:
             out[i] = min(1.0, max(0.0, max(cache[k] for k in keys)))

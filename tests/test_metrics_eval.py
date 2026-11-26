@@ -145,3 +145,16 @@ def test_bertscore_pair_cache():
     assert len(scorer.calls) == 1                   # вторая оценка — из кэша
     with pytest.raises(ValueError):
         bertscore_f1(["Пекин"], [["Пекин"], ["Сеул"]], scorer=scorer)
+
+
+def test_bertscore_chunks_same_values_and_report_progress():
+    """Расчёт частями даёт те же значения, что одним вызовом; после каждой части — on_chunk с новыми парами."""
+    answers = ["Пекин", "минус", "Сеул", "Токио", "Пекин"]
+    aliases = [["Бэйцзин", "Пекин"], ["Сеул"], ["Сеул"], ["Осака"], ["Пекин"]]
+    whole = bertscore_f1(answers, aliases, scorer=_FakeBertScorer())
+    scorer, cache, seen = _FakeBertScorer(), {}, []
+    parts = bertscore_f1(answers, aliases, scorer=scorer, cache=cache, chunk_size=2,
+                         on_chunk=lambda new, done, total: seen.append((len(new), done, total)))
+    assert parts == whole == [1.0, 0.0, 1.0, 0.6, 1.0]
+    assert [len(c) for c in scorer.calls] == [2, 2, 1]                  # 5 уникальных пар частями по 2
+    assert seen == [(2, 2, 5), (2, 4, 5), (1, 5, 5)] and len(cache) == 5

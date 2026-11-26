@@ -466,7 +466,8 @@ def fill_bertscore(rows: list[dict], refs: Mapping[str, dict], run_dir: Path, cl
     r"""BERTScore-F1 (docs/metrics.md, §5.3) в строках $G^+$: ответ после очистки, 0 при отказе и сбое.
 
     Пары (ответ, алиас) считаются один раз: значения копятся в ``bertscore_cache.jsonl`` каталога прогона
-    (ключ — sha256 настроек ``bert_score`` и обоих текстов). Паспорт расчёта — ``bertscore_meta.json``."""
+    (ключ — sha256 настроек ``bert_score`` и обоих текстов) после каждой части расчёта, поэтому прерванный расчёт
+    продолжается с места остановки. Паспорт расчёта — ``bertscore_meta.json``."""
     from code.eval import metrics_reference as mr
 
     cleaner = cleaner or _cleaner()
@@ -479,15 +480,18 @@ def fill_bertscore(rows: list[dict], refs: Mapping[str, dict], run_dir: Path, cl
                 cache[item["key"]] = float(item["f1"])
     known = set(cache)
     targets = [r for r in rows if r["answerable"]]
+
+    def save_chunk(part: Mapping[str, float], done: int, total: int) -> None:
+        with open(cache_path, "a", encoding="utf-8") as fh:      # кэш по ходу: прерванный расчёт продолжается
+            fh.writelines(json.dumps({"key": k, "f1": v}) + "\n" for k, v in part.items())
+        print(f"  BERTScore: {done}/{total} новых пар", flush=True)
+
     values = mr.bertscore_f1([r["answer_plain"] for r in targets],
                              [scoring_aliases(refs[r["position_id"]], cleaner) for r in targets],
-                             scorer=scorer, cache=cache)
+                             scorer=scorer, cache=cache, on_chunk=save_chunk)
     for row, value in zip(targets, values, strict=True):
         row["bertscore_f1"] = value
     new = [k for k in cache if k not in known]
-    if new:
-        with open(cache_path, "a", encoding="utf-8") as fh:
-            fh.writelines(json.dumps({"key": k, "f1": cache[k]}) + "\n" for k in new)
     if scorer is not None:
         passport = {"hash": getattr(scorer, "hash", None), "model_type": getattr(scorer, "model_type", None),
                     "model_revision": None, "device": str(getattr(scorer, "device", None))}
