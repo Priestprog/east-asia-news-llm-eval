@@ -180,14 +180,17 @@ def read_checked(path: Path) -> list[dict]:
     Кодировка UTF-8 (с BOM или без). Разделитель «;», «,» или табуляция определяется по строке заголовка, остальное
     читается по правилам CSV: удвоенные кавычки и переносы строк внутри полей допустимы при любом конце строки.
     ``csv.Sniffer`` не годится: по заголовку без кавычек он выключает удвоение кавычек, и ответ с прямыми
-    кавычками ломает разбор. Строки без единого значения пропускаются. Метка сравнивается без учёта регистра
-    и лишних пробелов и записывается в каноническом виде, одна из ``LABELS``. Система — одна из ``SYSTEMS``,
-    пара (позиция, система) встречается один раз."""
+    кавычками ломает разбор. Строки над заголовком (Numbers пишет туда название таблицы) и строки без единого
+    значения пропускаются. Метка сравнивается без учёта регистра и лишних пробелов и записывается в каноническом
+    виде, одна из ``LABELS``. Система — одна из ``SYSTEMS``, пара (позиция, система) встречается один раз."""
     try:
         text = Path(path).read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as exc:
         raise ValueError(f"{path}: таблица не в кодировке UTF-8, сохраните её как CSV UTF-8") from exc
-    header = text.splitlines()[0] if text else ""
+    lines = text.splitlines(keepends=True)
+    start = next((i for i, line in enumerate(lines) if "position_id" in line and "label" in line), 0)
+    text = "".join(lines[start:])
+    header = lines[start] if lines else ""
     delimiter = max(";,\t", key=header.count)
     rows = [row for row in csv.DictReader(io.StringIO(text, newline=""), delimiter=delimiter)
             if any(isinstance(value, str) and value.strip() for value in row.values())]

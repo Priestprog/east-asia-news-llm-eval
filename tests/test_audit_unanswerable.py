@@ -183,3 +183,10 @@ def test_read_checked_rejects_duplicates_unknown_system_and_other_encodings(tmp_
     plain = [r | {"answer": "Ответ", "comment": ""} for r in rows]
     with pytest.raises(ValueError, match="UTF-8"):
         au.read_checked(_write_checked(tmp_path / "cp1251.csv", plain, encoding="cp1251"))
+
+
+def test_read_checked_skips_table_name_above_header(tmp_path):
+    """Numbers с флажком «Включить названия таблиц» пишет название таблицы отдельной строкой над заголовком."""
+    path = _write_checked(tmp_path / "audit.csv", _checked_rows(), delimiter=",", newline="\n", encoding="utf-8")
+    path.write_text("Таблица 1\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    assert [r["label"] for r in au.read_checked(path)] == ["отказ", "опора на интернет", "без опоры"]
