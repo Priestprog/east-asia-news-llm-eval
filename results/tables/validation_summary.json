@@ -1,0 +1,127 @@
+{
+ "n": {
+  "pairs_all": 400,
+  "pairs_called": 191,
+  "pairs_rated": 249,
+  "pairs_auto": 151,
+  "questions": 100,
+  "raters": 14,
+  "labels": 747,
+  "share_by_construction": 0.425,
+  "pairs_names": 164,
+  "questions_names": 41
+ },
+ "alpha_h": {
+  "ordinal3": 0.997067,
+  "nominal4": 0.979288
+ },
+ "h4": {
+  "judge_corr": {
+   "r_s_all": 0.918232,
+   "ci_all": [
+    0.880675,
+    0.947477
+   ],
+   "r_s_called": 0.904828,
+   "ci_called": [
+    0.8627,
+    0.932839
+   ],
+   "alpha_ordinal": 0.997067,
+   "holds": true
+  },
+  "judge_corr_j1": {
+   "r_s_all": 0.943793,
+   "ci_all": [
+    0.909074,
+    0.970474
+   ],
+   "r_s_called": 0.915863,
+   "ci_called": [
+    0.87281,
+    0.949575
+   ],
+   "alpha_ordinal": 0.997067,
+   "holds": true
+  },
+  "judge_corr_j2": {
+   "r_s_all": 0.916268,
+   "ci_all": [
+    0.8763,
+    0.948571
+   ],
+   "r_s_called": 0.897054,
+   "ci_called": [
+    0.845169,
+    0.938178
+   ],
+   "alpha_ordinal": 0.997067,
+   "holds": true
+  }
+ },
+ "h5": {
+  "jury": {
+   "holds": true,
+   "sets": {
+    "all": true,
+    "called": true
+   }
+  },
+  "J1": {
+   "holds": false,
+   "sets": {
+    "all": true,
+    "called": false
+   }
+  },
+  "J2": {
+   "holds": true,
+   "sets": {
+    "all": true,
+    "called": true
+   }
+  }
+ },
+ "m_prime": [
+  "judge_corr",
+  "cr_id",
+  "ar",
+  "one_minus_far",
+  "hit_at_K",
+  "recall_at_K",
+  "mrr",
+  "ndcg_at_K"
+ ],
+ "m_prime_borderline": [],
+ "primary": {
+  "branch": "judge_corr",
+  "primary": "judge_corr",
+  "h3_metric": "judge_corr",
+  "h1_h2_testable": true
+ },
+ "settings": {
+  "B": 10000,
+  "seed": 20260917,
+  "ci_level": 0.95,
+  "r_s_min": 0.5,
+  "alpha_min": 0.67,
+  "h5_margin": 0.1,
+  "h5_ci_level": 0.9
+ },
+ "waves": "all",
+ "systems": [
+  "sumi__corpus",
+  "f_rho__deepseek-r1-distill-qwen-32b-q5_k_m",
+  "f_0__deepseek-r1-distill-qwen-32b-q5_k_m",
+  "f_0__gigachat-20b-a3b-instruct-v1.5-q8_0"
+ ],
+ "inputs": {
+  "data/human_validation/ratings.csv": "1748d880bbd40db6f4bc2c4e9a04815e7159bc9de544ac4129e296dcbcf4f86b",
+  "data/human_validation/auto_labels.csv": "886e8469f4ce4d6440887f8b8fe8e75aee3e24244a1c43037240992d6d482fa9",
+  "results/subsets/gh-v1.jsonl": "acbe3b889bae7d404b3e732af7d8e95c43e5a678a2e0a2a9c921ada45b34ca87",
+  "results/tables/per_item_scores.csv": "e23b29bfa2591ac13b5c91bf2f8e4024873c73a9563f83cc29df1b53b5462f51",
+  "code/configs/eval.yaml": "b66f78444c25a513bccb1b61b6ea86fabdf40f650416cb42ee87e34ae2cbca59",
+  "code/configs/human_validation.yaml": "31d6b09d833ad1aa0d08357cbf66ab39de76a24d242c87e721801414177dc528",
+  "data/golden_set/v1.0/golden_set.jsonl": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a"
+ }
+}

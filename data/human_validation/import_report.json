@@ -1,0 +1,27 @@
+{
+ "assignments": 330,
+ "accepted": 330,
+ "task_solution_mismatch": 0,
+ "extra_labels": 0,
+ "raters": 14,
+ "raters_kept": 13,
+ "raters_unchecked": 1,
+ "raters_excluded": 0,
+ "labels_kept": 747,
+ "labels_excluded": 0,
+ "control_labels": 120,
+ "pairs_shown": 249,
+ "pairs_without_labels": 0,
+ "pairs_below_overlap": 0,
+ "labels_per_pair": {
+  "3": 249
+ },
+ "filter": {
+  "accepted_status": [
+   "ACCEPTED"
+  ],
+  "min_control_accuracy": 0.75,
+  "min_control_labels": 4,
+  "unchecked": "keep"
+ }
+}

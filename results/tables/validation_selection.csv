@@ -1,0 +1,23 @@
+metric,in_eval_yaml,status,passes_eq8,in_m_prime,borderline_all,borderline_called,r_s_all,ci_low_all,ci_high_all,r_s_called,ci_low_called,ci_high_called
+em,1,не прошла,0,0,0,0,0.3795,0.2918,0.4601,,,
+f1,1,не прошла,0,0,0,0,0.6712,0.6011,0.7344,0.3541,0.213,0.4885
+bertscore_f1,1,не прошла,0,0,1,0,0.4884,0.4033,0.5649,-0.1004,-0.2536,0.0607
+judge_corr,1,прошла,1,1,0,0,0.9182,0.8807,0.9475,0.9048,0.8627,0.9328
+judge_faithfulness,1,нет данных,0,0,0,0,,,,,,
+judge_answer_relevancy,1,нет данных,0,0,0,0,,,,,,
+judge_completeness,1,нет данных,0,0,0,0,,,,,,
+judge_citation_accuracy,1,нет данных,0,0,0,0,,,,,,
+judge_temporal_correctness,1,нет данных,0,0,0,0,,,,,,
+judge_allegory_idiom_quality,1,нет данных,0,0,0,0,,,,,,
+judge_hallucination_abstention,1,нет данных,0,0,0,0,,,,,,
+cp_id,1,нет данных,0,0,0,0,,,,,,
+cr_id,1,M_det,0,1,0,0,,,,,,
+cp_ent,1,нет данных,0,0,0,0,,,,,,
+ar,1,M_det,0,1,0,0,,,,,,
+one_minus_far,1,M_det,0,1,0,0,,,,,,
+hit_at_K,1,M_det,0,1,0,0,,,,,,
+recall_at_K,1,M_det,0,1,0,0,,,,,,
+mrr,1,M_det,0,1,0,0,,,,,,
+ndcg_at_K,1,M_det,0,1,0,0,,,,,,
+judge_corr_j1,0,прошла,1,0,0,0,0.9438,0.9091,0.9705,0.9159,0.8728,0.9496
+judge_corr_j2,0,прошла,1,0,0,0,0.9163,0.8763,0.9486,0.8971,0.8452,0.9382

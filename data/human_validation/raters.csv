@@ -1,0 +1,15 @@
+rater,status,pages,main_labels,control_labels,control_correct,control_accuracy,median_minutes_per_page
+H1,kept,22,44,12,12,1.0,1.881
+H2,kept,51,126,16,16,1.0,2.508
+H3,kept,20,45,4,4,1.0,1.67
+H4,kept,21,47,8,8,1.0,8.803
+H5,kept,46,101,20,20,1.0,0.443
+H6,kept,47,109,16,16,1.0,2.12
+H7,kept,22,46,4,4,1.0,2.726
+H8,kept,20,47,8,8,1.0,2.731
+H9,kept,8,18,4,4,1.0,11.345
+H10,unchecked,7,16,0,0,,7.635
+H11,kept,18,36,8,8,1.0,2.14
+H12,kept,17,36,8,8,1.0,2.464
+H13,kept,21,53,8,8,1.0,2.016
+H14,kept,10,23,4,4,1.0,9.532
