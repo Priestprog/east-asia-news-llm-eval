@@ -994,12 +994,13 @@ def _role(branch: str, family: str, cfg: dict) -> str:
 
 @dataclass(frozen=True)
 class Variant:
-    r"""Вариант анализа чувствительности: исключённые позиции и системы, замена первичной метрики,
-    состав $Q$, ограничение ветвей."""
+    r"""Вариант анализа чувствительности: исключённые позиции и системы, модели, возвращённые в семьи
+    (``extra_models``), замена первичной метрики, состав $Q$, ограничение ветвей."""
 
     name: str
     exclude_positions: frozenset = frozenset()
     exclude_systems: str | None = None
+    extra_models: tuple = ()
     primary_override: tuple = ()
     drop_components: tuple = ()
     component_map: tuple = ()
@@ -1011,6 +1012,8 @@ def build_variants(cfg: dict, pilot_ids: Iterable[str] | None) -> list[Variant]:
     только J1 / только J2, $Q$ без $\mathrm{CR}_{\mathrm{id}}$ / без $\mathrm{AR}$, только строгий детектор отказа;
     ``prereg_cutoff`` — $\mathcal{L}$ по исходному правилу ADR-033a, п. 1 (ADR-033c): системы моделей, установленных
     после срока, исключаются по выражению ``sensitivity.prereg_cutoff_pattern`` (только если вариант указан явно);
+    ``l_before_exclusion`` — семьи по $\mathcal{L}$ до исключения моделей ``sensitivity.excluded_models`` (ADR-033d):
+    их сравнения возвращаются в C1 и C2 без данных, с $p = 1$ (тоже только если вариант указан явно);
     ``refusal_jury`` — $\mathrm{AR}$ и $1 - \mathrm{FAR}$ в $Q$ по меткам жюри ``ar_jury``, ``one_minus_far_jury``
     (тоже только если вариант указан явно)."""
     sens = cfg.get("sensitivity") or {}
@@ -1029,6 +1032,11 @@ def build_variants(cfg: dict, pilot_ids: Iterable[str] | None) -> list[Variant]:
             if not pattern:
                 raise ValueError("вариант prereg_cutoff требует sensitivity.prereg_cutoff_pattern")
             out.append(Variant(name, exclude_systems=str(pattern)))
+        elif name == "l_before_exclusion":
+            extra = tuple(dict.fromkeys(str(m) for m in (sens.get("excluded_models") or [])))
+            if not extra:
+                raise ValueError("вариант l_before_exclusion требует sensitivity.excluded_models")
+            out.append(Variant(name, extra_models=extra))
         elif name in ("jury_J1", "jury_J2"):
             col = "m_corr_j1" if name.endswith("J1") else "m_corr_j2"
             out.append(Variant(name, primary_override=(("m_corr", col),), branches=("m_corr",)))
@@ -1073,8 +1081,14 @@ def confirmatory_rows(table: ItemTable, boot: SharedBootstrap, cfg: dict, branch
     отклонение, столбец устойчивости (Уилкоксон / Мак-Немар с той же поправкой) и минимальная обнаружимая разность.
 
     Сравнение без данных (системы нет во входе или у пары нет общих вопросов) остаётся в семье: в поправке Холма
-    его $p$ принимается равным 1 (гипотеза не отклоняется, размер семьи не уменьшается), в таблице $p$ — NA."""
-    families = family_pairs(table.systems, cfg)
+    его $p$ принимается равным 1 (гипотеза не отклоняется, размер семьи не уменьшается), в таблице $p$ — NA.
+    Модели ``variant.extra_models`` добавляются к $\mathcal{L}$ этого варианта (их сравнения обычно без данных)."""
+    family_cfg = cfg
+    if variant.extra_models:
+        s_cfg = dict(cfg.get("systems") or {})
+        s_cfg["models"] = _models_of(table.systems, cfg) + list(variant.extra_models)
+        family_cfg = {**cfg, "systems": s_cfg}
+    families = family_pairs(table.systems, family_cfg)
     if variant.exclude_systems:
         pattern = re.compile(variant.exclude_systems)
         families = {f: [(x, y, h) for x, y, h in pairs if not (pattern.search(x) or pattern.search(y))]

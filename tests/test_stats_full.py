@@ -748,6 +748,38 @@ def test_prereg_cutoff_variant_restricts_models(stats_setup):
         st.main(["--config", str(path), "--out-dir", str(tmp / "cut2"), "--provisional"])
 
 
+def test_l_before_exclusion_variant_returns_models_with_p1(stats_setup):
+    """Вариант l_before_exclusion (ADR-033d): исключённая модель возвращается в семьи C1 и C2 без данных, p Холма = 1;
+    основной анализ — по L без неё, остальные сравнения варианта те же, Холм — с семьями на 2 и 1 больше."""
+    tmp, make_config = stats_setup
+    path = make_config("excl.yaml", models=["alpha", DS])
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["sensitivity"] = {"variants": ["l_before_exclusion"], "excluded_models": ["gone-9b", "gone-9b"]}
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    out = tmp / "excl"
+    st.main(["--config", str(path), "--out-dir", str(out), "--provisional"])
+    main = [r for r in _read(out / "comparisons_provisional.csv") if r["branch"] == "m_corr"]
+    assert {r["family"]: r["m_family"] for r in main} == {"C1": "4", "C2": "2", "S": "1"}
+    assert not any("gone-9b" in r["system_x"] + r["system_y"] for r in main)
+    sens = [r for r in _read(out / "sensitivity_provisional.csv")
+            if r["variant"] == "l_before_exclusion" and r["branch"] == "m_corr"]
+    assert {r["family"]: r["m_family"] for r in sens} == {"C1": "6", "C2": "3", "S": "1"}
+    gone = [r for r in sens if "gone-9b" in r["system_x"] + r["system_y"]]
+    assert {(r["family"], r["hypothesis"]) for r in gone} == {("C1", "H1"), ("C1", "H2"), ("C2", "H3")}
+    assert all(r["p_value"] == "" and r["p_holm"] == "" and r["reject"] in ("", "0") for r in gone)  # NA, в Холме p = 1
+    other = {(r["system_x"], r["system_y"], r["metric"]): r for r in sens if r not in gone}
+    base = {(r["system_x"], r["system_y"], r["metric"]): r for r in main}
+    assert other.keys() == base.keys()
+    assert all(float(other[k]["p_holm"]) >= float(base[k]["p_holm"]) for k in base if base[k]["p_holm"])
+    fams = {(f["family"], f["hypothesis"]): f["m"] for f in _read(out / "families_provisional.csv")
+            if f["variant"] == "l_before_exclusion" and f["branch"] == "m_corr"}
+    assert fams[("C2", "H3")] == "3"
+    cfg["sensitivity"] = {"variants": ["l_before_exclusion"]}
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match="excluded_models"):
+        st.main(["--config", str(path), "--out-dir", str(tmp / "excl2"), "--provisional"])
+
+
 # --- AR и 1 − FAR по меткам жюри ---------------------------------------------------------------------------
 
 
