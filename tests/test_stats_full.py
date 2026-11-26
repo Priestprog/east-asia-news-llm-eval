@@ -926,3 +926,14 @@ def test_numbers_tex_kappa_and_refusal_detector_keys():
     assert r"\csname resnum@hv/refusal/sumi__corpus/tp\endcsname{2}" in numbers
     assert r"\csname resnum@hv/refusal/sumi__corpus/fp\endcsname{0}" in numbers
     assert r"\csname resnum@hv/refusal/sumi__corpus/human\endcsname{36}" in numbers
+
+
+def test_numbers_tex_split_half_keys():
+    """Устойчивость отбора по половинам G_h (validation_split_half.csv): доля случайных разбиений, в которых метрика
+    проходит порог на обеих половинах, и число разбиений — ключи val/split/<метрика>/<подмножество>/share|n."""
+    split = [{"metric": "judge_corr", "subset": "called", "n_splits": "1000", "both_pass_share": "1.0"},
+             {"metric": "f1", "subset": "called", "n_splits": "1000", "both_pass_share": "0.0"}]
+    numbers = mt.numbers_tex([], [], [], [], [], [], [], [], False, mt.Labels({}, {}, []), split_rows=split)
+    assert r"\csname resnum@val/split/judge_corr/called/share\endcsname{100}" in numbers
+    assert r"\csname resnum@val/split/judge_corr/called/n\endcsname{1000}" in numbers
+    assert r"\csname resnum@val/split/f1/called/share\endcsname{0}" in numbers

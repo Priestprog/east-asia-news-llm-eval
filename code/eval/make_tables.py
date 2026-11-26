@@ -499,7 +499,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = (),
                 judges: Sequence[Mapping] = (), hv_summary: Mapping | None = None,
                 h5_rows: Sequence[Mapping] = (), *, audit: Sequence[Mapping] = (),
-                kappa_rows: Sequence[Mapping] = (), refusal_rows: Sequence[Mapping] = ()) -> str:
+                kappa_rows: Sequence[Mapping] = (), refusal_rows: Sequence[Mapping] = (),
+                split_rows: Sequence[Mapping] = ()) -> str:
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
@@ -515,6 +516,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     в процентах); ``hv/kappa/<судья|jury>/<подмножество>/kappa|ci|agreement|n`` ($\kappa$ Коэна уровня судьи
     и уровня большинства людей, ``validation_kappa.csv``); ``hv/refusal/<система|all>/tp|fp|fn|tn|human``
     (детектор отказа против метки большинства людей «отказ», ``validation_refusal.csv``; ``human`` = tp + fn);
+    ``val/split/<метрика>/<подмножество>/share|n`` (доля случайных разбиений $G_h$ пополам, где метрика проходит
+    порог на обеих половинах, в процентах, и число разбиений; ``validation_split_half.csv``);
     ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
     ``code.eval.judge_summary``: доли ``…_share`` — в процентах, $\kappa$, $r_S$ и средний модуль разности баллов — с
     двумя знаками, остальное — счётчики); человеческая валидация (``validation_summary.json`` и
@@ -642,6 +645,10 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
         for c, value in counts.items():
             put(f"{key}/{c}", str(value))
         put(f"{key}/human", str(counts["tp"] + counts["fn"]))   # ответы, которые большинство людей сочло отказом
+    for r in split_rows:                                   # устойчивость отбора по половинам G_h
+        key = f"val/split/{r['metric']}/{r['subset']}"
+        put(f"{key}/share", fmt_num(r.get("both_pass_share"), 0, 100))
+        put(f"{key}/n", str(r.get("n_splits") or fmt_num(None)))
     for r in judges:
         key, value, q = f"judge/{r['judge_id']}/{r['quantity']}", r.get("value"), r["quantity"]
         if q.endswith("_share"):
@@ -861,6 +868,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     audit = _optional(tables_dir / "g_bot_audit_summary.csv")
     kappa_rows = _optional(tables_dir / "validation_kappa.csv")
     refusal_rows = _optional(tables_dir / "validation_refusal.csv")
+    split_rows = _optional(tables_dir / "validation_split_half.csv")
     validation, m_prime = load_validation(tables_dir)
     written: list[Path] = []
 
@@ -877,7 +885,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     write("numbers.tex", numbers_tex(summary, comparisons, decisions, families, ranks, decomposition, mdd,
                                      validation, provisional, labels, m_prime, weights, diagnostics, judges,
                                      hv_summary, h5_rows, audit=audit, kappa_rows=kappa_rows,
-                                     refusal_rows=refusal_rows))
+                                     refusal_rows=refusal_rows, split_rows=split_rows))
     if figures_dir is not None:
         written += plot_comparisons(decisions, labels, Path(figures_dir) / f"eval_comparisons{suffix}", provisional)
         q_branch, _ = _q_branch(cfg, _summary_index(summary)[0])
