@@ -56,8 +56,8 @@ secondary:
 # Защита ADR-034: окончательные comparisons/decisions/families/sensitivity/mdd.csv пишутся, только когда заданы оба поля;
 # до этого — лишь с флагом --provisional, по обеим ветвям (m_corr и f1), в файлы с суффиксом _provisional.
 confirmatory:
-  primary_metric: null         # m_corr | f1 | none (обе метрики не прошли H4/eq. 8 — H1–H3 только описательно)
-  adr034_sha: null             # git sha коммита ADR-034
+  primary_metric: m_corr       # m_corr | f1 | none (обе метрики не прошли H4/eq. 8 — H1–H3 только описательно); ADR-034
+  adr034_sha: 93f468571ff0     # git sha коммита ADR-034
   f1_families: [C2]            # при запасной F1 подтверждающей остаётся только H3 (один промпт внутри модели)
 
 # Композит Q(f) = Σ_i c_i(f): primary (m_corr или F1), 1 − FAR, CR_id на G+ и AR на G⊥, равные веса 1/4.

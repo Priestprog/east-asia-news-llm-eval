@@ -1,8 +1,8 @@
 {
-  "command": "python -m code.eval.stats --config code/configs/stats.yaml --provisional",
+  "command": "python -m code.eval.stats --config code/configs/stats.yaml",
   "config": {
     "path": "code/configs/stats.yaml",
-    "sha256": "eb35a0929e76bef5f18af531d232aa342839d7419da24048f6e27b179aeae4e3"
+    "sha256": "cc5618ae09c4c0b9196d6135aedc8d5b8c8053967aa36d00f208b0abde90ea5d"
   },
   "inputs": [
     {
@@ -19,31 +19,31 @@
   "bootstrap_B": 10000,
   "signflip_B": 100000,
   "significance_level": 0.05,
-  "final": false,
-  "provisional": true,
-  "guard": "в stats.yaml не заданы primary_metric и adr034_sha (ADR-034)",
-  "primary_metric": null,
-  "adr034_sha": null,
+  "final": true,
+  "provisional": false,
+  "guard": "ADR-034 зафиксирован (коммит ADR-034 найден)",
+  "primary_metric": "m_corr",
+  "adr034_sha": "93f468571ff0",
   "outputs": [
     {
-      "path": "results/tables/comparisons_provisional.csv",
-      "sha256": "897cf158d03f40942c92eeba777b6183798b820fad7a8092319d2c5fb04a49d7"
+      "path": "results/tables/comparisons.csv",
+      "sha256": "9a53356cea19ab0b36014f5986f3cb207aeae5842870cc21a5ca39ea2e392727"
     },
     {
-      "path": "results/tables/decisions_provisional.csv",
-      "sha256": "cebc9d85d17affc2c1247c7dadda9acc20e8bcd07bbec682918c10595d2e1c82"
+      "path": "results/tables/decisions.csv",
+      "sha256": "b8115d86fa172036020bf528da4820066596dbee95e7cf5451efecb9cfecaac8"
     },
     {
       "path": "results/tables/decomposition.csv",
       "sha256": "aca5dc7afbaf6c85d4921bd812806918c140786ed05c3b05e75a0a446813f81c"
     },
     {
-      "path": "results/tables/families_provisional.csv",
-      "sha256": "1d02e6b39348fe5ebca3250351a388acd33fb290ebfa04b38dcc8fa46f0033a8"
+      "path": "results/tables/families.csv",
+      "sha256": "1ad6770d2d4121fb3b3dae37ed2d95d7f64462356ea98d75b84a623ed47711c0"
     },
     {
-      "path": "results/tables/mdd_provisional.csv",
-      "sha256": "0a3b57d6c63bfbf2a41d0762c43002dd5796ba80456b34ab0857b7caf594cc7e"
+      "path": "results/tables/mdd.csv",
+      "sha256": "dee45d3191bcdff8319013ac1c854c49f46687756b0c82e49f9fbb91d623f772"
     },
     {
       "path": "results/tables/q_weights.csv",
@@ -54,8 +54,8 @@
       "sha256": "152391926953a2fda554fd80369f30291187a16fa399233f28951ba9e774ae8f"
     },
     {
-      "path": "results/tables/sensitivity_provisional.csv",
-      "sha256": "06ea57cdb0d78236166c4f258c01f8c3198d22bdfe8bdd864811fd39dc54fca1"
+      "path": "results/tables/sensitivity.csv",
+      "sha256": "ca6ebd04181ad4ed59729c41a37d6fbf1d7aaf89f660acb71a5d87fd9416b029"
     },
     {
       "path": "results/tables/system_summary.csv",
