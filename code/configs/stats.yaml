@@ -26,8 +26,24 @@ systems:
   web: sumi__web               # «Sumi с поиском»: одно предзаявленное вторичное сравнение, вне семей C1, C2
   closed_book_prefix: f_0__
   retrieval_prefix: f_rho__
-  models: null                 # L — список slug'ов моделей, прошедших пробу до ср 25.11 18:00: размеры семей Холма — по нему
-                               # (сравнение без данных остаётся в семье с p = 1); null — все пары f_0__/f_rho__ входа
+  # L — slug'и моделей, прошедших пробу после установки (ADR-033c, п. 1; проба 26.11 04:05–04:11): размеры семей Холма —
+  # по этому списку (сравнение без данных остаётся в семье с p = 1); null — все пары f_0__/f_rho__ входа.
+  # GigaChat-20B-A3B пробу не прошла (шаблон сервера склеивает реплики) и в L не входит.
+  models:
+    - qwen3.8-27b
+    - qwen3.6-27b-q6_k
+    - qwen-agentworld-35b-a3b
+    - deepseek-r1-distill-qwen-32b-q5_k_m
+    - glm-4.1v-9b-thinking-bf16
+    - gemma-4-31b-it-ud-q5_k_xl
+    - gemma-4-12b-it-ud-q8_k_xl
+    - glm-4.6v-flash-bf16
+    - t-pro-it-2.1-q5_k_m
+    - glm-4.7-flash-ud-q5_k_xl
+    - deepseek-r1-0528-qwen3-8b-bf16
+    - qwen3.5-9b-bf16
+    - yandexgpt-5-lite-8b-instruct.f16
+    - gigachat3.1-10b-a1.8b-bf16
   not_ranked: ["^ext__", "^f_star__", "^sumi__web$"]   # внешний ориентир, оракул и Sumi с поиском показываются без рангов
 
 # Вторичное сравнение «Sumi с поиском» − «Sumi без поиска» (ADR-033a, п. 2): одно, без поправки, по первичной метрике
