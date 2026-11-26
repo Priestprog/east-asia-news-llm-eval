@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
 
@@ -32,6 +32,38 @@ OUT_EXPERT = "data/golden_set/drafts/expert_decisions.jsonl"
 
 def _ts(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def _iso_from_ms(value: object) -> str | None:
+    """Время плоской выгрузки (миллисекунды от эпохи) → ISO-строка UTC с миллисекундами."""
+    if value in (None, ""):
+        return None
+    moment = datetime.fromtimestamp(int(value) / 1000, tz=timezone.utc)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}"
+
+
+def normalize_assignment(assignment: dict) -> dict:
+    """Задание выгрузки → вложенная структура модуля: ``id``, ``user_id``, ``status``, ``tasks[0].input_values``,
+    ``solutions[0].output_values``, ``created``, ``submitted``, ``accepted``.
+
+    Платформа отдаёт и плоский формат: одна запись на задание, поля ``assignmentId``, ``taskId``, ``workerId``,
+    ``inputValues``, ``outputValues``, время ``createTs``, ``submitTs``, ``acceptTs`` в миллисекундах от эпохи.
+    Время переводится в ISO-строку UTC; задание во вложенном формате возвращается без изменений."""
+    if "inputValues" not in assignment and "outputValues" not in assignment:
+        return assignment
+    return {
+        "id": assignment.get("assignmentId"),
+        "task_suite_id": assignment.get("taskSuiteId"),
+        "pool_id": assignment.get("poolId"),
+        "user_id": assignment.get("workerId"),
+        "status": assignment.get("status"),
+        "tasks": [{"id": assignment.get("taskId"), "input_values": assignment.get("inputValues") or {}}],
+        "solutions": [{"output_values": assignment.get("outputValues") or {}}],
+        "created": _iso_from_ms(assignment.get("createTs")),
+        "submitted": _iso_from_ms(assignment.get("submitTs")),
+        "accepted": _iso_from_ms(assignment.get("acceptTs")),
+        "reward": assignment.get("reward"),
+    }
 
 
 def minutes(assignment: dict) -> float | None:

@@ -30,7 +30,8 @@ r"""Человеческая валидация ответов систем на
 
 Импорт (``import``): выгрузки платформы той же структуры, что ``data/_private/yatasks/*.json`` (задания со
 статусом ``ACCEPTED``; ``tasks[i].input_values`` и ``solutions[i].output_values`` с полями ``label_A``…``label_D``
-и ``comment``) → ``ratings.csv`` со столбцами ``position_id, system_id, rater, label, score, comment_present``.
+и ``comment``) или в плоском формате платформы (``inputValues``, ``outputValues``, ``workerId``, время
+в миллисекундах; ``code.annotation.yatasks.normalize_assignment``) → ``ratings.csv`` со столбцами ``position_id, system_id, rater, label, score, comment_present``.
 Исполнители обезличиваются как в ``code.annotation.yatasks``: H1…Hn в порядке первого взятого задания;
 идентификаторы платформы в файлы не попадают. Фильтр исполнителей заморожен в конфигурации: доля верных меток на
 контрольных страницах ниже ``filter.min_control_accuracy`` (0.75) — исполнитель исключается; меньше
@@ -658,11 +659,14 @@ def write_platform_files(private_dir: Path, root: Path = REPO_ROOT) -> list[Path
 # --- импорт оценок ------------------------------------------------------------------------------
 
 def read_export(path: Path) -> list[dict]:
-    """Выгрузка платформы: список заданий (или объект с ключом ``items``/``assignments``)."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    """Выгрузка платформы: список заданий (или объект с ключом ``items``/``assignments``) во вложенном или плоском
+    формате; плоский приводится к вложенному (``code.annotation.yatasks.normalize_assignment``)."""
+    from code.annotation.yatasks import normalize_assignment
+
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     if isinstance(data, dict):
         data = data.get("items") or data.get("assignments") or []
-    return list(data)
+    return [normalize_assignment(a) for a in data]
 
 
 def load_blinding(path: Path) -> dict[str, dict]:

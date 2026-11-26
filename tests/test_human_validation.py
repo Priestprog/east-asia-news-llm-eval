@@ -439,3 +439,33 @@ def test_instruction_html_subset():
     assert hv.instruction_html(md) == ("<h1>Заголовок</h1>\n<p>Абзац <b>жирно</b> продолжение.</p>\n"
                                        "<ul><li>пункт один продолжение</li><li>пункт &lt;два&gt;</li></ul>\n"
                                        "<ol><li>шаг</li><li>шаг два</li></ol>\n")
+
+
+def flat_assignment(a):
+    """Задание в формате выгрузки Яндекс Заданий: плоские поля в camelCase, время в миллисекундах от эпохи (UTC)."""
+    from datetime import datetime, timezone
+
+    def ms(iso):
+        return int(datetime.fromisoformat(iso).replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+    return {"assignmentId": a["id"], "taskId": "t-" + a["id"], "taskSuiteId": "s-" + a["id"], "poolId": "12216747",
+            "workerId": a["user_id"], "status": a["status"], "inputValues": a["tasks"][0]["input_values"],
+            "outputValues": a["solutions"][0]["output_values"], "createTs": ms(a["created"]),
+            "submitTs": ms(a["submitted"]), "acceptTs": ms(a["submitted"]), "reward": 2.5, "overlap": None}
+
+
+def test_import_flat_platform_export(workspace, tmp_path):
+    """Плоская выгрузка платформы (inputValues, outputValues, workerId, время в мс) читается так же, как вложенная:
+    те же метки, исполнители, контрольные ответы и минуты на страницу."""
+    res = run_export(workspace)
+    blinding = blinding_from(res)
+    assignments = synthetic_export(res)
+    path = tmp_path / "export_wave1.json"
+    path.write_text(json.dumps([flat_assignment(a) for a in assignments], ensure_ascii=False), encoding="utf-8")
+    loaded = hv.read_export(path)
+    assert loaded[0]["user_id"] == assignments[0]["user_id"] and loaded[0]["tasks"][0]["id"] == "t-as-1"
+    assert loaded[0]["created"] == assignments[0]["created"] + ".000"
+    cfg = {"min_control_accuracy": 0.75, "min_control_labels": 4}
+    nested, flat = hv.import_ratings(assignments, blinding, cfg), hv.import_ratings(loaded, blinding, cfg)
+    assert flat["ratings"] == nested["ratings"] and flat["controls"] == nested["controls"]
+    assert flat["raters"] == nested["raters"] and flat["raters"][0]["median_minutes_per_page"] == 0.5
