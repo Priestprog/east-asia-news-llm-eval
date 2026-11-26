@@ -685,12 +685,12 @@ def test_validation_table_from_validate_metrics_outputs(stats_setup):
     assert r"$\mcorr$, J1 & 0,69 [0,60; 0,77] & 0,48 [0,33; 0,60] & нет" in text
     assert "F1 & 0,52 [0,41; 0,62] & 0,31 [0,15; 0,45] & нет" in text            # прошла на всех, но не на вызовах
     assert "все пары" in text and "вызов судьи" in text
-    assert "Потолок" in text and "0,83 [0,77; 0,88] & 0,74 [0,64; 0,82]" in text  # потолок для judge_corr
+    assert "Потолок" in text and "0,830 [0,770; 0,880] & 0,740 [0,640; 0,820]" in text  # потолок judge_corr, три знака
     numbers = (out / "numbers.tex").read_text(encoding="utf-8")
     assert r"\csname resnum@val/judge_corr/all/rs\endcsname{0{,}71}" in numbers
     assert r"\csname resnum@val/judge_corr/called/passed\endcsname{да}" in numbers
     assert r"\csname resnum@val/judge_corr_j1/mprime\endcsname{нет}" in numbers
-    assert r"\csname resnum@val/ceiling/called/rs\endcsname{0{,}74}" in numbers
+    assert r"\csname resnum@val/ceiling/called/rs\endcsname{0{,}740}" in numbers
 
 
 def test_make_tables_follows_adr034_guard_not_file_presence(stats_setup):
@@ -870,3 +870,23 @@ def test_jury_refusal_summary_and_sensitivity_variant(stats_setup):
     numbers = (out / "numbers.tex").read_text(encoding="utf-8")
     assert r"\csname resnum@sum/sumi__corpus/ar_jury\endcsname{87{,}5}" in numbers
     assert "resnum@sum/f_0__alpha/one_minus_far_jury/ci" in numbers and "resnum@famprov/refusal_jury/" in numbers
+
+
+def test_validation_table_minus_na_sensitivity_rows_and_ceiling():
+    """Отрицательный r_S — с математическим минусом; r_S = NA — одна ячейка без интервала; метрика вне отбора M'
+    (судья по отдельности) — «---»; потолок с тремя знаками, чтобы 0,9985 не печаталось как 1,00."""
+    rows = [{"metric": "judge_corr", "subset": "all", "r_s": 0.92, "ci_low": 0.88, "ci_high": 0.95, "passed": 1},
+            {"metric": "judge_corr_j1", "subset": "all", "r_s": 0.94, "ci_low": 0.91, "ci_high": 0.97, "passed": 1},
+            {"metric": "bertscore_f1", "subset": "all", "r_s": -0.1004, "ci_low": -0.2536, "ci_high": 0.0607,
+             "passed": 0},
+            {"metric": "em", "subset": "all", "r_s": "", "ci_low": "", "ci_high": "", "passed": 0},
+            {"metric": "ceiling", "subset": "all", "r_s": 0.9985, "ci_low": 0.9913, "ci_high": 1.0, "passed": ""}]
+    tex = mt.validation_table(rows, {"judge_corr": True, "bertscore_f1": False, "em": False})
+    line = {row.split(" & ")[0]: row for row in tex.splitlines() if " & " in row}
+    assert r"$-0{,}10$ [$-0{,}25$; 0,06]" in line["BERTScore-F1"]
+    assert line[r"$\EM$"] == r"$\EM$ & $\NA$ & нет \\"
+    assert line[r"$\mcorr$, J1"].endswith(r"& --- \\") and line[r"$\mcorr$ (жюри)"].endswith(r"& да \\")
+    assert "0,999 [0,991; 1,000]" in line["Потолок <<человек--человек>>"]
+    numbers = mt.numbers_tex([], [], [], [], [], [], [], rows, False, mt.Labels({}, {}, []))
+    assert r"\csname resnum@val/ceiling/all/rs\endcsname{0{,}999}" in numbers
+    assert r"\csname resnum@val/judge_corr/all/rs\endcsname{0{,}92}" in numbers

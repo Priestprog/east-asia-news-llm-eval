@@ -414,6 +414,15 @@ def load_validation(tables_dir: Path) -> tuple[list[dict], dict[str, bool] | Non
     return rows, m_prime
 
 
+CEILING_DIGITS = 3   # потолок «человек–человек» близок к 1: при двух знаках 0,9985 печатается как 1,00
+
+
+def _fmt_r(value, digits: int = 2) -> str:
+    r"""$r_S$ в ячейке таблицы: отрицательное значение — в формуле, с математическим минусом (``$-0{,}10$``)."""
+    text = fmt_num(value, digits)
+    return "$" + text.replace(",", "{,}") + "$" if text.startswith("-") else text
+
+
 def validation_table(rows: Sequence[Mapping], m_prime: Mapping[str, bool] | None = None) -> str:
     r"""``tab_validation.tex``: $r_S(m_k, \bar h)$ с 95%-м интервалом по столбцу на подмножество пар (``subset``:
     все пары, вызовы судьи) и включение в $M'$ — по ``m_prime`` (``validation_selection.csv``), иначе если метрика
@@ -437,7 +446,7 @@ def validation_table(rows: Sequence[Mapping], m_prime: Mapping[str, bool] | None
         r"\midrule",
     ]
 
-    def cells(metric: str) -> tuple[list[str], list[bool]]:
+    def cells(metric: str, digits: int = 2) -> tuple[list[str], list[bool]]:
         out, passed = [], []
         for s in subsets:
             row = next((r for r in rows if r["metric"] == metric and (r.get("subset") or "") == s), None)
@@ -445,20 +454,28 @@ def validation_table(rows: Sequence[Mapping], m_prime: Mapping[str, bool] | None
                 out.append(NA_CELL)
                 continue
             r_s = _first(row, ("r_s", "rho_spearman", "r"))
-            out.append(f"{fmt_num(r_s, 2)} {fmt_ci(row.get('ci_low'), row.get('ci_high'), 2, signed=False)}")
+            if to_float(r_s) is None:
+                out.append(NA_CELL)                        # r_S не определён: метрика постоянна на этих парах
+            else:
+                low, high = row.get("ci_low"), row.get("ci_high")
+                ci = (f"[{_fmt_r(low, digits)}; {_fmt_r(high, digits)}]"
+                      if to_float(low) is not None and to_float(high) is not None else NA_CELL)
+                out.append(f"{_fmt_r(r_s, digits)} {ci}")
             flag = _first(row, ("passed", "in_mprime", "in_m_prime"))
             passed.append(str(flag).lower() in ("1", "true", "да", "yes"))
         return out, passed
 
     for m in metrics:
         c, passed = cells(m)
-        included = m_prime.get(m, False) if m_prime is not None else bool(passed and all(passed))
-        verdict = "да" if included else "нет"
+        if m_prime is not None:                            # метрика вне отбора (судья по отдельности) — «---»
+            verdict = ("да" if m_prime[m] else "нет") if m in m_prime else "---"
+        else:
+            verdict = "да" if passed and all(passed) else "нет"
         lines.append(f"{VALIDATION_LABELS.get(m, latex_escape(m))} & " + " & ".join(c) + f" & {verdict} " + r"\\")
     if ceiling:
         lines.append(r"\midrule")
         for m in ceiling:
-            c, _ = cells(m)
+            c, _ = cells(m, CEILING_DIGITS)
             lines.append(f"{VALIDATION_LABELS[m]} & " + " & ".join(c) + " & --- " + r"\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"
@@ -568,8 +585,9 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
         put(f"{key}/holmpp", fmt_num(r.get("mdd_holm"), 1, 100))
     for r in validation:
         key = f"val/{r['metric']}" + (f"/{r['subset']}" if r.get("subset") else "")
-        put(f"{key}/rs", fmt_num(_first(r, ("r_s", "rho_spearman", "r")), 2))
-        put(f"{key}/ci", fmt_ci(r.get("ci_low"), r.get("ci_high"), 2, signed=False))
+        digits = CEILING_DIGITS if r["metric"] in ("ceiling", "human_ceiling") else 2
+        put(f"{key}/rs", fmt_num(_first(r, ("r_s", "rho_spearman", "r")), digits))
+        put(f"{key}/ci", fmt_ci(r.get("ci_low"), r.get("ci_high"), digits, signed=False))
         if r["metric"] in ("ceiling", "human_ceiling"):
             continue
         flag = _first(r, ("passed", "in_mprime", "in_m_prime"))
