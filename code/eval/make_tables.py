@@ -380,7 +380,8 @@ def _first(row: Mapping, keys: Sequence[str]):
     return None
 
 
-SUBSET_LABELS = {"all": "все пары", "called": "вызов судьи", "judge_called": "вызов судьи"}
+SUBSET_LABELS = {"all": "все пары", "called": "вызов судьи", "judge_called": "вызов судьи",
+                 "names": "имена и названия"}
 
 
 def load_validation(tables_dir: Path) -> tuple[list[dict], dict[str, bool] | None]:

@@ -618,6 +618,16 @@ def test_latex_tables_from_csv(stats_setup):
     assert {p.name: p.read_bytes() for p in again} == first
 
 
+def test_validation_table_names_subset_column():
+    """Описательное подмножество ``names`` — третий столбец после всех пар и вызовов судьи; ключи val/…/names/…."""
+    rows = [{"metric": "judge_corr", "subset": s, "r_s": r, "ci_low": r - 0.1, "ci_high": r + 0.1, "passed": 1}
+            for s, r in (("names", 0.6), ("called", 0.55), ("all", 0.7))]
+    tex = mt.validation_table(rows, {"judge_corr": True})
+    assert tex.index("(все пары)") < tex.index("(вызов судьи)") < tex.index("(имена и названия)")
+    numbers = mt.numbers_tex([], [], [], [], [], [], [], rows, False, mt.Labels({}, {}, []))
+    assert r"\csname resnum@val/judge_corr/names/rs\endcsname{0{,}60}" in numbers
+
+
 def test_numbers_tex_primary_metric_decision():
     """``primary`` в validation_summary.json — решение primary_metric_decision (ADR-034); строка — прежний формат."""
     def hv_numbers(primary):

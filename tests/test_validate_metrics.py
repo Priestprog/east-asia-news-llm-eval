@@ -300,6 +300,34 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def test_names_subset_is_descriptive():
+    """Вопросы с именами и названиями (``names_answer_types``): строки $r_S$ с subset = names только в таблице
+    spearman и число пар и вопросов в сводке; $M'$, $H_4$, $H_5$ и решение о первичной метрике не меняются."""
+    ratings, per_item, gh = synthetic()
+    for i, row in enumerate(gh):
+        row["answer_type"] = ["person", "date", "location", "number"][i % 4]
+    pairs = pairs_of(ratings, per_item, gh)
+    assert {p.answer_type for p in pairs} == {"person", "date", "location", "number"}
+    settings = {"B": 200, "seed": 7, "candidates": CANDIDATES, "judges": JUDGES, "ceiling_draws": 10,
+                "split_half_splits": 20}
+    base = vm.run_validation(pairs, settings)
+    named = vm.run_validation(pairs, {**settings, "names_answer_types": ["person", "location", "organization"]})
+    names_rows = [r for r in named["tables"]["spearman"] if r["subset"] == "names"]
+    assert {r["metric"] for r in names_rows} == {"judge_corr", "judge_corr_j1", "judge_corr_j2", "f1", "em"}
+    assert all(r["n_questions"] == 30 for r in names_rows)
+    for name, rows in named["tables"].items():
+        if name != "spearman":
+            assert all(r.get("subset") != "names" for r in rows), name
+    def same(a, b):                              # NaN (r_S постоянной EM) равен NaN
+        return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+    assert same([r for r in named["tables"]["spearman"] if r["subset"] != "names"], base["tables"]["spearman"])
+    assert named["summary"]["n"]["pairs_names"] == 120 and named["summary"]["n"]["questions_names"] == 30
+    assert "pairs_names" not in base["summary"]["n"]
+    for key in ("h4", "h5", "m_prime", "primary", "alpha_h"):
+        assert same(named["summary"][key], base["summary"][key]), key
+
+
 def test_run_validation_and_cli(tmp_path):
     ratings, per_item, gh = synthetic(judge_bias={"s4": 0.0})
     auto = [{"position_id": "p-000", "system_id": "s9", "label": "отказ", "score": 0, "rule": "strict_refusal"}]
@@ -353,3 +381,19 @@ def test_run_validation_and_cli(tmp_path):
     assert vm.main(argv + ["--waves", "1"]) == 0
     wave1 = json.loads((tables / "validation_summary.json").read_text(encoding="utf-8"))
     assert wave1["n"]["questions"] == 36 and wave1["waves"] == [1]
+
+    # тип ответа — из эталонной выборки по id вопроса; вопросы с именами — описательное подмножество names
+    golden = tmp_path / "golden.jsonl"
+    golden.write_text("".join(json.dumps({"id": f"gs-{q:04d}", "answer": {"type": "person" if q % 3 == 0 else "date"}})
+                              + "\n" for q in range(60)), encoding="utf-8")
+    (tmp_path / "gh.jsonl").write_text("".join(json.dumps({**r, "id": f"gs-{int(r['position_id'][2:]):04d}"}) + "\n"
+                                               for r in gh), encoding="utf-8")
+    hv_cfg["paths"]["golden_set"] = str(golden)
+    hv_cfg["validation"]["names_answer_types"] = ["person", "organization"]
+    (tmp_path / "hv.yaml").write_text(yaml.safe_dump(hv_cfg, allow_unicode=True), encoding="utf-8")
+    assert vm.main(argv) == 0
+    named = json.loads((tables / "validation_summary.json").read_text(encoding="utf-8"))
+    assert named["n"]["questions_names"] == 20 and named["n"]["pairs_names"] == 80
+    assert any(k.endswith("golden.jsonl") for k in named["inputs"])
+    with open(tables / "validation_spearman.csv", encoding="utf-8") as fh:
+        assert {r["metric"] for r in csv.DictReader(fh) if r["subset"] == "names"} >= {"judge_corr", "em", "f1"}

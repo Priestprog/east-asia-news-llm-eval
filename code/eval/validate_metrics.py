@@ -12,6 +12,11 @@ r"""Валидация метрик по человеческим оценкам
   автоматической метки, у которых строгое большинство исполнителей не выбрало «отказ»: на них согласие метрики
   с людьми не получается по построению.
 
+Описательно, вне отбора $M'$, $H_4$ и $H_5$: $r_S$ на парах вопросов, ответ которых — имя или название
+(``names_answer_types``: человек, организация, место, объект; тип ответа — из эталонной выборки). Русская
+передача китайских имён неоднозначна, и на этих вопросах видно, ломает ли транслитерация EM и F1 и согласуется
+ли с людьми судья (строки ``subset = names`` в ``validation_spearman.csv``).
+
 Интервалы — перцентильные, кластерный бутстреп по вопросам: вопрос ресемплируется вместе со всеми своими парами
 ($B = 10^4$, seed 20260917; одни и те же повторы для всех метрик одного множества).
 
@@ -562,6 +567,7 @@ class Pair:
     refusal_strict: bool | None = None
     refusal_soft: bool | None = None
     question_type: str | None = None
+    answer_type: str | None = None
     wave: int | None = None
 
     @property
@@ -709,7 +715,8 @@ def build_pairs(
     for key, pair in pairs.items():
         info = gh_info.get(key[0]) or {}
         pair.question_type = info.get("question_type")
-        pair.wave = int(info["gh_wave"]) if info.get("gh_wave") not in (None, "") else None
+        pair.answer_type = info.get("answer_type")
+        pair.wave =int(info["gh_wave"]) if info.get("gh_wave") not in (None, "") else None
         row = rows.get(key)
         if row is not None:
             pair.metrics = {name: _num(row.get(col)) for name, col in candidates.items() if col in row}
@@ -869,6 +876,13 @@ def run_validation(pairs: Sequence[Pair], settings: Mapping, *, metrics_order: S
         tables["agreement"].extend(agreement_rows(ps, subset, B, ci, seed))
         for name, js in judge_variants.items():
             tables["kappa"].append(kappa_row(ps, js, name, subset, B, ci, seed, values))
+    name_types = [str(t) for t in (settings.get("names_answer_types") or [])]
+    names = [p for p in sets["all"] if p.answer_type in name_types]
+    if names:                       # описательно: в отбор M', H4 и H5 не входит
+        clusters, human = [p.position_id for p in names], [p.h_mean for p in names]
+        for m in candidates:
+            tables["spearman"].append(asdict(spearman_with_ci([p.metrics.get(m) for p in names], human, clusters,
+                                                               B, ci, seed, r_min, m, "names")))
     tables["labels"] = label_rows(sets["all"])
     tables["refusal"] = refusal_rows(sets["all"])
 
@@ -917,7 +931,9 @@ def run_validation(pairs: Sequence[Pair], settings: Mapping, *, metrics_order: S
               "questions": len({p.position_id for p in sets["all"]}),
               "raters": len({r for p in sets["all"] for r in p.raters}),
               "labels": sum(len(p.labels) for p in sets["all"]),
-              "share_by_construction": by_construction / len(sets["all"]) if sets["all"] else math.nan},
+              "share_by_construction": by_construction / len(sets["all"]) if sets["all"] else math.nan,
+              **({"pairs_names": len(names), "questions_names": len({p.position_id for p in names})}
+                 if name_types else {})},
         "alpha_h": alpha,
         "h4": h4,
         "h5": h5_summary,
@@ -1019,10 +1035,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.B is not None:
         settings["B"] = args.B
     systems = list(cfg.get("systems") or []) + list((cfg.get("fallback_systems") or {}).values())
+    golden_path = REPO_ROOT / paths["golden_set"] if paths.get("golden_set") else None
+    answer_types = ({r["id"]: (r.get("answer") or {}).get("type") for r in read_jsonl(golden_path)}
+                    if golden_path is not None and golden_path.exists() else {})
+    gh_rows = [{**r, "answer_type": r.get("answer_type") or answer_types.get(r.get("id"))}
+               for r in (read_jsonl(gh_path) if gh_path.exists() else [])]
     pairs = build_pairs(read_csv(ratings_path), read_csv(auto_path) if auto_path.exists() else [],
                         [r for p in per_item_paths for r in read_csv(p)],
                         [r for p in judge_paths for r in read_jsonl(p)],
-                        read_jsonl(gh_path) if gh_path.exists() else [], systems or None,
+                        gh_rows, systems or None,
                         settings.get("candidates"), settings.get("judges"), args.waves)
     metrics = eval_cfg.get("metrics") or []
     order = [m["id"] for m in metrics]
@@ -1033,7 +1054,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = {**result["summary"], "waves": args.waves or "all", "systems": cfg.get("systems"),
                "inputs": {_rel(p): sha256_of(p) for p in [ratings_path, auto_path, gh_path, *per_item_paths,
                                                           *judge_paths, REPO_ROOT / args.config,
-                                                          REPO_ROOT / args.hv_config]}}
+                                                          REPO_ROOT / args.hv_config,
+                                                          *([golden_path] if answer_types else [])]}}
     summary_path = out_dir / "validation_summary.json"
     summary_path.write_text(json.dumps(_json_safe(summary), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for path in [*written, summary_path]:
@@ -1046,6 +1068,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"H4 [{m}]: r_S все = {h['r_s_all']:.3f}, вызовы = {h['r_s_called']:.3f} → {verdict}")
     h5 = ", ".join(f"{k} — {'да' if v['holds'] else 'нет'}" for k, v in s["h5"].items())
     print(f"H5: {h5}; M' = {s['m_prime']}; первичная: {s['primary']}")
+    if "pairs_names" in s["n"]:
+        print(f"имена и названия (описательно): пар {s['n']['pairs_names']}, вопросов {s['n']['questions_names']}")
     return 0
 
 
