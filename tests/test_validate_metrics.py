@@ -397,3 +397,10 @@ def test_run_validation_and_cli(tmp_path):
     assert any(k.endswith("golden.jsonl") for k in named["inputs"])
     with open(tables / "validation_spearman.csv", encoding="utf-8") as fh:
         assert {r["metric"] for r in csv.DictReader(fh) if r["subset"] == "names"} >= {"judge_corr", "em", "f1"}
+
+
+def test_csv_cells_keep_six_digits():
+    """Ячейки CSV хранят шесть знаков: потолок 0,998482 при четырёх знаках записывался как 0,9985 и в таблице
+    с тремя знаками печатался как 0,999 (двойное округление)."""
+    assert vm._cell(0.9984824) == 0.998482 and vm._cell(0.3794594) == 0.379459
+    assert vm._cell(float("nan")) == "" and vm._cell(True) == 1 and vm._cell(None) == ""

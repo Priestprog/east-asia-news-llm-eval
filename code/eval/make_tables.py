@@ -49,8 +49,8 @@ SYSTEM_LABELS = {
 }
 HYPOTHESIS_LABELS = {"H1": "$H_1$", "H2": "$H_2$", "H3": "$H_3$", "web": "вторичное"}
 VALIDATION_LABELS = {
-    "m_corr": r"$\mcorr$ (жюри)", "judge_corr": r"$\mcorr$ (жюри)", "m_corr_j1": r"$\mcorr$, J1",
-    "m_corr_j2": r"$\mcorr$, J2", "judge_corr_j1": r"$\mcorr$, J1", "judge_corr_j2": r"$\mcorr$, J2",
+    "m_corr": r"$\mcorr$ (жюри)", "judge_corr": r"$\mcorr$ (жюри)", "m_corr_j1": r"$\mcorr$, $J_1$",
+    "m_corr_j2": r"$\mcorr$, $J_2$", "judge_corr_j1": r"$\mcorr$, $J_1$", "judge_corr_j2": r"$\mcorr$, $J_2$",
     "em": r"$\EM$", "f1": "F1", "bertscore_f1": "BERTScore-F1",
     "cp_ent": r"$\CP_{\mathrm{ent}}$", "ceiling": "Потолок <<человек--человек>>",
     "human_ceiling": "Потолок <<человек--человек>>",

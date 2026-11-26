@@ -953,7 +953,7 @@ def _cell(value: object) -> object:
     if isinstance(value, bool):
         return int(value)
     if isinstance(value, (float, np.floating)):
-        return "" if not math.isfinite(float(value)) else round(float(value), 4)
+        return "" if not math.isfinite(float(value)) else round(float(value), 6)   # таблицы округляют до 2–3 знаков
     return "" if value is None else value
 
 
