@@ -890,3 +890,18 @@ def test_validation_table_minus_na_sensitivity_rows_and_ceiling():
     numbers = mt.numbers_tex([], [], [], [], [], [], [], rows, False, mt.Labels({}, {}, []))
     assert r"\csname resnum@val/ceiling/all/rs\endcsname{0{,}999}" in numbers
     assert r"\csname resnum@val/judge_corr/all/rs\endcsname{0{,}92}" in numbers
+
+
+def test_numbers_tex_g_bot_audit_keys():
+    """Проверка ответов Sumi на G⊥ (g_bot_audit_summary.csv): число и доля меток по системам, изменённые
+    подсказки и единогласные пары — ключи audit/<система>/…."""
+    audit = [{"system_id": "sumi__web", "system": "Sumi с поиском", "n": "21", "отказ": "13",
+              "опора на интернет": "0", "без опоры": "8", "отказ_share": "0.619", "опора на интернет_share": "0.0",
+              "без опоры_share": "0.381", "changed": "2", "unanimous": "21"}]
+    numbers = mt.numbers_tex([], [], [], [], [], [], [], [], False, mt.Labels({}, {}, []), audit=audit)
+    assert r"\csname resnum@audit/sumi__web/n\endcsname{21}" in numbers
+    assert r"\csname resnum@audit/sumi__web/refusal\endcsname{13}" in numbers
+    assert r"\csname resnum@audit/sumi__web/unsupported_share\endcsname{38{,}1}" in numbers
+    assert r"\csname resnum@audit/sumi__web/web\endcsname{0}" in numbers
+    assert r"\csname resnum@audit/sumi__web/changed\endcsname{2}" in numbers
+    assert r"\csname resnum@audit/sumi__web/unanimous\endcsname{21}" in numbers

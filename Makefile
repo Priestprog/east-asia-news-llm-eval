@@ -30,6 +30,7 @@ SUMI_PROBE_N ?= 10
 ANNOTATION_CONFIG ?= code/configs/annotation_main.yaml
 # Идентификатор прогона: дата-время и имя конфигурации системы (например 20270115-093000-prod).
 RUN_ID       ?= $(shell date +%Y%m%d-%H%M%S)-$(notdir $(basename $(SYSTEM)))
+AUDIT_EXPORT ?= data/_private/audit/export_sumi.json   # выгрузка проверки ответов Sumi на G⊥ (Яндекс Задания)
 
 .PHONY: help audit seed-remap snapshot sample drafts pilot-drafts main-menu-export main-menu-import main-balance main-translate main-topk translate topk annotation-setup annotation-push annotation-update-settings annotation-progress annotation-pull agreement build-gs golden run judge judge-reliability run-subset score-subset positions run-full run-sumi sumi-probe chatgpt-batches import-chatgpt score-full hv-export hv-import audit-export audit-import sumi-diag judge-summary validate stats stats-provisional tables oracle-contexts rerank retrieval-diag rerun-compare truncation-check check prelim prelim-progress test paper slides reproduce
 
@@ -189,8 +190,8 @@ hv-import: ## выгрузки Яндекс Заданий → data/human_valida
 audit-export: ## ответы обеих строк Sumi на G⊥ test → закрытая таблица ручной проверки data/_private/audit/g_bot_audit.csv (ADR-033a, п. 2)
 	$(PYTHON) -m code.eval.audit_unanswerable export --run-id $(FULL_RUN_ID)
 
-audit-import: ## проверенные метки G⊥ (отказ, опора на интернет, без опоры) → results/tables/g_bot_audit.csv, g_bot_audit_summary.csv
-	$(PYTHON) -m code.eval.audit_unanswerable import
+audit-import: ## проверенные метки G⊥ (отказ, опора на интернет, без опоры; с выгрузкой Яндекс Заданий — по голосам исполнителей) → results/tables/g_bot_audit.csv, g_bot_audit_summary.csv
+	$(PYTHON) -m code.eval.audit_unanswerable import $(if $(wildcard $(AUDIT_EXPORT)),--export $(AUDIT_EXPORT))
 
 sumi-diag: ## строки Sumi на test: доля ответов с веб-выдачей, различие переведённых запросов двух режимов, неразрешённые ссылки → results/tables/sumi_diagnostics.csv
 	$(PYTHON) -m code.eval.sumi_diagnostics --run-id $(FULL_RUN_ID)

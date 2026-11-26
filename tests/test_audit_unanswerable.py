@@ -125,6 +125,7 @@ def test_roundtrip_public_tables_and_label_check(run, tmp_path):
     text = json.dumps(public, ensure_ascii=False)
     assert "Мост" not in text and "Вопрос" not in text                              # без текстов
     assert public[1] == {"position_id": "r-001", "system_id": "sumi__web", "label": "опора на интернет",
+                         "hint": "опора на интернет", "votes_yes": "", "votes_no": "",
                          "detector": "ответ", "n_cited_corpus": 0, "n_cited_web": 1, "has_comment": 0}
     summary = {r["system_id"]: r for r in au.summary_rows(checked)}
     assert summary["sumi__corpus"]["n"] == 2 and summary["sumi__corpus"]["отказ"] == 1
@@ -190,3 +191,67 @@ def test_read_checked_skips_table_name_above_header(tmp_path):
     path = _write_checked(tmp_path / "audit.csv", _checked_rows(), delimiter=",", newline="\n", encoding="utf-8")
     path.write_text("Таблица 1\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
     assert [r["label"] for r in au.read_checked(path)] == ["отказ", "опора на интернет", "без опоры"]
+
+
+def _vote(n, pid, sid, hint, verdict, comment="", status="ACCEPTED", worker="w1"):
+    """Задание проверки подсказки в плоском формате выгрузки Яндекс Заданий."""
+    return {"assignmentId": f"a{n}-{worker}", "taskId": f"t-{pid}-{sid}", "workerId": worker, "status": status,
+            "inputValues": {"n": n, "position_id": pid, "system_id": sid, "label": hint},
+            "outputValues": {"verdict": verdict, **({"comment": comment} if comment else {})},
+            "createTs": 1795677217713 + n, "submitTs": 1795677317713 + n, "acceptTs": 1795677317713 + n}
+
+
+def _hint_rows():
+    base = {"detector": "ответ", "cited_corpus": "", "cited_web": "", "comment": ""}
+    return [base | {"n": "1", "position_id": "r-001", "system_id": "sumi__corpus", "label": "отказ"},
+            base | {"n": "2", "position_id": "r-001", "system_id": "sumi__web", "label": "опора на интернет",
+                    "cited_web": "1"},
+            base | {"n": "3", "position_id": "r-002", "system_id": "sumi__web", "label": "без опоры",
+                    "cited_corpus": "777"}]
+
+
+def test_votes_majority_corrections_and_public_tables(tmp_path):
+    """Три исполнителя подтверждают подсказку или отклоняют её с исправленной меткой в комментарии: большинство
+    «да» — подсказка остаётся, большинство «нет» — чаще названная исправленная метка; непринятые задания не
+    считаются; в открытых таблицах подсказка и число голосов, комментарии — только в закрытых."""
+    votes = [_vote(1, "r-001", "sumi__corpus", "отказ", "yes", worker=w) for w in "abc"]
+    votes += [_vote(2, "r-001", "sumi__web", "опора на интернет", "no",
+                    "правильная метка: без опоры; страница о другом", worker=w) for w in "ab"]
+    votes += [_vote(2, "r-001", "sumi__web", "опора на интернет", "yes", worker="c")]
+    votes += [_vote(3, "r-002", "sumi__web", "без опоры", v, c, worker=w)
+              for w, v, c in (("a", "no", "Правильная метка: отказ"), ("b", "yes", ""),
+                              ("c", "no", "правильная метка : отказ; назван только месяц"))]
+    votes += [_vote(3, "r-002", "sumi__web", "без опоры", "no", "правильная метка: опора на интернет",
+                    status="REJECTED", worker="d")]
+    path = tmp_path / "export_sumi.json"
+    path.write_text(json.dumps(votes, ensure_ascii=False), encoding="utf-8")
+    final = au.apply_votes(_hint_rows(), au.read_votes(path))
+    assert [(r["label"], r["hint"], r["votes_yes"], r["votes_no"]) for r in final] == [
+        ("отказ", "отказ", 3, 0), ("без опоры", "опора на интернет", 1, 2), ("отказ", "без опоры", 1, 2)]
+    public = au.public_rows(final)
+    assert public[1]["hint"] == "опора на интернет" and public[1]["votes_no"] == 2 and public[1]["has_comment"] == 1
+    assert "страница о другом" not in json.dumps(public, ensure_ascii=False)
+    summary = {r["system_id"]: r for r in au.summary_rows(final)}
+    assert summary["sumi__web"]["changed"] == 2 and summary["sumi__web"]["unanimous"] == 0
+    assert summary["sumi__corpus"]["changed"] == 0 and summary["sumi__corpus"]["unanimous"] == 1
+    assert summary["sumi__web"]["без опоры"] == 1 and summary["sumi__web"]["отказ"] == 1
+
+
+def test_votes_errors(tmp_path):
+    """Пара без голосов, другая подсказка в задании, отклонение без исправленной метки и ничья — ошибки."""
+    row = _hint_rows()[2]
+
+    def run(votes):
+        path = tmp_path / "export_sumi.json"
+        path.write_text(json.dumps(votes, ensure_ascii=False), encoding="utf-8")
+        return au.apply_votes([row], au.read_votes(path))
+
+    with pytest.raises(ValueError, match="нет голосов"):
+        run([])
+    with pytest.raises(ValueError, match="подсказка"):
+        run([_vote(3, "r-002", "sumi__web", "отказ", "yes")])
+    with pytest.raises(ValueError, match="исправленной метки"):
+        run([_vote(3, "r-002", "sumi__web", "без опоры", "no", "не согласен", worker=w) for w in "ab"])
+    with pytest.raises(ValueError, match="ничья"):
+        run([_vote(3, "r-002", "sumi__web", "без опоры", "yes", worker="a"),
+             _vote(3, "r-002", "sumi__web", "без опоры", "no", "правильная метка: отказ", worker="b")])

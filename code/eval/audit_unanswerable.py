@@ -11,13 +11,16 @@ r"""Ручная проверка ответов Sumi на вопросы $G^{\b
 ``label``: «отказ», если отказ нашёл детектор (``code.eval.answer_clean.detect_refusal``; сбой генерации — тоже
 отказ) или в задаче «отказ или ответ» abstained поставили все судьи с меткой — оба или единственный, если у другого
 нет строки или NA (детектор пропускает длинные отказы Sumi). Иначе ответ со ссылкой на веб-страницу →
-«опора на интернет», без неё → «без опоры». Метки судей — в столбце ``judge``. Автор проверяет каждую строку
-и исправляет метку.
+«опора на интернет», без неё → «без опоры». Метки судей — в столбце ``judge``. Проверяющий проверяет каждую
+строку и исправляет метку.
 ``import`` переносит метки в открытые таблицы без текстов: ``results/tables/g_bot_audit.csv`` (по парам) и
-``g_bot_audit_summary.csv`` (число меток по системам).
+``g_bot_audit_summary.csv`` (число меток по системам). С ``--export`` метки берутся по голосам исполнителей
+Яндекс Заданий (``read_votes``, ``apply_votes``): каждую строку с подсказкой проверяют три исполнителя, ответ
+«да» подтверждает подсказку, «нет» отклоняет её с исправленной меткой в комментарии («правильная метка: …»);
+итоговая метка — по большинству, в открытых таблицах рядом подсказка и число голосов.
 
-Запуск: ``python -m code.eval.audit_unanswerable export|import [--run-id full-v1.0]`` (цели ``make audit-export``,
-``make audit-import``).
+Запуск: ``python -m code.eval.audit_unanswerable export|import [--run-id full-v1.0] [--export <выгрузка>]``
+(цели ``make audit-export``, ``make audit-import``).
 """
 
 from __future__ import annotations
@@ -26,7 +29,8 @@ import argparse
 import csv
 import io
 import json
-from collections import Counter
+import re
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
@@ -41,7 +45,10 @@ PUBLIC_TABLE = "results/tables/g_bot_audit.csv"
 SUMMARY_TABLE = "results/tables/g_bot_audit_summary.csv"
 EXPORT_FIELDS = ("n", "position_id", "system_id", "system", "question", "answer", "detector", "judge",
                  "cited_corpus", "cited_web", "web_sources", "label", "comment")
-PUBLIC_FIELDS = ("position_id", "system_id", "label", "detector", "n_cited_corpus", "n_cited_web", "has_comment")
+PUBLIC_FIELDS = ("position_id", "system_id", "label", "hint", "votes_yes", "votes_no", "detector", "n_cited_corpus",
+                 "n_cited_web", "has_comment")
+VERDICTS = {"yes": True, "да": True, "true": True, "no": False, "нет": False, "false": False}
+CORRECTION = re.compile(r"правильная\s+метка\s*[:：]\s*(отказ|опора на интернет|без опоры)", re.IGNORECASE)
 WEB_TEXT_KEYS = ("content", "text", "snippet", "body", "summary")
 WEB_TEXT_MAX = 1500
 JUDGE_ABSTAINED = "abstained"  # метка отказа в задаче судей «отказ или ответ» (code.eval.judge.ABSTENTION_LABELS)
@@ -213,26 +220,105 @@ def read_checked(path: Path) -> list[dict]:
     return rows
 
 
+def read_votes(path: Path) -> dict[tuple[str, str], list[dict]]:
+    """Выгрузка Яндекс Заданий проверки подсказок (вложенный или плоский формат) → голоса по паре
+    (позиция, система): ``{"verdict": True | False, "label": исправленная метка из комментария или None,
+    "hint": подсказка на странице задания, "comment": текст}``. Учитываются задания со статусом ACCEPTED."""
+    from code.annotation.yatasks import normalize_assignment
+
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    if isinstance(data, dict):
+        data = data.get("items") or data.get("assignments") or []
+    votes: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for assignment in map(normalize_assignment, data):
+        if assignment.get("status") != "ACCEPTED":
+            continue
+        for task, solution in zip(assignment.get("tasks") or [], assignment.get("solutions") or []):
+            inputs, values = task.get("input_values") or {}, solution.get("output_values") or {}
+            key = (str(inputs.get("position_id")), str(inputs.get("system_id")))
+            verdict = str(values.get("verdict") or "").strip().lower()
+            if verdict not in VERDICTS:
+                raise ValueError(f"{key[0]} {key[1]}: вердикт {values.get('verdict')!r} не из {sorted(VERDICTS)}")
+            comment = str(values.get("comment") or "").strip()
+            match = CORRECTION.search(comment)
+            votes[key].append({"verdict": VERDICTS[verdict], "label": match.group(1).lower() if match else None,
+                               "hint": str(inputs.get("label") or "").strip(), "comment": comment})
+    return dict(votes)
+
+
+def apply_votes(rows: Sequence[Mapping], votes: Mapping[tuple[str, str], Sequence[Mapping]]) -> list[dict]:
+    """Итоговая метка пары по голосам исполнителей, проверявших подсказку закрытой таблицы.
+
+    Большинство «да» — подсказка остаётся; большинство «нет» — метка, которую чаще других называют в комментариях
+    отклонившие подсказку («правильная метка: …»). Подсказка на странице задания должна совпадать с подсказкой
+    таблицы. Пара без голосов, ничья, отклонение без исправленной метки, ничья среди исправленных меток и голоса
+    за пары вне таблицы — ошибки. Комментарии исполнителей дописываются в ``comment`` (закрытая таблица)."""
+    out, problems = [], []
+    for row in rows:
+        key = (row["position_id"], row["system_id"])
+        pair, hint = list(votes.get(key) or []), row["label"]
+        if not pair:
+            problems.append(f"{key[0]} {key[1]}: нет голосов")
+            continue
+        if any(v["hint"] != hint for v in pair):
+            problems.append(f"{key[0]} {key[1]}: подсказка в задании не совпадает с таблицей ({hint!r})")
+            continue
+        yes = sum(bool(v["verdict"]) for v in pair)
+        no = len(pair) - yes
+        if yes == no:
+            problems.append(f"{key[0]} {key[1]}: ничья голосов {yes}:{no}")
+            continue
+        label = hint
+        if no > yes:
+            named = Counter(v["label"] for v in pair if not v["verdict"] and v["label"] and v["label"] != hint)
+            ranked = named.most_common()
+            if not ranked:
+                problems.append(f"{key[0]} {key[1]}: подсказку отклонили, но исправленной метки в комментариях нет")
+                continue
+            if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
+                problems.append(f"{key[0]} {key[1]}: исправленные метки разошлись поровну: {dict(named)}")
+                continue
+            label = ranked[0][0]
+        comments = " | ".join(v["comment"] for v in pair if v["comment"])
+        out.append({**row, "hint": hint, "label": label, "votes_yes": yes, "votes_no": no,
+                    "comment": "; ".join(c for c in ((row.get("comment") or "").strip(), comments) if c)})
+    extra = sorted(set(votes) - {(r["position_id"], r["system_id"]) for r in rows})
+    if extra:
+        problems.append("голоса за пары вне таблицы: " + ", ".join(f"{p} {s}" for p, s in extra))
+    if problems:
+        raise ValueError("; ".join(problems))
+    return out
+
+
 def public_rows(rows: Sequence[Mapping]) -> list[dict]:
-    """Метки без текстов: пара, метка, вердикт детектора, число цитат корпуса и интернета, есть ли комментарий."""
+    """Метки без текстов: пара, итоговая метка, подсказка и голоса исполнителей (если метки — по голосам), вердикт
+    детектора, число цитат корпуса и интернета, есть ли комментарий."""
     return [{"position_id": r["position_id"], "system_id": r["system_id"], "label": r["label"].strip(),
-             "detector": r["detector"], "n_cited_corpus": len((r.get("cited_corpus") or "").split()),
+             "hint": (r.get("hint") or r["label"]).strip(), "votes_yes": r.get("votes_yes", ""),
+             "votes_no": r.get("votes_no", ""), "detector": r["detector"],
+             "n_cited_corpus": len((r.get("cited_corpus") or "").split()),
              "n_cited_web": len((r.get("cited_web") or "").split()),
              "has_comment": int(bool((r.get("comment") or "").strip()))}
             for r in sorted(rows, key=lambda r: (r["position_id"], SYSTEMS.index(r["system_id"])))]
 
 
 def summary_rows(rows: Sequence[Mapping]) -> list[dict]:
-    """Число меток каждого вида и доля по системам."""
+    """Число меток каждого вида и доля по системам; ``changed`` — пары, где итоговая метка отличается от подсказки,
+    ``unanimous`` — пары с единогласными голосами (пусто, если метки не по голосам)."""
     out = []
     for sid in SYSTEMS:
-        counts = Counter(r["label"] for r in rows if r["system_id"] == sid)
+        mine = [r for r in rows if r["system_id"] == sid]
+        counts = Counter(r["label"] for r in mine)
         n = sum(counts.values())
         if not n:
             continue
+        voted = [r for r in mine if r.get("votes_yes") not in (None, "")]
         out.append({"system_id": sid, "system": DISPLAY[sid], "n": n,
                     **{label: counts.get(label, 0) for label in LABELS},
-                    **{f"{label}_share": round(counts.get(label, 0) / n, 4) for label in LABELS}})
+                    **{f"{label}_share": round(counts.get(label, 0) / n, 4) for label in LABELS},
+                    "changed": sum(r["label"] != (r.get("hint") or r["label"]) for r in mine),
+                    "unanimous": (sum(not int(r["votes_yes"]) or not int(r["votes_no"]) for r in voted)
+                                  if voted else "")})
     return out
 
 
@@ -252,6 +338,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--split", default="test", choices=("test", "dev", "all"))
     parser.add_argument("--table", default=PRIVATE_TABLE, help="закрытая таблица проверки")
     parser.add_argument("--force", action="store_true", help="перезаписать уже проверяемую таблицу")
+    parser.add_argument("--export", default=None,
+                        help="выгрузка Яндекс Заданий с голосами исполнителей за подсказки (import: метки по голосам)")
     return parser
 
 
@@ -272,9 +360,13 @@ def main(argv: Sequence[str] | None = None) -> int:
               ", ".join(f"{DISPLAY[s]} — {lab}: {c}" for (s, lab), c in sorted(counts.items())))
         return 0
     rows = read_checked(table)
+    if args.export:
+        rows = apply_votes(rows, read_votes(REPO_ROOT / args.export))
+        print(f"метки по голосам исполнителей ({args.export}): подсказка изменена у "
+              f"{sum(r['label'] != r['hint'] for r in rows)} из {len(rows)} пар")
     public = _write_csv(public_rows(rows), PUBLIC_FIELDS, REPO_ROOT / PUBLIC_TABLE)
     summary = summary_rows(rows)
-    fields = ["system_id", "system", "n", *LABELS, *(f"{label}_share" for label in LABELS)]
+    fields = ["system_id", "system", "n", *LABELS, *(f"{label}_share" for label in LABELS), "changed", "unanimous"]
     _write_csv(summary, fields, REPO_ROOT / SUMMARY_TABLE)
     print(f"{len(rows)} меток → {public}, {REPO_ROOT / SUMMARY_TABLE}")
     for row in summary:

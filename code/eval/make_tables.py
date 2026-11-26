@@ -416,6 +416,7 @@ def load_validation(tables_dir: Path) -> tuple[list[dict], dict[str, bool] | Non
 
 
 CEILING_DIGITS = 3   # потолок «человек–человек» близок к 1: при двух знаках 0,9985 печатается как 1,00
+AUDIT_KEYS = {"отказ": "refusal", "опора на интернет": "web", "без опоры": "unsupported"}   # метки проверки G⊥
 
 
 def _fmt_r(value, digits: int = 2) -> str:
@@ -497,7 +498,7 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 labels: Labels, m_prime: Mapping[str, bool] | None = None,
                 weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = (),
                 judges: Sequence[Mapping] = (), hv_summary: Mapping | None = None,
-                h5_rows: Sequence[Mapping] = ()) -> str:
+                h5_rows: Sequence[Mapping] = (), *, audit: Sequence[Mapping] = ()) -> str:
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
@@ -508,7 +509,9 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     ``val/<метрика>/mprime``, ``val/ceiling/<подмножество>/rs|ci``; ``qw/<ветвь>/<вариант>/leader|kept|tau``
     (``q_weights.csv``: ``kept`` — да/нет, у ``dirichlet`` — процент выборок); ``diag/<система>/<величина>``
     (``sumi_diagnostics.csv``, ``code.eval.sumi_diagnostics``: доли ``…_share`` — в процентах, ``mean_…`` — с одним
-    знаком, остальное — счётчики); ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
+    знаком, остальное — счётчики); ``audit/<система>/n|refusal|web|unsupported[_share]|changed|unanimous``
+    (``g_bot_audit_summary.csv``, ``code.eval.audit_unanswerable``: проверка ответов Sumi на $G^{\bot}$, доли —
+    в процентах); ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
     ``code.eval.judge_summary``: доли ``…_share`` — в процентах, $\kappa$, $r_S$ и средний модуль разности баллов — с
     двумя знаками, остальное — счётчики); человеческая валидация (``validation_summary.json`` и
     ``validation_h5.csv``, ``code.eval.validate_metrics``): ``hv/n/<величина>``, ``hv/alpha/<шкала>``,
@@ -611,6 +614,15 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
             put(key, fmt_num(value, 1))
         else:
             put(key, str(value) if value not in (None, "") else fmt_num(None))
+    for r in audit:                                        # проверка ответов Sumi на G⊥ (g_bot_audit_summary.csv)
+        key = f"audit/{r['system_id']}"
+        put(f"{key}/n", str(r.get("n") or fmt_num(None)))
+        for label, short in AUDIT_KEYS.items():
+            put(f"{key}/{short}", str(r.get(label) or 0))
+            put(f"{key}/{short}_share", fmt_num(r.get(f"{label}_share"), 1, 100))
+        for quantity in ("changed", "unanimous"):
+            if r.get(quantity) not in (None, ""):
+                put(f"{key}/{quantity}", str(r[quantity]))
     for r in judges:
         key, value, q = f"judge/{r['judge_id']}/{r['quantity']}", r.get("value"), r["quantity"]
         if q.endswith("_share"):
@@ -827,6 +839,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     hv_path = tables_dir / "validation_summary.json"
     hv_summary = json.loads(hv_path.read_text(encoding="utf-8")) if hv_path.exists() else None
     h5_rows = _optional(tables_dir / "validation_h5.csv")
+    audit = _optional(tables_dir / "g_bot_audit_summary.csv")
     validation, m_prime = load_validation(tables_dir)
     written: list[Path] = []
 
@@ -842,7 +855,7 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
         write("tab_validation.tex", validation_table(validation, m_prime))
     write("numbers.tex", numbers_tex(summary, comparisons, decisions, families, ranks, decomposition, mdd,
                                      validation, provisional, labels, m_prime, weights, diagnostics, judges,
-                                     hv_summary, h5_rows))
+                                     hv_summary, h5_rows, audit=audit))
     if figures_dir is not None:
         written += plot_comparisons(decisions, labels, Path(figures_dir) / f"eval_comparisons{suffix}", provisional)
         q_branch, _ = _q_branch(cfg, _summary_index(summary)[0])
