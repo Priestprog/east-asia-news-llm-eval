@@ -16,14 +16,14 @@
   "data/golden_set/v1.0/golden_set.jsonl": "1b2c84b89fc39720d747b9945eb4956c92d852cda810bf9e6375546d5db2c49a",
   "data/golden_set/v1.0/positions.jsonl": "7f2814c99a67d5af7eecc56aa7c36e6300e8d415c137bdae5a2343d1a673a8f3",
   "results/subsets/gh-v1.jsonl": "acbe3b889bae7d404b3e732af7d8e95c43e5a678a2e0a2a9c921ada45b34ca87",
-  "results/runs/full-v1.0/generations.jsonl": "dd1a66ed7611e093064a7f514969e6fc8bd269aab06c1720b1bfdc0b8e94ff88"
+  "results/runs/full-v1.0/generations.jsonl": "e752b457af284e326f2d53c4ee179c3275fcda1c8e2631a74c5d5fca6684e78e"
  },
  "superseded_generations": 0,
  "pages": {
   "1": {
    "main": 60,
    "control": 6,
-   "answers_shown": 151
+   "answers_shown": 153
   },
   "2": {
    "main": 40,
@@ -32,9 +32,7 @@
   }
  },
  "auto_labels": {
-  "strict_refusal": 151,
-  "failure:empty_query": 1,
-  "failure:backend_error": 1
+  "strict_refusal": 151
  },
  "missing_pairs": 0,
  "chars_per_main_page": {

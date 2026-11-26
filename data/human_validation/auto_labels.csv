@@ -11,7 +11,6 @@ p-018,f_0__qwen3.6-27b-q6_k,отказ,0,strict_refusal
 p-028,f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-028,f_0__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-034,f_0__qwen3.6-27b-q6_k,отказ,0,strict_refusal
-p-036,sumi__corpus,неверно,0,failure:empty_query
 p-036,f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-037,f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-037,f_0__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
@@ -110,7 +109,6 @@ p-247,f_0__qwen3.6-27b-q6_k,отказ,0,strict_refusal
 p-248,f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-248,f_0__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-248,f_0__qwen3.6-27b-q6_k,отказ,0,strict_refusal
-p-257,sumi__corpus,неверно,0,failure:backend_error
 p-257,f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
 p-264,f_0__qwen3.6-27b-q6_k,отказ,0,strict_refusal
 p-268,f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,отказ,0,strict_refusal
