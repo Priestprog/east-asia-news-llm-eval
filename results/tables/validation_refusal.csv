@@ -1,6 +1,6 @@
 system_id,auto_strict_refusal,auto_failure,no_majority,any_tp,any_fp,any_fn,any_tn,any_precision,any_recall,any_accuracy,strict_tp,strict_fp,strict_fn,strict_tn,strict_precision,strict_recall,strict_accuracy
-f_0__deepseek-r1-distill-qwen-32b-q5_k_m,49,0,0,1,0,0,50,1.0,1.0,1.0,0,0,1,50,,0.0,0.9804
-f_0__qwen3.6-27b-q6_k,41,0,0,0,0,1,58,,0.0,0.9831,0,0,1,58,,0.0,0.9831
-f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,61,0,0,0,0,1,38,,0.0,0.9744,0,0,1,38,,0.0,0.9744
-sumi__corpus,0,0,0,2,0,34,64,1.0,0.0556,0.66,0,0,36,64,,0.0,0.64
-all,151,0,0,3,0,36,210,1.0,0.0769,0.8554,0,0,39,210,,0.0,0.8434
+f_0__deepseek-r1-distill-qwen-32b-q5_k_m,49,0,0,1,0,0,50,1.0,1.0,1.0,0,0,1,50,,0.0,0.980392
+f_0__qwen3.6-27b-q6_k,41,0,0,0,0,1,58,,0.0,0.983051,0,0,1,58,,0.0,0.983051
+f_rho__deepseek-r1-distill-qwen-32b-q5_k_m,61,0,0,0,0,1,38,,0.0,0.974359,0,0,1,38,,0.0,0.974359
+sumi__corpus,0,0,0,2,0,34,64,1.0,0.055556,0.66,0,0,36,64,,0.0,0.64
+all,151,0,0,3,0,36,210,1.0,0.076923,0.855422,0,0,39,210,,0.0,0.843373
