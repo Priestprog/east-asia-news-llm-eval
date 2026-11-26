@@ -909,3 +909,20 @@ def test_numbers_tex_g_bot_audit_keys():
                "отказ_share": "0.8095", "опора на интернет_share": "0.0", "без опоры_share": "0.1905"}]
     numbers = mt.numbers_tex([], [], [], [], [], [], [], [], False, mt.Labels({}, {}, []), audit=corpus)
     assert r"\csname resnum@audit/sumi__corpus/unsupported_share\endcsname{19{,}0}" in numbers   # 4/21, не 0,1905
+
+
+def test_numbers_tex_kappa_and_refusal_detector_keys():
+    """κ жюри и большинства людей (validation_kappa.csv) и детектор отказа против метки большинства людей
+    (validation_refusal.csv): ключи hv/kappa/<судья>/<подмножество>/… и hv/refusal/<система>/…."""
+    kappa = [{"judge": "jury", "subset": "all", "n": "400", "agreement": "0.9433", "kappa": "0.8539",
+              "kappa_ci_low": "0.7909", "kappa_ci_high": "0.91"}]
+    refusal = [{"system_id": "sumi__corpus", "any_tp": "2", "any_fp": "0", "any_fn": "34", "any_tn": "64",
+                "any_recall": "0.0556", "any_precision": "1.0"}]
+    numbers = mt.numbers_tex([], [], [], [], [], [], [], [], False, mt.Labels({}, {}, []),
+                             kappa_rows=kappa, refusal_rows=refusal)
+    assert r"\csname resnum@hv/kappa/jury/all/kappa\endcsname{0{,}85}" in numbers
+    assert r"\csname resnum@hv/kappa/jury/all/ci\endcsname{[0{,}79; 0{,}91]}" in numbers
+    assert r"\csname resnum@hv/kappa/jury/all/agreement\endcsname{94{,}3}" in numbers
+    assert r"\csname resnum@hv/refusal/sumi__corpus/tp\endcsname{2}" in numbers
+    assert r"\csname resnum@hv/refusal/sumi__corpus/fp\endcsname{0}" in numbers
+    assert r"\csname resnum@hv/refusal/sumi__corpus/human\endcsname{36}" in numbers

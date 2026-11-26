@@ -498,7 +498,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
                 labels: Labels, m_prime: Mapping[str, bool] | None = None,
                 weights: Sequence[Mapping] = (), diagnostics: Sequence[Mapping] = (),
                 judges: Sequence[Mapping] = (), hv_summary: Mapping | None = None,
-                h5_rows: Sequence[Mapping] = (), *, audit: Sequence[Mapping] = ()) -> str:
+                h5_rows: Sequence[Mapping] = (), *, audit: Sequence[Mapping] = (),
+                kappa_rows: Sequence[Mapping] = (), refusal_rows: Sequence[Mapping] = ()) -> str:
     r"""Макросы ``\resnum{<ключ>}``. Ключи: ``n/pos``, ``n/neg``, ``n/systems``, ``n/models``;
     ``sum/<система>/<метрика>`` (проценты), ``…/ci``, ``…/n``;
     ``cmp/<ветвь>/<семья>/<x>/<y>/<metric|q>/delta|ci|p|pholm``;
@@ -511,7 +512,10 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     (``sumi_diagnostics.csv``, ``code.eval.sumi_diagnostics``: доли ``…_share`` — в процентах, ``mean_…`` — с одним
     знаком, остальное — счётчики); ``audit/<система>/n|refusal|web|unsupported[_share]|changed|unanimous``
     (``g_bot_audit_summary.csv``, ``code.eval.audit_unanswerable``: проверка ответов Sumi на $G^{\bot}$, доли —
-    в процентах); ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
+    в процентах); ``hv/kappa/<судья|jury>/<подмножество>/kappa|ci|agreement|n`` ($\kappa$ Коэна уровня судьи
+    и уровня большинства людей, ``validation_kappa.csv``); ``hv/refusal/<система|all>/tp|fp|fn|tn|human``
+    (детектор отказа против метки большинства людей «отказ», ``validation_refusal.csv``; ``human`` = tp + fn);
+    ``judge/<судья|jury>/<величина>`` (``judge_summary.csv``,
     ``code.eval.judge_summary``: доли ``…_share`` — в процентах, $\kappa$, $r_S$ и средний модуль разности баллов — с
     двумя знаками, остальное — счётчики); человеческая валидация (``validation_summary.json`` и
     ``validation_h5.csv``, ``code.eval.validate_metrics``): ``hv/n/<величина>``, ``hv/alpha/<шкала>``,
@@ -626,6 +630,18 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
         for quantity in ("changed", "unanimous"):
             if r.get(quantity) not in (None, ""):
                 put(f"{key}/{quantity}", str(r[quantity]))
+    for r in kappa_rows:                                   # κ судьи и большинства людей (validation_kappa.csv)
+        key = f"hv/kappa/{r['judge']}/{r['subset']}"
+        put(f"{key}/kappa", fmt_num(r.get("kappa"), 2))
+        put(f"{key}/ci", fmt_ci(r.get("kappa_ci_low"), r.get("kappa_ci_high"), 2, signed=False))
+        put(f"{key}/agreement", fmt_num(r.get("agreement"), 1, 100))
+        put(f"{key}/n", str(r.get("n") or fmt_num(None)))
+    for r in refusal_rows:                                 # детектор отказа против метки большинства людей
+        key = f"hv/refusal/{r['system_id']}"
+        counts = {c: int(to_float(r.get(f"any_{c}")) or 0) for c in ("tp", "fp", "fn", "tn")}
+        for c, value in counts.items():
+            put(f"{key}/{c}", str(value))
+        put(f"{key}/human", str(counts["tp"] + counts["fn"]))   # ответы, которые большинство людей сочло отказом
     for r in judges:
         key, value, q = f"judge/{r['judge_id']}/{r['quantity']}", r.get("value"), r["quantity"]
         if q.endswith("_share"):
@@ -843,6 +859,8 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
     hv_summary = json.loads(hv_path.read_text(encoding="utf-8")) if hv_path.exists() else None
     h5_rows = _optional(tables_dir / "validation_h5.csv")
     audit = _optional(tables_dir / "g_bot_audit_summary.csv")
+    kappa_rows = _optional(tables_dir / "validation_kappa.csv")
+    refusal_rows = _optional(tables_dir / "validation_refusal.csv")
     validation, m_prime = load_validation(tables_dir)
     written: list[Path] = []
 
@@ -858,7 +876,8 @@ def make_tables(cfg: Mapping, tables_dir: Path, figures_dir: Path | None = None,
         write("tab_validation.tex", validation_table(validation, m_prime))
     write("numbers.tex", numbers_tex(summary, comparisons, decisions, families, ranks, decomposition, mdd,
                                      validation, provisional, labels, m_prime, weights, diagnostics, judges,
-                                     hv_summary, h5_rows, audit=audit))
+                                     hv_summary, h5_rows, audit=audit, kappa_rows=kappa_rows,
+                                     refusal_rows=refusal_rows))
     if figures_dir is not None:
         written += plot_comparisons(decisions, labels, Path(figures_dir) / f"eval_comparisons{suffix}", provisional)
         q_branch, _ = _q_branch(cfg, _summary_index(summary)[0])
