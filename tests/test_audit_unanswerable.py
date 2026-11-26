@@ -138,3 +138,48 @@ def test_roundtrip_public_tables_and_label_check(run, tmp_path):
         writer.writerows(table)
     with pytest.raises(ValueError, match="непонятно"):
         au.read_checked(path)                                                        # «,» тоже читается
+
+
+def _checked_rows():
+    base = {field: "" for field in au.EXPORT_FIELDS}
+    return [base | {"n": 1, "position_id": "r-001", "system_id": "sumi__corpus", "system": "Sumi без поиска",
+                    "answer": 'Центр "Одна страна, две системы";\nвторая строка', "label": "отказ"},
+            base | {"n": 2, "position_id": "r-001", "system_id": "sumi__web", "system": "Sumi с поиском",
+                    "answer": 'Письмо "В защиту науки"', "cited_web": "1", "label": " Опора на  интернет "},
+            base | {"n": 3, "position_id": "r-002", "system_id": "sumi__web", "system": "Sumi с поиском",
+                    "answer": "Да.", "label": "Без опоры", "comment": "сомнение вторая строка"}]
+
+
+def _write_checked(path, rows, delimiter=";", newline="\r\n", encoding="utf-8-sig", empty_rows=0):
+    with open(path, "w", newline="", encoding=encoding) as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(au.EXPORT_FIELDS), delimiter=delimiter, lineterminator=newline)
+        writer.writeheader()
+        writer.writerows(rows)
+        fh.write((delimiter * (len(au.EXPORT_FIELDS) - 1) + newline) * empty_rows)
+    return path
+
+
+@pytest.mark.parametrize("delimiter", [";", ",", "\t"])
+@pytest.mark.parametrize("newline", ["\r\n", "\n", "\r"])
+def test_read_checked_after_spreadsheet(tmp_path, delimiter, newline):
+    """Таблица после Numbers или Excel: прямые кавычки и переносы строк внутри полей, любой из трёх разделителей
+    и концов строк, метка с заглавной буквы и лишними пробелами, пустые строки таблицы в конце."""
+    rows = _checked_rows()
+    path = _write_checked(tmp_path / "audit.csv", rows, delimiter, newline, empty_rows=2)
+    checked = au.read_checked(path)
+    assert [r["answer"] for r in checked] == [r["answer"] for r in rows]
+    assert checked[2]["comment"] == "сомнение вторая строка"
+    assert [r["label"] for r in checked] == ["отказ", "опора на интернет", "без опоры"]
+    summary = {r["system_id"]: r for r in au.summary_rows(checked)}
+    assert summary["sumi__web"]["опора на интернет"] == 1 and summary["sumi__web"]["без опоры"] == 1
+
+
+def test_read_checked_rejects_duplicates_unknown_system_and_other_encodings(tmp_path):
+    rows = _checked_rows()
+    with pytest.raises(ValueError, match="r-001"):
+        au.read_checked(_write_checked(tmp_path / "dup.csv", rows + [rows[0]]))           # пара дважды
+    with pytest.raises(ValueError, match="sumi__other"):
+        au.read_checked(_write_checked(tmp_path / "sys.csv", rows[:1] + [rows[1] | {"system_id": "sumi__other"}]))
+    plain = [r | {"answer": "Ответ", "comment": ""} for r in rows]
+    with pytest.raises(ValueError, match="UTF-8"):
+        au.read_checked(_write_checked(tmp_path / "cp1251.csv", plain, encoding="cp1251"))

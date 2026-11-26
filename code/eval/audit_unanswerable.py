@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 from collections import Counter
 from pathlib import Path
@@ -174,13 +175,38 @@ def write_private(rows: Sequence[Mapping], path: Path) -> Path:
 
 
 def read_checked(path: Path) -> list[dict]:
-    """Проверенная таблица (разделитель «;», «,» или табуляция); метка — одна из ``LABELS``."""
-    text = Path(path).read_text(encoding="utf-8-sig")
-    dialect = csv.Sniffer().sniff(text.splitlines()[0], delimiters=";,\t")
-    rows = list(csv.DictReader(text.splitlines(keepends=True), dialect=dialect))
-    bad = [f"{r.get('n')}: {r.get('label')!r}" for r in rows if (r.get("label") or "").strip() not in LABELS]
+    """Проверенная таблица после Numbers, Excel или текстового редактора.
+
+    Кодировка UTF-8 (с BOM или без). Разделитель «;», «,» или табуляция определяется по строке заголовка, остальное
+    читается по правилам CSV: удвоенные кавычки и переносы строк внутри полей допустимы при любом конце строки.
+    ``csv.Sniffer`` не годится: по заголовку без кавычек он выключает удвоение кавычек, и ответ с прямыми
+    кавычками ломает разбор. Строки без единого значения пропускаются. Метка сравнивается без учёта регистра
+    и лишних пробелов и записывается в каноническом виде, одна из ``LABELS``. Система — одна из ``SYSTEMS``,
+    пара (позиция, система) встречается один раз."""
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path}: таблица не в кодировке UTF-8, сохраните её как CSV UTF-8") from exc
+    header = text.splitlines()[0] if text else ""
+    delimiter = max(";,\t", key=header.count)
+    rows = [row for row in csv.DictReader(io.StringIO(text, newline=""), delimiter=delimiter)
+            if any(isinstance(value, str) and value.strip() for value in row.values())]
+    bad = []
+    for row in rows:
+        label = " ".join((row.get("label") or "").split()).lower()
+        if label in LABELS:
+            row["label"] = label
+        else:
+            bad.append(f"{row.get('n')}: {row.get('label')!r}")
     if bad:
         raise ValueError("метка не из списка " + ", ".join(LABELS) + ": " + "; ".join(bad))
+    unknown = [f"{row.get('n')}: {row.get('system_id')!r}" for row in rows if row.get("system_id") not in SYSTEMS]
+    if unknown:
+        raise ValueError("система не из списка " + ", ".join(SYSTEMS) + ": " + "; ".join(unknown))
+    pairs = Counter((row.get("position_id"), row.get("system_id")) for row in rows)
+    repeated = [f"{pid} {sid}" for (pid, sid), count in pairs.items() if count > 1]
+    if repeated:
+        raise ValueError("пара встречается больше одного раза: " + "; ".join(repeated))
     return rows
 
 
