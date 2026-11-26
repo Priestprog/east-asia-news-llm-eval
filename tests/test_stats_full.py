@@ -937,3 +937,12 @@ def test_numbers_tex_split_half_keys():
     assert r"\csname resnum@val/split/judge_corr/called/share\endcsname{100}" in numbers
     assert r"\csname resnum@val/split/judge_corr/called/n\endcsname{1000}" in numbers
     assert r"\csname resnum@val/split/f1/called/share\endcsname{0}" in numbers
+
+
+def test_numbers_tex_cliffs_delta_key():
+    """Размер эффекта Клиффа сравнения (столбец cliffs_delta в comparisons.csv) — ключ cmp/…/<роль>/cliff."""
+    row = {"variant": "main", "branch": "m_corr", "family": "C2", "system_x": "f_rho__m", "system_y": "f_0__m",
+           "metric": "m_corr", "delta": "0.15", "ci_low": "0.08", "ci_high": "0.22", "p_value": "0.0001",
+           "p_holm": "0.001", "cliffs_delta": "0.1234"}
+    numbers = mt.numbers_tex([], [row], [], [], [], [], [], [], False, mt.Labels({}, {}, []))
+    assert r"\csname resnum@cmp/m_corr/C2/f_rho__m/f_0__m/primary/cliff\endcsname{\ensuremath{+0{,}12}}" in numbers

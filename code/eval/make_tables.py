@@ -562,6 +562,8 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
         put(f"{key}/ci", fmt_ci(r.get("ci_low"), r.get("ci_high")))
         put(f"{key}/p", fmt_p(r.get("p_value")))
         put(f"{key}/pholm", fmt_p(r.get("p_holm")))
+        if r.get("cliffs_delta") not in (None, ""):          # размер эффекта Клиффа, два знака
+            put(f"{key}/cliff", fmt_signed(r.get("cliffs_delta"), 2))
     for d in decisions:
         if d.get("variant") == "main":
             put(f"est{suffix}/{d['branch']}/{d['system_x']}/{d['system_y']}",
