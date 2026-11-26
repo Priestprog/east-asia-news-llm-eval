@@ -604,7 +604,7 @@ def test_latex_tables_from_csv(stats_setup):
     assert r"\csname resnum@judge/J1/rel_n\endcsname{218}" in numbers
     assert r"\csname resnum@hv/n/pairs_all\endcsname{400}" in numbers
     assert r"\csname resnum@hv/n/share_by_construction\endcsname{41{,}2}" in numbers
-    assert r"\csname resnum@hv/alpha/ordinal3\endcsname{0{,}71}" in numbers
+    assert r"\csname resnum@hv/alpha/ordinal3\endcsname{0{,}712}" in numbers   # три знака: 0,997 не округляется до 1,00
     assert r"\csname resnum@hv/h4/judge_corr/holds\endcsname{да}" in numbers
     assert r"\csname resnum@hv/h4/judge_corr/ci_called\endcsname{[0{,}41; 0{,}66]}" in numbers
     assert r"\csname resnum@hv/h5/jury/holds\endcsname{нет}" in numbers

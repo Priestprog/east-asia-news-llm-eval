@@ -604,7 +604,7 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
         for k, v in (hv_summary.get("n") or {}).items():
             put(f"hv/n/{k}", fmt_num(v, 1, 100) if k.startswith("share") else str(v))
         for scale, v in (hv_summary.get("alpha_h") or {}).items():
-            put(f"hv/alpha/{scale}", fmt_num(v, 2))
+            put(f"hv/alpha/{scale}", fmt_num(v, 3))         # α близко к 1: два знака дали бы «1,00»
         for metric, h in (hv_summary.get("h4") or {}).items():
             key = f"hv/h4/{metric}"
             put(f"{key}/holds", "да" if h.get("holds") else "нет")
