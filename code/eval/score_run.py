@@ -46,6 +46,7 @@ import argparse
 import csv
 import importlib
 import json
+import os
 import statistics
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -497,7 +498,8 @@ def fill_bertscore(rows: list[dict], refs: Mapping[str, dict], run_dir: Path, cl
                     "model_revision": None, "device": str(getattr(scorer, "device", None))}
     else:
         passport = {"hash": mr.bertscore_hash(), "model_type": mr.BERTSCORE_MODEL,
-                    "model_revision": _hf_revision(mr.BERTSCORE_MODEL), "device": mr.bertscore_device()}
+                    "model_revision": _hf_revision(mr.BERTSCORE_MODEL), "device": mr.bertscore_device(),
+                    "batch_size": int(os.environ.get("BERTSCORE_BATCH_SIZE") or 32)}
     versions = {}
     for pkg in ("bert-score", "transformers", "torch"):
         try:

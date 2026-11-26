@@ -16,6 +16,7 @@ r"""Метрики по эталону (определены на $G^+$).
 
 from __future__ import annotations
 
+import os
 import re
 from functools import lru_cache
 from typing import Sequence
@@ -126,9 +127,11 @@ BERTSCORE_MODEL = "xlm-roberta-large"
 
 
 def bertscore_device() -> str:
-    """Устройство для энкодера BERTScore: CUDA, затем MPS, иначе CPU."""
+    """Устройство для энкодера BERTScore: ``BERTSCORE_DEVICE`` из окружения, иначе CUDA, затем MPS, иначе CPU."""
     import torch
 
+    if os.environ.get("BERTSCORE_DEVICE"):
+        return os.environ["BERTSCORE_DEVICE"]
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
@@ -144,9 +147,12 @@ def bertscore_hash(model_type: str = BERTSCORE_MODEL) -> str:
 
 
 def make_bertscorer(model_type: str = BERTSCORE_MODEL, batch_size: int = 32, device: str | None = None):
-    """``bert_score.BERTScorer`` по docs/metrics.md, §5.3: слой по умолчанию, без idf и без перемасштабирования."""
+    """``bert_score.BERTScorer`` по docs/metrics.md, §5.3: слой по умолчанию, без idf и без перемасштабирования.
+    ``BERTSCORE_BATCH_SIZE`` в окружении заменяет размер пакета (на значения F1 он не влияет; меньший пакет —
+    меньше памяти на длинных ответах), устройство — ``bertscore_device``."""
     from bert_score import BERTScorer
 
+    batch_size = int(os.environ.get("BERTSCORE_BATCH_SIZE") or batch_size)
     return BERTScorer(model_type=model_type, idf=False, rescale_with_baseline=False, batch_size=batch_size,
                       device=device or bertscore_device())
 
