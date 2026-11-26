@@ -1,0 +1,70 @@
+{
+  "command": "python -m code.eval.stats --config code/configs/stats.yaml --provisional",
+  "config": {
+    "path": "code/configs/stats.yaml",
+    "sha256": "eb35a0929e76bef5f18af531d232aa342839d7419da24048f6e27b179aeae4e3"
+  },
+  "inputs": [
+    {
+      "path": "results/tables/per_item_scores.csv",
+      "sha256": "e23b29bfa2591ac13b5c91bf2f8e4024873c73a9563f83cc29df1b53b5462f51"
+    },
+    {
+      "path": "results/subsets/open12-v1.jsonl",
+      "sha256": "6390603fd64ecf20421a0ea7cc3e547b0ae02dc4e99cd0db2276878eac799a4b"
+    }
+  ],
+  "split": "test",
+  "seed": 20260917,
+  "bootstrap_B": 10000,
+  "signflip_B": 100000,
+  "significance_level": 0.05,
+  "final": false,
+  "provisional": true,
+  "guard": "в stats.yaml не заданы primary_metric и adr034_sha (ADR-034)",
+  "primary_metric": null,
+  "adr034_sha": null,
+  "outputs": [
+    {
+      "path": "results/tables/comparisons_provisional.csv",
+      "sha256": "897cf158d03f40942c92eeba777b6183798b820fad7a8092319d2c5fb04a49d7"
+    },
+    {
+      "path": "results/tables/decisions_provisional.csv",
+      "sha256": "cebc9d85d17affc2c1247c7dadda9acc20e8bcd07bbec682918c10595d2e1c82"
+    },
+    {
+      "path": "results/tables/decomposition.csv",
+      "sha256": "aca5dc7afbaf6c85d4921bd812806918c140786ed05c3b05e75a0a446813f81c"
+    },
+    {
+      "path": "results/tables/families_provisional.csv",
+      "sha256": "1d02e6b39348fe5ebca3250351a388acd33fb290ebfa04b38dcc8fa46f0033a8"
+    },
+    {
+      "path": "results/tables/mdd_provisional.csv",
+      "sha256": "0a3b57d6c63bfbf2a41d0762c43002dd5796ba80456b34ab0857b7caf594cc7e"
+    },
+    {
+      "path": "results/tables/q_weights.csv",
+      "sha256": "4624bc3b5cf5be48b884e4d2d90472f39787b9a897577aacc5936bfb479458d0"
+    },
+    {
+      "path": "results/tables/rank_intervals.csv",
+      "sha256": "152391926953a2fda554fd80369f30291187a16fa399233f28951ba9e774ae8f"
+    },
+    {
+      "path": "results/tables/sensitivity_provisional.csv",
+      "sha256": "06ea57cdb0d78236166c4f258c01f8c3198d22bdfe8bdd864811fd39dc54fca1"
+    },
+    {
+      "path": "results/tables/system_summary.csv",
+      "sha256": "385d12743a3e852b3aceee70fb13435a0c0f2e0ad19ae320879f08d8a5c4e6a9"
+    }
+  ],
+  "packages": {
+    "python": "3.12.2",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  }
+}
