@@ -682,14 +682,14 @@ def test_validation_table_from_validate_metrics_outputs(stats_setup):
     assert "tab_validation.tex" in {p.name for p in written}
     text = (out / "tab_validation.tex").read_text(encoding="utf-8")
     assert r"$\mcorr$ (жюри) & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in text
-    assert r"$\mcorr$, J1 & 0,69 [0,60; 0,77] & 0,48 [0,33; 0,60] & нет" in text
+    assert r"$\mcorr$, J1 & 0,69 [0,60; 0,77] & 0,48 [0,33; 0,60] & ---" in text   # не кандидат отбора
     assert "F1 & 0,52 [0,41; 0,62] & 0,31 [0,15; 0,45] & нет" in text            # прошла на всех, но не на вызовах
     assert "все пары" in text and "вызов судьи" in text
     assert "Потолок" in text and "0,830 [0,770; 0,880] & 0,740 [0,640; 0,820]" in text  # потолок judge_corr, три знака
     numbers = (out / "numbers.tex").read_text(encoding="utf-8")
     assert r"\csname resnum@val/judge_corr/all/rs\endcsname{0{,}71}" in numbers
     assert r"\csname resnum@val/judge_corr/called/passed\endcsname{да}" in numbers
-    assert r"\csname resnum@val/judge_corr_j1/mprime\endcsname{нет}" in numbers
+    assert "resnum@val/judge_corr_j1/mprime" not in numbers                       # судья по отдельности вне M'
     assert r"\csname resnum@val/ceiling/called/rs\endcsname{0{,}740}" in numbers
 
 

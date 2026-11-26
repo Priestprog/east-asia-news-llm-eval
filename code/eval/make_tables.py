@@ -401,8 +401,9 @@ def load_validation(tables_dir: Path) -> tuple[list[dict], dict[str, bool] | Non
              "ci_high": r.get("ci_high"), "passed": r.get("passed")} for r in read_csv(spearman)]
     selection = tables_dir / "validation_selection.csv"
     m_prime = None
-    if selection.exists():
-        m_prime = {r["metric"]: str(r.get("in_m_prime")).lower() in ("1", "true") for r in read_csv(selection)}
+    if selection.exists():                                 # только кандидаты отбора (in_eval_yaml); судьи по
+        m_prime = {r["metric"]: str(r.get("in_m_prime")).lower() in ("1", "true")   # отдельности — чувствительность
+                   for r in read_csv(selection) if str(r.get("in_eval_yaml", "1")).lower() in ("1", "true")}
     ceiling_path = tables_dir / "validation_ceiling.csv"
     if ceiling_path.exists():
         ceilings = [r for r in read_csv(ceiling_path) if to_float(r.get("ceiling")) is not None]
