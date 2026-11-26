@@ -78,7 +78,7 @@ code/
 ├── __init__.py                  # load_config(): YAML + подстановка ${VAR}
 ├── configs/
 │   ├── eval.yaml                # пути, первичная метрика, B, significance_level, Холм, r_s_min, krippendorff_alpha_min, seed, split, список M
-│   ├── models.yaml              # реестр: 15 моделей L и судьи J1, J2 (семейство, квантование, рассуждение, путь весов, overrides)
+│   ├── models.yaml              # реестр: 15 моделей (14 в L; GigaChat-20B пробу не прошла) и судьи J1, J2 (семейство, квантование, рассуждение, путь весов, overrides)
 │   ├── run_full.yaml            # полный прогон (ADR-033a): позиции, режимы f_0 / f_ρ / f_★, порядок блоков, прерывание блока, server_guard, блок Sumi
 │   ├── run_subset.yaml          # предварительный прогон 12.11: 6 моделей × {f_0, f_ρ} на 50 вопросах
 │   ├── judge.yaml               # жюри J1, J2 (judge-v2): модели, temperature 0, JSON по схеме, повторы, надёжность 10 %
