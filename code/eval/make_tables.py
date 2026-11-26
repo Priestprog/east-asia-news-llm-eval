@@ -617,9 +617,12 @@ def numbers_tex(summary: Sequence[Mapping], comparisons: Sequence[Mapping], deci
     for r in audit:                                        # проверка ответов Sumi на G⊥ (g_bot_audit_summary.csv)
         key = f"audit/{r['system_id']}"
         put(f"{key}/n", str(r.get("n") or fmt_num(None)))
+        n = to_float(r.get("n"))
         for label, short in AUDIT_KEYS.items():
-            put(f"{key}/{short}", str(r.get(label) or 0))
-            put(f"{key}/{short}_share", fmt_num(r.get(f"{label}_share"), 1, 100))
+            count = to_float(r.get(label)) or 0
+            put(f"{key}/{short}", str(int(count)))
+            share = count / n if n else r.get(f"{label}_share")   # по счётчикам: доля в CSV уже округлена
+            put(f"{key}/{short}_share", fmt_num(share, 1, 100))
         for quantity in ("changed", "unanimous"):
             if r.get(quantity) not in (None, ""):
                 put(f"{key}/{quantity}", str(r[quantity]))

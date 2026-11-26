@@ -905,3 +905,7 @@ def test_numbers_tex_g_bot_audit_keys():
     assert r"\csname resnum@audit/sumi__web/web\endcsname{0}" in numbers
     assert r"\csname resnum@audit/sumi__web/changed\endcsname{2}" in numbers
     assert r"\csname resnum@audit/sumi__web/unanimous\endcsname{21}" in numbers
+    corpus = [{"system_id": "sumi__corpus", "n": "21", "отказ": "17", "опора на интернет": "0", "без опоры": "4",
+               "отказ_share": "0.8095", "опора на интернет_share": "0.0", "без опоры_share": "0.1905"}]
+    numbers = mt.numbers_tex([], [], [], [], [], [], [], [], False, mt.Labels({}, {}, []), audit=corpus)
+    assert r"\csname resnum@audit/sumi__corpus/unsupported_share\endcsname{19{,}0}" in numbers   # 4/21, не 0,1905
