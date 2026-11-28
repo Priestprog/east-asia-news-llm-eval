@@ -126,9 +126,9 @@
     "config": {},
     "config_file": "code/configs/prelim.yaml",
     "config_sha256": "fdb4e5f358168f829794be0dc2e2bd9f81a6289bc1f5a0455efc66d41de30b33",
-    "created_at": "2026-11-08T14:09:22+00:00",
-    "git_dirty": true,
-    "git_sha": "7802ee3c3d976c48dd582051c87ef7f224c9f77c",
+    "created_at": "2026-11-28T23:49:39+00:00",
+    "git_dirty": false,
+    "git_sha": "57975d7d388c6ff04ccb54e0965bd6b7b804a2c6",
     "inputs": [
       {
         "path": "results/prelim/agreement_alpha.csv",
@@ -139,6 +139,16 @@
         "path": "results/prelim/draft_v1_types.csv",
         "public": true,
         "sha256": "122d8fdc435febcd10b9bf6f258775170af1377f4cf838832667cda5771fb993"
+      },
+      {
+        "path": "results/prelim/embedding_truncation.csv",
+        "public": true,
+        "sha256": "2dd8886e687681715aa3b5485279d9a682302f298da218e0e64a9b29ed3f5b2d"
+      },
+      {
+        "path": "results/prelim/embedding_truncation_points.csv",
+        "public": true,
+        "sha256": "292f460e178e7e1be4983e11d3f332650ce56ddfb9fdda2c1dfa12b0f246aeb7"
       },
       {
         "path": "results/prelim/estimation.csv",
@@ -154,6 +164,11 @@
         "path": "results/prelim/filter_rules.csv",
         "public": true,
         "sha256": "f5115f7732d19c2c62a09fca10bda186262eb1a0b354a1d9d0308276e5e4d569"
+      },
+      {
+        "path": "results/prelim/oracle_contexts_summary.csv",
+        "public": true,
+        "sha256": "445d679a7b7a7b0cb973bbe51e778b2789705e93f0f1b67627f97b18b926453d"
       },
       {
         "path": "results/prelim/pool_checks.csv",
@@ -176,9 +191,34 @@
         "sha256": "821d4933abc1b5edd65d74b3fe0fccc6c5b8d25f4f3acbeaae34e2c3f7507f14"
       },
       {
+        "path": "results/prelim/rerank_retrieval.csv",
+        "public": true,
+        "sha256": "c86d8d5f0187e70689d60906e601968c4734b705d8a0e2fd50c9e13ac247850e"
+      },
+      {
+        "path": "results/prelim/rerank_top20_scores.csv",
+        "public": true,
+        "sha256": "615a0364ca457f869327fd1a5b0931326580668f42ac57e7e15a543b6861be40"
+      },
+      {
+        "path": "results/prelim/rerun_determinism.csv",
+        "public": true,
+        "sha256": "2c40f03c3074d51ac6b8fab1091ac4d66a911a13d0eb3a73672d9700710ce2f3"
+      },
+      {
         "path": "results/prelim/retrieval_curve.csv",
         "public": true,
         "sha256": "55ca1de2e2fdc2db5367c2235b49bcc1e3acf2fe3a86706d8cd7035417a319ae"
+      },
+      {
+        "path": "results/prelim/retrieval_diagnostics.csv",
+        "public": true,
+        "sha256": "d506e8343d2c7991eddafaf5d9f268a4ebf65fd0a6869a47265cbaeea8a21c07"
+      },
+      {
+        "path": "results/prelim/retrieval_diagnostics_items.csv",
+        "public": true,
+        "sha256": "88ecc0f2f1dcb3d66ee054a4a8fa9d692ffbe095f272d92f69feb36a2b361c98"
       },
       {
         "path": "results/prelim/retrieval_positions.csv",
@@ -199,31 +239,31 @@
     "outputs": [
       {
         "path": "results/figures/prelim_filter.pdf",
-        "sha256": "49b69ae1673e1f3c0c9e46acdbb84cbfc6b262f0e1b7914a0ca73e33590f227f"
+        "sha256": "6945000011cfa6001331539a7aacbf4bf3f058d52e530ec37b76fa66cfbdb3ad"
       },
       {
         "path": "results/figures/prelim_filter.png",
-        "sha256": "928f9ccc28cac2b7dc0183579ddd4703ba633d3f9e10a757c09c04e0e0cf64e9"
+        "sha256": "ec1680b8eb9940d980054ae5124728419b88248ecd55b6244dae7294581580d6"
       },
       {
         "path": "results/figures/prelim_estimation.pdf",
-        "sha256": "0d9b3ca86f6a6f5a7c5912492946b7ae71fb9c4e530f85415c3b261dfbd8ca9f"
+        "sha256": "9951cddf4642c72211f78eed336be80ec506186b1880b891295592d984523ea4"
       },
       {
         "path": "results/figures/prelim_estimation.png",
-        "sha256": "1c36bb7772aeb28d8bdee7093ced88a0a6a4550417915c521874034439ecd6fb"
+        "sha256": "de164e78592da726ba7113ed52590edbaf51d22ef6abe0cb97c9f3636bf01faf"
       },
       {
         "path": "results/figures/prelim_pool.pdf",
-        "sha256": "c831e3bdfd0be1519b94bf30b463e94325f580a3b44ee3346f58dd855f77e418"
+        "sha256": "592b99418e2742f8386610f374824eaae5c0aee2981c2f74ecf9cb9c680b4bf8"
       },
       {
         "path": "results/figures/prelim_pool.png",
-        "sha256": "7bc93b397d3f1b450b14d402b70a6265d40c80e1f6673608671d0058b9d2f11b"
+        "sha256": "bc42d70fafde4d57ce6a680fb8fbedaa468f588046cc54ddb87586d35aa23494"
       },
       {
         "path": "results/figures/prelim_retrieval.pdf",
-        "sha256": "730757ffb4b84110ab81d9e875acf1cc7f3111d4c563ca63d0b418dbdd82480d"
+        "sha256": "3f5be2f2e2af3e88dd4fb2ef60b26323a01e37fe12ee2556fde45725b2e1a388"
       },
       {
         "path": "results/figures/prelim_retrieval.png",
