@@ -39,17 +39,19 @@ HEADERS = {
     "cr_id": r"$\CR_{\mathrm{id}}$", "cr_id_source": r"$\CR_{\mathrm{id}}^{\mathrm{src}}$", "ar": r"$\AR$",
     "one_minus_far": r"$1-\FAR$", "failed": "сбои",
 }
-MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "с выдачей, топ-5", "f_star__": "оракул"}
+MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "с выдачей", "f_star__": "оракул"}
+MODEL_HEADER = "Модель или система"
+"""Заголовок первого столбца главной таблицы: в нём открытые модели и промышленная система Sumi."""
 MODE_SYMBOLS = {"f_0__": r"$f_0$", "f_rho__": r"$f_\rho$", "f_star__": r"$f_\star$"}
 """Режимы обозначениями статьи: подписи сравнений и рисунков (matplotlib понимает эту запись)."""
 SYSTEM_LABELS = {
-    "sumi__corpus": ["Sumi", "без поиска"],
-    "sumi__web": ["Sumi", "с поиском"],
+    "sumi__corpus": ["Sumi", "без поиска в интернете"],
+    "sumi__web": ["Sumi", "с поиском в интернете"],
     "ext__chatgpt": ["ChatGPT", "без поиска, вручную"],
 }
 HYPOTHESIS_LABELS = {"H1": "$H_1$", "H2": "$H_2$", "H3": "$H_3$", "web": "вторичное"}
 VALIDATION_LABELS = {
-    "m_corr": r"$\mcorr$ (жюри)", "judge_corr": r"$\mcorr$ (жюри)", "m_corr_j1": r"$\mcorr$, $J_1$",
+    "m_corr": r"$\mcorr$ жюри", "judge_corr": r"$\mcorr$ жюри", "m_corr_j1": r"$\mcorr$, $J_1$",
     "m_corr_j2": r"$\mcorr$, $J_2$", "judge_corr_j1": r"$\mcorr$, $J_1$", "judge_corr_j2": r"$\mcorr$, $J_2$",
     "em": r"$\EM$", "f1": "F1", "bertscore_f1": "BERTScore-F1",
     "cp_ent": r"$\CP_{\mathrm{ent}}$", "ceiling": "Потолок <<человек--человек>>",
@@ -168,6 +170,8 @@ class Labels:
         self.system_labels = {**SYSTEM_LABELS, **(t_cfg.get("system_labels") or {})}
         self.registry_order = {m["id"]: j for j, m in enumerate(registry)}
         self.registry_display = {m["id"]: m.get("display") for m in registry}
+        self.display_overrides = dict(t_cfg.get("display_overrides") or {})
+        self.model_header = t_cfg.get("model_header") or MODEL_HEADER
 
     def prefix(self, sid: str) -> str | None:
         return next((p for p in self.mode_labels if sid.startswith(p)), None)
@@ -175,7 +179,7 @@ class Labels:
     def display(self, sid: str) -> str:
         meta = self.info.get(sid) or {}
         name = meta.get("display") or self.registry_display.get(meta.get("model_id") or "") or sid
-        return latex_escape(name)
+        return latex_escape(self.display_overrides.get(name, name))
 
     def model_cell(self, sid: str) -> str:
         if sid in self.system_labels:
@@ -189,8 +193,9 @@ class Labels:
         return self.mode_labels[p] if p else ""
 
     def full(self, sid: str) -> str:
+        """Подпись системы для текста статьи: «модель режим» без скобок."""
         mode = self.mode_cell(sid)
-        return f"{self.model_cell(sid)} ({mode})" if mode else self.model_cell(sid)
+        return f"{self.model_cell(sid)} {mode}" if mode else self.model_cell(sid)
 
     def mode_symbol(self, sid: str) -> str:
         r"""Режим обозначением статьи ($f_0$, $f_\rho$, $f_\star$); у систем из ``system_labels`` — словами."""
@@ -214,6 +219,7 @@ class Labels:
         """Короткая подпись для рисунков (без LaTeX)."""
         meta = self.info.get(sid) or {}
         name = meta.get("display") or sid
+        name = self.display_overrides.get(name, name)
         if sid in self.system_labels:
             return " ".join(self.system_labels[sid])
         p = self.prefix(sid)
@@ -297,11 +303,11 @@ def main_table(summary: Sequence[Mapping], cfg: Mapping, registry: Sequence[Mapp
     lines = [
         "% Сгенерировано python -m code.eval.make_tables из results/tables/system_summary.csv; не править вручную.",
         f"% Q(f) — по ветви {branch}{note}; значения в процентах.",
-        r"% * — установлено сравнение с той же моделью без поиска, \dagger — с Sumi без поиска; "
+        r"% * — установлено сравнение с той же моделью без поиска, \dagger — с Sumi без поиска в интернете, "
         r"\ddagger — сбоев больше 5 %.",
         r"\begin{tabular}{@{}ll" + "c" * len(columns) + "@{}}",
         r"\toprule",
-        "Модель & Режим & " + " & ".join(HEADERS.get(c, latex_escape(c)) for c in columns) + r" \\",
+        f"{labels.model_header} & Режим & " + " & ".join(HEADERS.get(c, latex_escape(c)) for c in columns) + r" \\",
         r"\midrule",
     ]
     systems = sorted(info, key=labels.order_key)
@@ -380,7 +386,7 @@ def _first(row: Mapping, keys: Sequence[str]):
     return None
 
 
-SUBSET_LABELS = {"all": "все пары", "called": "вызов судьи", "judge_called": "вызов судьи",
+SUBSET_LABELS = {"all": "все пары", "called": "вызовы судьи", "judge_called": "вызовы судьи",
                  "names": "имена и названия"}
 
 
@@ -436,15 +442,20 @@ def validation_table(rows: Sequence[Mapping], m_prime: Mapping[str, bool] | None
             metrics.append(r["metric"])
     ceiling = [m for m in metrics if m in ("ceiling", "human_ceiling")]
     metrics = [m for m in metrics if m not in ceiling]
-    head = " & ".join(r"$\rS(m_k,\bar h)$ [95\,\%-й ДИ]"
-                      + (f" ({SUBSET_LABELS.get(s, latex_escape(s))})" if s and len(subsets) > 1 else "")
-                      for s in subsets)
+    title = r"$\rS(m_k,\bar h)$ [95\,\%-й бутстреп-интервал]"
+    if len(subsets) > 1:                       # заголовок в две строки: подмножества пар под общей подписью
+        sub = " & ".join(SUBSET_LABELS.get(s, latex_escape(s)) if s else "" for s in subsets)
+        header = [f"Метрика & \\multicolumn{{{len(subsets)}}}{{c}}{{{title}}} & В $M'$ " + r"\\",
+                  f"\\cmidrule(lr){{2-{len(subsets) + 1}}}",
+                  f" & {sub} & " + r"\\"]
+    else:
+        header = [f"Метрика & {title} & В $M'$ " + r"\\"]
     lines = [
         "% Сгенерировано python -m code.eval.make_tables из results/tables/validation_*.csv (code.eval.validate_metrics); "
         "не править вручную.",
         r"\begin{tabular}{@{}l" + "c" * len(subsets) + "c@{}}",
         r"\toprule",
-        f"Метрика & {head} & В $M'$ " + r"\\",
+        *header,
         r"\midrule",
     ]
 

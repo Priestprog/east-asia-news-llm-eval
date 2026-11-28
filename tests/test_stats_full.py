@@ -583,9 +583,9 @@ def test_latex_tables_from_csv(stats_setup):
             assert all(c == r"$\NA$" or "." not in c for c in cells)      # десятичная запятая
     comparisons = (out / "tab_comparisons.tex").read_text(encoding="utf-8")
     assert "$H_1$" in comparisons and "$H_3$" in comparisons and "{,}" in comparisons
-    assert "вторичное & Sumi (с поиском) $-$ Sumi (без поиска)" in comparisons
+    assert "вторичное & Sumi (с поиском в интернете) $-$ Sumi (без поиска в интернете)" in comparisons
     validation = (out / "tab_validation.tex").read_text(encoding="utf-8")
-    assert r"$\mcorr$ (жюри) & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in validation
+    assert r"$\mcorr$ жюри & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in validation
     assert "F1 & 0,48 [0,37; 0,58] & 0,31 [0,15; 0,45] & нет" in validation
     assert "Потолок" in validation
     numbers = (out / "numbers.tex").read_text(encoding="utf-8")
@@ -608,8 +608,8 @@ def test_latex_tables_from_csv(stats_setup):
     assert r"\csname resnum@hv/h4/judge_corr/holds\endcsname{да}" in numbers
     assert r"\csname resnum@hv/h4/judge_corr/ci_called\endcsname{[0{,}41; 0{,}66]}" in numbers
     assert r"\csname resnum@hv/h5/jury/holds\endcsname{нет}" in numbers
-    assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} (жюри)}" in numbers
-    assert r"resnum@hv/h3metric\endcsname{\ensuremath{\mcorr} (жюри)}" in numbers
+    assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} жюри}" in numbers
+    assert r"resnum@hv/h3metric\endcsname{\ensuremath{\mcorr} жюри}" in numbers
     assert r"\csname resnum@hv/h1h2\endcsname{да}" in numbers
     assert r"\csname resnum@hv/h5/jury/all/sumi__corpus/within\endcsname{нет}" in numbers
     assert r"\csname resnum@hv/h5/jury/all/sumi__corpus/diff\endcsname{\ensuremath{+0{,}121}}" in numbers
@@ -618,12 +618,28 @@ def test_latex_tables_from_csv(stats_setup):
     assert {p.name: p.read_bytes() for p in again} == first
 
 
+def test_labels_without_parentheses_and_display_overrides():
+    """Подписи систем для текста — «модель режим» без скобок; имена из ``tables.display_overrides``; первый столбец
+    главной таблицы — «Модель или система», режимы Sumi — с поиском в интернете и без него."""
+    info = {"f_rho__g": {"display": "Gemma-4-31B-it", "model_id": "g"},
+            "sumi__corpus": {"display": "Sumi без поиска", "model_id": ""}}
+    cfg = {"tables": {"display_overrides": {"Gemma-4-31B-it": "Gemma-4-31B"}}}
+    labels = mt.Labels(info, cfg, [])
+    assert labels.full("f_rho__g") == "Gemma-4-31B с выдачей"
+    assert labels.full("sumi__corpus") == "Sumi без поиска в интернете"
+    assert labels.short("f_rho__g").startswith("Gemma-4-31B ")
+    summary = [{"system_id": sid, "metric": "m_corr", "mean": 0.5, **meta} for sid, meta in info.items()]
+    tex = mt.main_table(summary, cfg, [])
+    assert "Модель или система & Режим &" in tex and "Gemma-4-31B & с выдачей &" in tex and "-it" not in tex
+
+
 def test_validation_table_names_subset_column():
     """Описательное подмножество ``names`` — третий столбец после всех пар и вызовов судьи; ключи val/…/names/…."""
     rows = [{"metric": "judge_corr", "subset": s, "r_s": r, "ci_low": r - 0.1, "ci_high": r + 0.1, "passed": 1}
             for s, r in (("names", 0.6), ("called", 0.55), ("all", 0.7))]
     tex = mt.validation_table(rows, {"judge_corr": True})
-    assert tex.index("(все пары)") < tex.index("(вызов судьи)") < tex.index("(имена и названия)")
+    assert tex.index("все пары") < tex.index("вызовы судьи") < tex.index("имена и названия")
+    assert r"\multicolumn{3}{c}{$\rS(m_k,\bar h)$ [95\,\%-й бутстреп-интервал]}" in tex and "ДИ" not in tex
     numbers = mt.numbers_tex([], [], [], [], [], [], [], rows, False, mt.Labels({}, {}, []))
     assert r"\csname resnum@val/judge_corr/names/rs\endcsname{0{,}60}" in numbers
 
@@ -641,7 +657,7 @@ def test_numbers_tex_primary_metric_decision():
     fallback = hv_numbers(vm.primary_metric_decision(["f1", "ar"]))                  # F1 — только для H3
     assert r"\csname resnum@hv/h3metric\endcsname{F1}" in fallback and r"resnum@hv/h1h2\endcsname{нет}" in fallback
     legacy = hv_numbers("judge_corr")
-    assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} (жюри)}" in legacy
+    assert r"resnum@hv/primary\endcsname{\ensuremath{\mcorr} жюри}" in legacy
     assert r"\csname resnum@hv/h1h2\endcsname{\ensuremath{\NA}}" in legacy
 
 
@@ -681,10 +697,10 @@ def test_validation_table_from_validate_metrics_outputs(stats_setup):
     written = mt.make_tables(cfg, out, figures_dir=None, registry=[])
     assert "tab_validation.tex" in {p.name for p in written}
     text = (out / "tab_validation.tex").read_text(encoding="utf-8")
-    assert r"$\mcorr$ (жюри) & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in text
+    assert r"$\mcorr$ жюри & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in text
     assert r"$\mcorr$, $J_1$ & 0,69 [0,60; 0,77] & 0,48 [0,33; 0,60] & ---" in text   # не кандидат отбора
     assert "F1 & 0,52 [0,41; 0,62] & 0,31 [0,15; 0,45] & нет" in text            # прошла на всех, но не на вызовах
-    assert "все пары" in text and "вызов судьи" in text
+    assert "все пары" in text and "вызовы судьи" in text
     assert "Потолок" in text and "0,830 [0,770; 0,880] & 0,740 [0,640; 0,820]" in text  # потолок judge_corr, три знака
     numbers = (out / "numbers.tex").read_text(encoding="utf-8")
     assert r"\csname resnum@val/judge_corr/all/rs\endcsname{0{,}71}" in numbers
@@ -885,7 +901,7 @@ def test_validation_table_minus_na_sensitivity_rows_and_ceiling():
     line = {row.split(" & ")[0]: row for row in tex.splitlines() if " & " in row}
     assert r"$-0{,}10$ [$-0{,}25$; 0,06]" in line["BERTScore-F1"]
     assert line[r"$\EM$"] == r"$\EM$ & $\NA$ & нет \\"
-    assert line[r"$\mcorr$, $J_1$"].endswith(r"& --- \\") and line[r"$\mcorr$ (жюри)"].endswith(r"& да \\")
+    assert line[r"$\mcorr$, $J_1$"].endswith(r"& --- \\") and line[r"$\mcorr$ жюри"].endswith(r"& да \\")
     assert "0,999 [0,991; 1,000]" in line["Потолок <<человек--человек>>"]
     numbers = mt.numbers_tex([], [], [], [], [], [], [], rows, False, mt.Labels({}, {}, []))
     assert r"\csname resnum@val/ceiling/all/rs\endcsname{0{,}999}" in numbers
