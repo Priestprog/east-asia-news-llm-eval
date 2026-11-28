@@ -233,13 +233,13 @@ def plot(composition: list[dict], retrieval: list[dict], funnel: dict, stem: Pat
         ax.text(r["n"] + 0.6, i, str(r["n"]), va="center", fontsize=8, color=INK)
     ax.set_yticks(list(y))
     ax.set_yticklabels([TYPE_RU[r["value"]] for r in types])
-    ax.set_xlim(0, max(r["n"] for r in types) * 1.62)
+    ax.set_xlim(0, max(r["n"] for r in types) * 2.3)           # место для легенды справа от столбцов
     ax.set_xlabel("вопросов выборки")
     ax.set_title(f"(а) n = {funnel['n']} из {funnel['positions']} позиций, по типу вопроса")
     ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=7.6)
     _grid(ax)
 
-    for target, color, label in (("S*", BLUE, "подтверждённое S*"), ("source", AMBER, "только документ-источник")):
+    for target, color, label in (("S*", BLUE, "опорные документы S*"), ("source", AMBER, "только документ-источник")):
         pts = [next(r for r in retrieval if r["group"] == "all" and r["target"] == target and r["metric"] == f"hit@{k}")
                for k in range(1, 21)]
         k = list(range(1, 21))
