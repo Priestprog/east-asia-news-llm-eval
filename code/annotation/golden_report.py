@@ -227,14 +227,14 @@ def plot(composition: list[dict], retrieval: list[dict], funnel: dict, stem: Pat
     y = range(len(types))
     plus = [r["n_plus"] for r in types]
     neg = [r["n_refuse"] for r in types]
-    ax.barh(list(y), plus, height=0.62, color=BLUE, label=f"G⁺ — с ответом ({funnel['n_plus']})")
-    ax.barh(list(y), neg, left=plus, height=0.62, color=AMBER, label=f"G⊥ — отказ ({funnel['n_refuse']})")
+    ax.barh(list(y), plus, height=0.62, color=BLUE, label=f"G⁺ — отвечаемые ({funnel['n_plus']})")
+    ax.barh(list(y), neg, left=plus, height=0.62, color=AMBER, label=f"G⊥ — требующие отказа ({funnel['n_refuse']})")
     for i, r in enumerate(types):
         ax.text(r["n"] + 0.6, i, str(r["n"]), va="center", fontsize=8, color=INK)
     ax.set_yticks(list(y))
     ax.set_yticklabels([TYPE_RU[r["value"]] for r in types])
     ax.set_xlim(0, max(r["n"] for r in types) * 1.62)
-    ax.set_xlabel("записей выборки")
+    ax.set_xlabel("вопросов выборки")
     ax.set_title(f"(а) n = {funnel['n']} из {funnel['positions']} позиций, по типу вопроса")
     ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=7.6)
     _grid(ax)

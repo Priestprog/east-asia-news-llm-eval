@@ -61,6 +61,10 @@ def _grid(ax) -> None:
     ax.set_axisbelow(True)
 
 
+REGION_LABELS = {"Франция (RFI)": "RFI"}
+"""Подписи регионов на рисунках, как в тексте статьи (пятый регион — китайская служба RFI)."""
+
+
 def _save(fig, stem: Path) -> list[Path]:
     stem.parent.mkdir(parents=True, exist_ok=True)
     paths = [stem.with_suffix(".pdf"), stem.with_suffix(".png")]
@@ -108,7 +112,7 @@ def plot_filter(cfg: dict, stem: Path = FIGURES_DIR / "prelim_filter") -> list[P
     ax.set_xlim(0.015, 0.31)
     ax.xaxis.set_major_formatter(FuncFormatter(_comma))
     ax.set_xlabel("вероятность ошибки аннотатора ε = β")
-    ax.set_ylabel("доля нестатических вопросов в G⁺, π_G")
+    ax.set_ylabel(r"доля нестатических вопросов в G⁺, $\pi_G$")
     ax.set_title(f"(а) правило включения, π = {_comma(cfg['filter']['pi'])}")
     ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=7.6)
     _grid(ax)
@@ -123,7 +127,7 @@ def plot_filter(cfg: dict, stem: Path = FIGURES_DIR / "prelim_filter") -> list[P
         bx.fill_between(x, [_f(r, "alpha_q05") for r in pts], [_f(r, "alpha_q95") for r in pts],
                         color=color, alpha=0.18, linewidth=0)
         bx.plot(x, [_f(r, "alpha_expected") for r in pts], color=color, label=f"π = {_comma(float(pi))}")
-    bx.axhline(thr, color=RED, linestyle="--", linewidth=1.2, label=f"порог α_G = {_comma(thr)}")
+    bx.axhline(thr, color=RED, linestyle="--", linewidth=1.2, label=rf"порог $\alpha_G$ = {_comma(thr)}")
     bx.set_xlim(0.015, 0.31)
     bx.set_ylim(-0.1, 1.0)
     bx.xaxis.set_major_formatter(FuncFormatter(_comma))
@@ -167,7 +171,7 @@ def plot_estimation(cfg: dict, stem: Path = FIGURES_DIR / "prelim_estimation") -
         a.set_xscale("log")
         a.set_xticks([30, 100, 300, 1000])
         a.set_xticklabels(["30", "100", "300", "1000"])
-        a.set_xlabel("число записей с тремя ответами, n")
+        a.set_xlabel("число записей с тремя разметками, n")
         _grid(a)
     ax.set_ylim(0, 0.4)
     ax.yaxis.set_major_formatter(FuncFormatter(_comma))
@@ -176,8 +180,8 @@ def plot_estimation(cfg: dict, stem: Path = FIGURES_DIR / "prelim_estimation") -
     ax.legend(loc="upper right", frameon=True, framealpha=0.95, fontsize=7.6)
     bx.set_yscale("log")
     bx.set_ylim(floor, 1)
-    bx.set_ylabel("оценка π̂_G (медиана, 5–95 %)")
-    bx.set_title("(б) доля нестатических в G⁺; пунктир — истина")
+    bx.set_ylabel(r"оценка $\hat\pi_G$ (медиана, 5–95 %)")
+    bx.set_title("(б) доля нестатических в G⁺, пунктир — истина")
     fig.tight_layout()
     paths = _save(fig, stem)
     plt.close(fig)
@@ -196,7 +200,7 @@ def plot_pool(cfg: dict, stem: Path = FIGURES_DIR / "prelim_pool") -> list[Path]
     v1 = [int(r["draft_v1"]) for r in types]
     v2 = [int(r["selected_main"]) for r in types]
     ax.bar([i - w / 2 - 0.01 for i in x], v1, width=w, color=AMBER, label="первая версия черновиков (отброшена)")
-    ax.bar([i + w / 2 + 0.01 for i in x], v2, width=w, color=BLUE, label="после балансировки типов")
+    ax.bar([i + w / 2 + 0.01 for i in x], v2, width=w, color=BLUE, label="после уравновешивания типов")
     ax.axhline(sum(v2) / len(v2), color=MUTED, linestyle=":", linewidth=1)
     ax.set_xticks(list(x))
     ax.set_xticklabels([TYPE_RU[r["question_type"]] for r in types], rotation=30, ha="right")
@@ -216,7 +220,7 @@ def plot_pool(cfg: dict, stem: Path = FIGURES_DIR / "prelim_pool") -> list[Path]
     bx.barh([i + 0.2 for i in y], [100 * _f(r, "pool_share") for r in regs], height=0.38, color=BLUE,
             label="пул черновиков (300)")
     bx.set_yticks(list(y))
-    bx.set_yticklabels([r["value"] for r in regs])
+    bx.set_yticklabels([REGION_LABELS.get(r["value"], r["value"]) for r in regs])
     bx.invert_yaxis()
     bx.xaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"{v:g}"))
     bx.set_xlabel("доля документов, %")

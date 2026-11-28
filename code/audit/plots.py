@@ -96,7 +96,7 @@ def plot_main_message(rows: list[dict], stem: Path = FIGURES_DIR / "main_message
     ax.grid(alpha=0.3)
     ax.legend(loc="center right", fontsize=9, frameon=True)
     ax.set_title("Эталон сохраняют только статические вопросы", fontsize=13, fontweight="bold", loc="left")
-    fig.text(0.01, 0.01, f"FreshQA, поздних версий: {n_versions}; полосы — 95%-е бутстреп-интервалы по вопросам.",
+    fig.text(0.01, 0.01, f"FreshQA, поздних версий: {n_versions}. Полосы — 95%-е бутстреп-интервалы по вопросам.",
              fontsize=8, color="0.35", ha="left", va="bottom", transform=fig.transFigure)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     paths = _save(fig, stem)
