@@ -8,29 +8,33 @@ type: software
 title: "Система оценки качества ответов больших языковых моделей по новостным текстам стран Восточной Азии"
 abstract: >-
   Bachelor's thesis repository (Faculty of Computational Mathematics and Cybernetics, Lomonosov
-  Moscow State University). Systems in which a large language model answers questions about
-  articles in a news archive are being deployed faster than ways to check their answers appear.
+  Moscow State University). Systems in which a large language model answers questions over
+  documents of a news corpus are being deployed faster than ways to check their answers appear.
   Existing test sets are in English or contain questions whose answers change over time, and the
   agreement of automatic evaluation with humans and of annotators with each other is usually not
   reported. This thesis builds a system for evaluating answers to questions about East Asian news:
   the question is asked in Russian, and the sources are written in Chinese. What is evaluated is
   the answer, that is, the text and the cited documents. The evaluation system has four parts.
-  First, a rigorous problem statement restricted to questions whose answers do not change over
-  time; we prove that on such questions the reference does not shift the comparison of systems
-  over time. Second, a reference set of 286 questions with answers and supporting documents, 23 of
-  which have "I don't know" as the correct answer; each question was annotated independently by
-  three people, disputed cases were resolved by an expert, and annotator agreement is measured.
-  Third, metrics of correctness, citation accuracy, abstention and retrieval; correctness and
-  citation scores, including those produced by another language model, are admitted to the
-  comparison only if they agree with human ratings on Russian-language answers. Fourth, a paired
-  statistical test of differences between systems on the same questions with a correction for
-  multiple comparisons. The object of study is the industrial system "Chinese Media Analysis" of
-  the Institute of Oriental Studies of the Russian Academy of Sciences (an archive of 23.9 million
-  chunks); it is compared with six open models without retrieval and over the same retrieval
-  results, 13 systems in total. A preliminary run of ten open systems on 50 questions shows that
-  open models answer such questions poorly (F1 at most 22%) and that the industrial retriever's
-  results give them no significant gain: a supporting document appears in the top five for only
-  16-27% of questions.
+  First, a formal problem statement restricted to static questions. We prove that on such
+  questions the reference does not shift the comparison of systems over time. Second, a reference
+  set of 286 questions with answers and supporting documents, 23 of which require abstention. Each
+  question was annotated independently by three people, disputed cases were resolved by an expert,
+  and annotator agreement is measured. Third, metrics of correctness, citation accuracy,
+  abstention and retrieval. Correctness and citation scores, including those produced by another
+  language model, are admitted to the comparison only if they agree with human ratings of
+  Russian-language answers. Fourth, a paired statistical test of differences between systems on
+  the same questions with a correction for multiple comparisons. The object of study is the
+  industrial system "Chinese Media Analysis" of the Institute of Oriental Studies of the Russian
+  Academy of Sciences over a corpus of 23.9 million chunks. It is compared with 13 open models
+  without retrieval and with the same retrieval results, 27 systems in total. The full run on 256
+  questions shows that open models without retrieval answer such questions poorly: the mean
+  correctness score given by a jury of two models ranges from 6 to 34% for them. The industrial
+  retriever's results significantly improve both correctness and the composite score for only two
+  of the 13 models: a supporting document appears in the top five for only 16–27% of questions.
+  The industrial system outperforms most open models without retrieval in correctness, but once
+  abstention and citation are taken into account these advantages are not significant. The jury's
+  score agrees with human ratings with Spearman's r_S = 0.92, while exact match and F1 fail the
+  human-agreement check.
 authors:
   - family-names: Bagrov
     given-names: Alexander
@@ -57,7 +61,7 @@ keywords:
   - self-preference
   - Krippendorff's alpha
 references:
-  # Объект исследования: промышленная система «Chinese Media Analysis» (ivran-lab/chinese-media).
+  # Объект исследования: промышленная система «Chinese Media Analysis» (закрытый репозиторий промышленной системы).
   - type: article
     title: "К вопросу о цифровых инструментах анализа СМИ стран Северо-Восточной Азии"
     authors:
