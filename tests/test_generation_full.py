@@ -372,6 +372,14 @@ def test_registry_overrides_match_plan():
     assert registry["aya-expanse-32b-q5_k_m"]["overrides"]["concurrency"] == 1
 
 
+def sumi_private_available() -> bool:
+    """Клиент и конфигурация Sumi — закрытые файлы автора (ADR-036); в открытом репозитории их нет."""
+    import importlib.util
+
+    return (REPO_ROOT / "code/configs/systems/sumi.yaml").exists() and \
+        importlib.util.find_spec("code.systems.prod_api") is not None
+
+
 def test_gen_params_hash_stability():
     registry = rg.load_registry()
     run_cfg = yaml.safe_load((REPO_ROOT / "code/configs/run_full.yaml").read_text(encoding="utf-8"))
@@ -393,6 +401,8 @@ def test_gen_params_hash_stability():
     assert closed["system_id"] == "f_0__qwen3.8-27b" and rg.gen_params(closed)["cache_sha256"] is None
     yandex = rg.full_system_config(run_cfg, registry["YandexGPT-5-Lite-8B-instruct.f16"], "closed_book", prompts)
     assert yandex["merge_system"] and yandex["max_tokens"] == 1024 and yandex["concurrency"] == 4
+    if not sumi_private_available():
+        return
     sumi = rg.sumi_system_configs(run_cfg)
     assert [c["system_id"] for c in sumi] == ["sumi__corpus", "sumi__web"]
     assert [c["deep_search"] for c in sumi] == [False, True]
@@ -1233,10 +1243,11 @@ def test_sumi_parameters_have_single_source():
 def test_gen_params_hash_ignores_number_spelling():
     """``temp: 0`` и ``temp: 0.0``, ``k: 8`` и ``k: 8.0`` — один и тот же запрос, хеш не меняется."""
     run_cfg = yaml.safe_load((REPO_ROOT / "code/configs/run_full.yaml").read_text(encoding="utf-8"))
-    sumi = rg.sumi_system_configs(run_cfg)[0]
-    sha = rg.gen_params_sha256(sumi)
-    assert sha == rg.gen_params_sha256(sumi | {"temp": 0, "treshold": 0.50, "k": 8.0, "tokens": 2048.0})
-    assert sha != rg.gen_params_sha256(sumi | {"tokens": 1200})
+    if sumi_private_available():
+        sumi = rg.sumi_system_configs(run_cfg)[0]
+        sha = rg.gen_params_sha256(sumi)
+        assert sha == rg.gen_params_sha256(sumi | {"temp": 0, "treshold": 0.50, "k": 8.0, "tokens": 2048.0})
+        assert sha != rg.gen_params_sha256(sumi | {"tokens": 1200})
     prompts = yaml.safe_load((REPO_ROOT / run_cfg["generation"]["prompts"]).read_text(encoding="utf-8"))
     rho = rg.full_system_config(run_cfg, rg.load_registry()["Qwen3.8-27B"], "with_retrieval", prompts,
                                 {"with_retrieval": ["a" * 64]})
