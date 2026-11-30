@@ -585,7 +585,7 @@ def test_latex_tables_from_csv(stats_setup):
     assert "$H_1$" in comparisons and "$H_3$" in comparisons and "{,}" in comparisons
     assert "вторичное & Sumi (с поиском в интернете) $-$ Sumi (без поиска в интернете)" in comparisons
     validation = (out / "tab_validation.tex").read_text(encoding="utf-8")
-    assert r"$\mcorr$ жюри & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in validation
+    assert r"$\mcorr$ жюри & \textbf{0,71} [0,62; 0,78] & \textbf{0,55} [0,41; 0,66] & да" in validation
     assert "F1 & 0,48 [0,37; 0,58] & 0,31 [0,15; 0,45] & нет" in validation
     assert "Потолок" in validation
     numbers = (out / "numbers.tex").read_text(encoding="utf-8")
@@ -631,6 +631,32 @@ def test_labels_without_parentheses_and_display_overrides():
     summary = [{"system_id": sid, "metric": "m_corr", "mean": 0.5, **meta} for sid, meta in info.items()]
     tex = mt.main_table(summary, cfg, [])
     assert "Модель или система & Режим &" in tex and "Gemma-4-31B & с выдачей &" in tex and "-it" not in tex
+
+
+def test_main_table_bolds_best_value_per_column_without_oracle():
+    """Лучшее (наибольшее) значение каждого столбца главной таблицы выделено жирным, равные — все; строки оракула
+    диагностические и в выбор не входят, звёздочка установленного сравнения остаётся вне жирного шрифта."""
+    info = {"sumi__corpus": {"display": "Sumi", "model_id": ""},
+            "f_0__a": {"display": "A", "model_id": "a"}, "f_rho__a": {"display": "A", "model_id": "a"},
+            "f_star__a": {"display": "A", "model_id": "a"}}
+    values = {"sumi__corpus": (0.30, 0.10), "f_0__a": (0.10, None), "f_rho__a": (0.30, 0.20), "f_star__a": (0.90, 0.95)}
+    summary = [{"system_id": sid, "metric": metric, "mean": v, **info[sid]}
+               for sid, pair in values.items() for metric, v in zip(("m_corr", "cp_id"), pair)]
+    tex = mt.main_table(summary, {"tables": {"main_columns": ["m_corr", "cp_id"]}}, [])
+    assert tex.count(r"\textbf{30,0}") == 2 and tex.count(r"\textbf{20,0}") == 1
+    assert r"\textbf{90,0}" not in tex and r"\textbf{95,0}" not in tex and r"\textbf{10,0}" not in tex
+
+
+def test_validation_table_bolds_best_r_per_column():
+    """В таблице валидации жирным выделено наибольшее $r_S$ столбца среди метрик (без интервала); потолок
+    «человек–человек» — ориентир, а не метрика, и в выбор не входит."""
+    rows = [{"metric": m, "subset": s, "r_s": r, "ci_low": r - 0.05, "ci_high": r + 0.05, "passed": 1}
+            for m, s, r in (("judge_corr", "all", 0.92), ("judge_corr_j1", "all", 0.94), ("f1", "all", 0.67),
+                            ("judge_corr", "called", 0.90), ("judge_corr_j1", "called", 0.90), ("f1", "called", -0.1))]
+    rows.append({"metric": "ceiling", "subset": "all", "r_s": 0.998, "ci_low": 0.99, "ci_high": 1.0, "passed": ""})
+    tex = mt.validation_table(rows, {"judge_corr": True, "f1": False})
+    assert r"\textbf{0,94} [0,89; 0,99]" in tex and tex.count(r"\textbf{0,90}") == 2
+    assert r"\textbf{0,92}" not in tex and r"\textbf{0,998}" not in tex and r"\textbf{0,67}" not in tex
 
 
 def test_validation_table_names_subset_column():
@@ -697,7 +723,7 @@ def test_validation_table_from_validate_metrics_outputs(stats_setup):
     written = mt.make_tables(cfg, out, figures_dir=None, registry=[])
     assert "tab_validation.tex" in {p.name for p in written}
     text = (out / "tab_validation.tex").read_text(encoding="utf-8")
-    assert r"$\mcorr$ жюри & 0,71 [0,62; 0,78] & 0,55 [0,41; 0,66] & да" in text
+    assert r"$\mcorr$ жюри & \textbf{0,71} [0,62; 0,78] & \textbf{0,55} [0,41; 0,66] & да" in text
     assert r"$\mcorr$, $J_1$ & 0,69 [0,60; 0,77] & 0,48 [0,33; 0,60] & ---" in text   # не кандидат отбора
     assert "F1 & 0,52 [0,41; 0,62] & 0,31 [0,15; 0,45] & нет" in text            # прошла на всех, но не на вызовах
     assert "все пары" in text and "вызовы судьи" in text

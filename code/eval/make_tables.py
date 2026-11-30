@@ -61,9 +61,25 @@ FAILURE_SHARE_FLAG = 0.05
 _LATEX_SPECIAL = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
                   "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
 NA_CELL = r"$\NA$"
+# Строки, не участвующие в выборе лучшего значения столбца: оракул — диагностика, внешний ориентир — вне сравнения
+BEST_EXCLUDED_PREFIXES = ("f_star__", "ext__")
 
 
 # --- Форматирование ------------------------------------------------------------------------------
+
+
+def cell_value(cell: str) -> float | None:
+    r"""Число в ячейке таблицы с десятичной запятой (``38,3``, ``$-0{,}10$``); ``$\NA$`` и текст — ``None``."""
+    if cell == NA_CELL:
+        return None
+    return to_float(cell.strip("$").replace("{,}", ",").replace(",", "."))
+
+
+def bold_best(cells: Sequence[str]) -> list[bool]:
+    """Какие ячейки столбца выделить жирным: равные наибольшему числу (в отображаемом округлении)."""
+    numbers = [cell_value(c) for c in cells]
+    best = max((v for v in numbers if v is not None), default=None)
+    return [best is not None and v == best for v in numbers]
 
 
 def latex_escape(text: str) -> str:
@@ -291,7 +307,9 @@ def _established_marks(decisions: Sequence[Mapping], branch: str) -> dict[str, s
 def main_table(summary: Sequence[Mapping], cfg: Mapping, registry: Sequence[Mapping],
                decisions: Sequence[Mapping] = ()) -> str:
     r"""``tab_main.tex``: окружение ``tabular`` с системами по блокам (Sumi, открытые модели по реестру, внешний
-    ориентир) и метриками ``tables.main_columns`` в процентах."""
+    ориентир) и метриками ``tables.main_columns`` в процентах. Лучшее (наибольшее: все метрики таблицы
+    ориентированы «больше — лучше») значение каждого столбца выделено жирным; оракул и внешний ориентир в выбор
+    не входят."""
     values, info = _summary_index(summary)
     labels = Labels(info, cfg, registry)
     columns = list((cfg.get("tables") or {}).get("main_columns", MAIN_COLUMNS))
@@ -304,13 +322,20 @@ def main_table(summary: Sequence[Mapping], cfg: Mapping, registry: Sequence[Mapp
         "% Сгенерировано python -m code.eval.make_tables из results/tables/system_summary.csv; не править вручную.",
         f"% Q(f) — по ветви {branch}{note}; значения в процентах.",
         r"% * — установлено сравнение с той же моделью без поиска, \dagger — с Sumi без поиска в интернете, "
-        r"\ddagger — сбоев больше 5 %.",
+        r"\ddagger — сбоев больше 5 %; жирным — лучшее значение столбца без оракула.",
         r"\begin{tabular}{@{}ll" + "c" * len(columns) + "@{}}",
         r"\toprule",
         f"{labels.model_header} & Режим & " + " & ".join(HEADERS.get(c, latex_escape(c)) for c in columns) + r" \\",
         r"\midrule",
     ]
     systems = sorted(info, key=labels.order_key)
+    numbers = {sid: [fmt_num((values.get((sid, f"q__{branch}" if c == "q" else c)) or {}).get("mean"), 1, 100)
+                     for c in columns] for sid in systems}
+    ranked = [sid for sid in systems if not sid.startswith(BEST_EXCLUDED_PREFIXES)]
+    best = {sid: [False] * len(columns) for sid in systems}
+    for k in range(len(columns)):
+        for sid, flag in zip(ranked, bold_best([numbers[sid][k] for sid in ranked])):
+            best[sid][k] = flag
     previous_group, previous_model = None, None
     for sid in systems:
         group = labels.group(sid)
@@ -320,9 +345,10 @@ def main_table(summary: Sequence[Mapping], cfg: Mapping, registry: Sequence[Mapp
         elif previous_group == 1 and model != previous_model:
             lines.append(r"\addlinespace[2pt]")
         cells = []
-        for c in columns:
-            metric = f"q__{branch}" if c == "q" else c
-            cell = fmt_num((values.get((sid, metric)) or {}).get("mean"), 1, 100)
+        for k, c in enumerate(columns):
+            cell = numbers[sid][k]
+            if best[sid][k]:
+                cell = r"\textbf{" + cell + "}"
             if c == "q" and sid in marks and cell != NA_CELL:
                 cell += "$^{" + ",".join(sorted(marks[sid])) + "}$"
             cells.append(cell)
@@ -459,37 +485,47 @@ def validation_table(rows: Sequence[Mapping], m_prime: Mapping[str, bool] | None
         r"\midrule",
     ]
 
-    def cells(metric: str, digits: int = 2) -> tuple[list[str], list[bool]]:
+    def cells(metric: str, digits: int = 2) -> tuple[list[tuple[str, str]], list[bool]]:
+        """Пары (значение $r_S$, интервал) по подмножествам и флаги прохождения порога."""
         out, passed = [], []
         for s in subsets:
             row = next((r for r in rows if r["metric"] == metric and (r.get("subset") or "") == s), None)
             if row is None:
-                out.append(NA_CELL)
+                out.append((NA_CELL, ""))
                 continue
             r_s = _first(row, ("r_s", "rho_spearman", "r"))
             if to_float(r_s) is None:
-                out.append(NA_CELL)                        # r_S не определён: метрика постоянна на этих парах
+                out.append((NA_CELL, ""))                  # r_S не определён: метрика постоянна на этих парах
             else:
                 low, high = row.get("ci_low"), row.get("ci_high")
                 ci = (f"[{_fmt_r(low, digits)}; {_fmt_r(high, digits)}]"
                       if to_float(low) is not None and to_float(high) is not None else NA_CELL)
-                out.append(f"{_fmt_r(r_s, digits)} {ci}")
+                out.append((_fmt_r(r_s, digits), ci))
             flag = _first(row, ("passed", "in_mprime", "in_m_prime"))
             passed.append(str(flag).lower() in ("1", "true", "да", "yes"))
         return out, passed
 
+    def joined(parts: Sequence[tuple[str, str]], bold: Sequence[bool] = ()) -> str:
+        return " & ".join((r"\textbf{" + r + "}" if k < len(bold) and bold[k] else r) + (f" {ci}" if ci else "")
+                          for k, (r, ci) in enumerate(parts))
+
+    metric_cells = {m: cells(m) for m in metrics}
+    best = {m: [False] * len(subsets) for m in metrics}   # наибольшее $r_S$ столбца среди метрик — жирным
+    for k in range(len(subsets)):
+        for m, flag in zip(metrics, bold_best([metric_cells[m][0][k][0] for m in metrics])):
+            best[m][k] = flag
     for m in metrics:
-        c, passed = cells(m)
+        c, passed = metric_cells[m]
         if m_prime is not None:                            # метрика вне отбора (судья по отдельности) — «---»
             verdict = ("да" if m_prime[m] else "нет") if m in m_prime else "---"
         else:
             verdict = "да" if passed and all(passed) else "нет"
-        lines.append(f"{VALIDATION_LABELS.get(m, latex_escape(m))} & " + " & ".join(c) + f" & {verdict} " + r"\\")
+        lines.append(f"{VALIDATION_LABELS.get(m, latex_escape(m))} & " + joined(c, best[m]) + f" & {verdict} " + r"\\")
     if ceiling:
         lines.append(r"\midrule")
         for m in ceiling:
             c, _ = cells(m, CEILING_DIGITS)
-            lines.append(f"{VALIDATION_LABELS[m]} & " + " & ".join(c) + " & --- " + r"\\")
+            lines.append(f"{VALIDATION_LABELS[m]} & " + joined(c) + " & --- " + r"\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"
 
