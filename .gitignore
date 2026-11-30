@@ -252,3 +252,13 @@ data/_cache/
 
 # Пароли аннотаторов и прочие закрытые файлы разметки
 data/_private/
+
+# --- Закрытые файлы промышленной системы Sumi: клиент API, его конфигурация, системный промпт интерфейса,
+# пробный прогон, тесты и примеры ответов. Они раскрывают устройство промышленной системы и в открытый
+# репозиторий не входят (адрес и пути методов API — переменные SUMI_* в .env).
+code/systems/prod_api.py
+code/eval/probe_sumi.py
+code/configs/systems/sumi.yaml
+code/configs/prompts/sumi_ui_v1.txt
+tests/test_prod_api.py
+tests/fixtures/sumi_*.json

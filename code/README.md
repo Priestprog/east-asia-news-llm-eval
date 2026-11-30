@@ -43,9 +43,10 @@ pip install -r requirements.txt
 | `IVRAN_LLM_BASE_URL` | OpenAI-совместимый адрес провайдера ИВ РАН (llama-swap): открытые модели $`\mathcal{L}`$, судьи J1 и J2, перевод документов для разметки, ожидание свободного окна сервера (`server_guard`) |
 | `IVRAN_LLM_API_KEY` | ключ провайдера |
 | `ANTHROPIC_API_KEY` | ключ API модели черновиков $`\ell_{\mathrm{draft}}`$ (`code/configs/drafts.yaml`, ADR-022) |
-| `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_COLLECTION` | векторная база корпуса (23,9 млн фрагментов) — для пересечения с `webmedia`, снимка $`\mathcal{I}`$ и проверки обрезки фрагментов (`make truncation-check`) |
-| `WEBMEDIA_POSTGRES_HOST`, `WEBMEDIA_POSTGRES_PORT` | PostgreSQL с таблицей `таблица документов корпуса` (метаданные документов, `webpage_id`, `urn_uuid`, `uri`) |
-| `WEBMEDIA_CC_NEWS_USER`, `WEBMEDIA_CC_NEWS_USER_PASSWORD`, `WEBMEDIA_CC_NEWS_DB_NAME` | учётные данные и имя базы `webmedia` |
+| `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_COLLECTION` | векторный индекс корпуса (23,9 млн фрагментов) и имя коллекции — для отбора документов, снимка $`\mathcal{I}`$ и проверки обрезки фрагментов (`make truncation-check`) |
+| `WEBMEDIA_POSTGRES_HOST`, `WEBMEDIA_POSTGRES_PORT`, `CORPUS_PAGES_TABLE` | база документов корпуса (PostgreSQL) и её таблица документов вида `схема.таблица` |
+| `WEBMEDIA_CC_NEWS_USER`, `WEBMEDIA_CC_NEWS_USER_PASSWORD`, `WEBMEDIA_CC_NEWS_DB_NAME` | учётные данные и имя базы документов корпуса |
+| `SUMI_API_URL`, `SUMI_ENDPOINT`, `SUMI_MODELS_ENDPOINT` | адрес бэкенда Sumi и пути методов его API; клиент Sumi и его конфигурация — закрытые файлы вне репозитория (`docs/systems.md`, §2) |
 | `ARGILLA_API_URL`, `ARGILLA_API_KEY` | платформа разметки Argilla (`https://annotate.ai.ivran.ru`) и ключ владельца (`code/configs/annotation.yaml`) |
 
 Модели судей задаются в `code/configs/judge.yaml`, а не в окружении. Адрес Sumi, пути методов её API, таблица
@@ -59,12 +60,16 @@ IVRAN_LLM_API_KEY=...
 ANTHROPIC_API_KEY=...
 QDRANT_HOST=localhost
 QDRANT_PORT=6333
-QDRANT_COLLECTION=cc_news
+QDRANT_COLLECTION=...
 WEBMEDIA_POSTGRES_HOST=localhost
 WEBMEDIA_POSTGRES_PORT=5432
 WEBMEDIA_CC_NEWS_USER=...
 WEBMEDIA_CC_NEWS_USER_PASSWORD=...
-WEBMEDIA_CC_NEWS_DB_NAME=webmedia
+WEBMEDIA_CC_NEWS_DB_NAME=...
+CORPUS_PAGES_TABLE=...
+SUMI_API_URL=...
+SUMI_ENDPOINT=...
+SUMI_MODELS_ENDPOINT=...
 ARGILLA_API_URL=https://annotate.ai.ivran.ru
 ARGILLA_API_KEY=...
 ```
@@ -86,13 +91,12 @@ code/
 │   ├── stats.yaml               # статистика (ADR-033b): B, критерий со сменой знаков, семьи Холма, состав Q, чувствительность, защита ADR-034
 │   ├── prompts/
 │   │   ├── open_subset_v1.yaml  # промпты f_0, f_ρ и f_★: closed_book-subset-v1, with_retrieval-subset-v1
-│   │   ├── sumi_ui_v1.txt       # системный промпт интерфейса Sumi дословно
+│   │   ├── sumi_ui_v1.txt       # системный промпт интерфейса Sumi (закрытый файл, не в репозитории)
 │   │   └── judge_v2.yaml        # промпт жюри: задачи correctness и abstention, правила допуска по типу ответа
 │   └── systems/
-│       ├── sumi.yaml            # Sumi: sumi__corpus = f_prod (без поиска), sumi__web (с поиском); параметры запроса интерфейса
+│       ├── sumi.yaml            # Sumi: sumi__corpus = f_prod, sumi__web (закрытый файл, не в репозитории)
 │       ├── open_closed_book.yaml    # шаблон f_0^{(ℓ)} предварительного прогона: openai_compat, retriever none
-│       ├── open_with_retrieval.yaml # шаблон f_ρ^{(ℓ)} предварительного прогона: openai_compat, retriever cached_prod
-│       └── prod.yaml            # прежнее описание f_prod (до ADR-033a), не используется
+│       └── open_with_retrieval.yaml # шаблон f_ρ^{(ℓ)} предварительного прогона: openai_compat, retriever cached_prod
 ├── audit/                       # базовый эксперимент: аудит существующих наборов (ADR-020)
 │   ├── __main__.py              # python -m code.audit [--stage download|compute|plots|all]
 │   ├── download.py              # FreshQA (75 версий), RGB, CDQA, ChronoQA, DRAGOn → data/external/ (не в git)
@@ -134,7 +138,8 @@ code/
 │   └── rerun_determinism.py     # недетерминированность сервера: повтор части прогона против основного
 ├── systems/                     # H_eval
 │   ├── base.py                  # System.answer(question) -> SystemOutput(answer, cited_ids, raw, model_reported)
-│   ├── prod_api.py              # Sumi через HTTP API: запрос интерфейса, статусы ответа, цитаты [N]/(N) → webpage_id, модель по умолчанию бэкенда
+│   ├── prod_api.py              # клиент API Sumi (закрытый файл, не в репозитории)
+│   ├── abstention.py            # детектор отказа «Я не знаю.», общий для всех систем
 │   ├── openai_compat.py         # f_0^{(ℓ)}, f_ρ^{(ℓ)}, f_★^{(ℓ)} через OpenAI-совместимый API: извлечение ответа, классы сбоев, проверка пути весов
 │   └── retriever_cache.py       # сохранённая выдача (топ-20 разметки, контексты оракула) для f_ρ^{(ℓ)} и f_★^{(ℓ)}
 ├── eval/                        # M, судьи, валидация, статистика, таблицы
@@ -147,7 +152,7 @@ code/
 │   ├── subset.py                # подвыборка и промежуточный эталон предварительного прогона 12.11
 │   ├── run_generation.py        # прогоны: подвыборка, full (открытые модели, оракул, Sumi), import-manual → results/runs/<run_id>/
 │   ├── server_guard.py          # ожидание свободного окна на общем сервере ИВ РАН
-│   ├── probe_sumi.py            # пробный прогон Sumi: обрезка ответов, доля непустого веб-поиска
+│   ├── probe_sumi.py            # пробный прогон Sumi (закрытый файл, не в репозитории)
 │   ├── chatgpt_batches.py       # пакеты вопросов и разбор ответов ручной строки ChatGPT (ext__chatgpt)
 │   ├── judge.py                 # жюри J1, J2 (judge-v2): вход судьи, детерминированный шаг, разбор JSON, проверка семейств, согласие
 │   ├── run_judge.py             # оценка прогона жюри → judge.jsonl, judge_reliability.jsonl, judge_meta.json

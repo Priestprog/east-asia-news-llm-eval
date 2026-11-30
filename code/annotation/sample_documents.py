@@ -1,6 +1,6 @@
 r"""Снимок корпуса $D_{t_0}$ и отбор позиций для черновиков вопросов (ADR-023).
 
-Источник: пересечение таблицы ``webmedia.webpages`` (PostgreSQL) и коллекции Qdrant —
+Источник: пересечение таблицы документов корпуса (PostgreSQL) и коллекции Qdrant —
 так покрытие $S^*_i \subset \mathcal{I}$ ретривером равно 1 по построению.
 
 Подкоманды:
@@ -42,8 +42,9 @@ from code import REPO_ROOT, load_config
 from code.annotation.corpus import (
     batched,
     connect_qdrant,
-    connect_webmedia,
+    connect_corpus_db,
     fetch_pages,
+    pages_table,
     point_id_of,
     webpage_id_of,
 )
@@ -116,23 +117,24 @@ def probe() -> None:
         got = client.retrieve(collection, ids=[point_id_of(wid, k) for k in range(64)], with_payload=False)
         print(f"  номера фрагментов документа {wid}: {sorted(int(p.id) & 0xFFFF for p in got)}")
 
-    conn = connect_webmedia()
+    conn = connect_corpus_db()
+    table = pages_table()
     with conn.cursor() as cur:
         cur.execute(
             "SELECT column_name, data_type FROM information_schema.columns "
-            "WHERE table_schema = 'webmedia' AND table_name = 'webpages' ORDER BY ordinal_position"
+            "WHERE table_schema = %s AND table_name = %s ORDER BY ordinal_position", tuple(table.split("."))
         )
-        print("webmedia.webpages:", ", ".join(f"{c} {t}" for c, t in cur.fetchall()))
-        cur.execute("SELECT reltuples::bigint FROM pg_class WHERE oid = 'webmedia.webpages'::regclass")
+        print("таблица документов:", ", ".join(f"{c} {t}" for c, t in cur.fetchall()))
+        cur.execute("SELECT reltuples::bigint FROM pg_class WHERE oid = %s::regclass", (table,))
         print("  строк (оценка pg_class):", cur.fetchone()[0])
         cur.execute(
-            "SELECT lang_code, count(*) FROM webmedia.webpages TABLESAMPLE SYSTEM (0.5) "
+            f"SELECT lang_code, count(*) FROM {table} TABLESAMPLE SYSTEM (0.5) "
             "GROUP BY 1 ORDER BY 2 DESC LIMIT 10"
         )
         print("  lang_code (выборка 0,5 %):", cur.fetchall())
         cur.execute(
             "SELECT netloc, count(*), min(date_time)::date, max(date_time)::date "
-            "FROM webmedia.webpages TABLESAMPLE SYSTEM (0.5) GROUP BY 1 ORDER BY 2 DESC LIMIT 40"
+            f"FROM {table} TABLESAMPLE SYSTEM (0.5) GROUP BY 1 ORDER BY 2 DESC LIMIT 40"
         )
         for row in cur.fetchall():
             print("  ", row)
@@ -192,7 +194,8 @@ def snapshot() -> dict:
     with gzip.open(SNAPSHOT_CACHE / "webpage_ids.txt.gz", "wt") as fh:
         fh.write("\n".join(map(str, ids)) + "\n")
 
-    conn = connect_webmedia()
+    conn = connect_corpus_db()
+    table = pages_table()
     pages_path = SNAPSHOT_CACHE / "pages.csv.gz"
     netloc_month: Counter = Counter()
     langs: Counter = Counter()
@@ -205,7 +208,7 @@ def snapshot() -> dict:
                 # длина очищенного текста trafilatura; без него документ не годится для разметки (0)
                 "SELECT id, urn_uuid::text, uri, date_time, netloc, lang_code, "
                 "coalesce(length(text_content_trafilatura->>'text'), 0) "
-                "FROM webmedia.webpages WHERE id = ANY(%s)",
+                f"FROM {table} WHERE id = ANY(%s)",
                 (list(chunk),),
             )
             rows = cur.fetchall()
@@ -605,7 +608,8 @@ def replace(positions_path: Path, position_id: str, reason: str, config: str,
 def fetch(positions_path: Path, only: set[str] | None = None) -> None:
     positions = [p for p in read_jsonl(positions_path) if only is None or p["position_id"] in only]
     DOCS_CACHE.mkdir(parents=True, exist_ok=True)
-    conn = connect_webmedia()
+    conn = connect_corpus_db()
+    table = pages_table()
     client, collection = connect_qdrant()
     pages = fetch_pages(conn, [p["webpage_id"] for p in positions],
                         ["uri", "date_time", "netloc", "text_content_trafilatura"])

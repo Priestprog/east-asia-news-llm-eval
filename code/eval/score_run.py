@@ -314,7 +314,7 @@ class _FallbackCleaner:
 
     @staticmethod
     def detect_refusal(text: str) -> dict:
-        from code.systems.prod_api import detect_abstention
+        from code.systems.abstention import detect_abstention
 
         return {"strict": bool(detect_abstention(text)), "soft": False}
 

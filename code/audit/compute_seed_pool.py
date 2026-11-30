@@ -22,9 +22,9 @@ from code.audit import B, RESULTS_DIR, SEED, SEED_POOL_DIR
 from code.audit.common import record_sources, rel, sha256, share, write_csv
 from code.audit.markers import DATE_ANCHOR, SEED_POOL_RULES, STATIC_RULES, has
 
-SOURCE_REPO = "ivran-lab/chinese-media"
+SOURCE_REPO = "репозиторий промышленной системы (закрытый)"
 SOURCE_COMMIT = "5676f9323863cc7c565fa23e63346f0425329ead"
-SOURCE_PATH = "production/backend/rag/{lang}_rag_questions.json"
+SOURCE_PATH = "{lang}_rag_questions.json"
 
 _WARC_RE = re.compile(r"^trans_txt_(?P<netloc>.+)-(?P<month>\d{4}-\d{2})\.warc_record_(?P<n>\d+)\.txt$")
 

@@ -1,6 +1,7 @@
-r"""Доступ к корпусу $D$: PostgreSQL ``webmedia`` и коллекция Qdrant промышленной системы.
+r"""Доступ к корпусу $D$: база документов (PostgreSQL) и коллекция Qdrant промышленной системы.
 
-Подключение только на чтение. Адреса и учётные данные — переменные ``WEBMEDIA_*`` и ``QDRANT_*``
+Подключение только на чтение. Адреса, учётные данные, таблица документов (``CORPUS_PAGES_TABLE``) и коллекция
+(``QDRANT_COLLECTION``) — переменные окружения ``WEBMEDIA_*``, ``CORPUS_*`` и ``QDRANT_*``
 (см. ``code/README.md``); они загружаются функцией :func:`code.load_env`, в том числе из файла
 ``CORPUS_ENV_FILE``. Значения переменных не печатаются и не записываются в результаты.
 
@@ -12,11 +13,11 @@ $\text{webpage\_id} = \text{point\_id} \gg 16$ (``docs/systems.md``).
 from __future__ import annotations
 
 import os
+import re
 from typing import Iterable, Iterator, Sequence
 
 from code import load_env
 
-DEFAULT_COLLECTION = "webmedia_sentence_transformers_distiluse_base_multilingual_cased_v2"
 CHUNK_BITS = 16
 
 
@@ -35,8 +36,17 @@ def _require(name: str) -> str:
     return value
 
 
-def connect_webmedia():
-    """Соединение с базой ``webmedia`` в режиме только чтения."""
+def pages_table() -> str:
+    """Таблица документов корпуса ``схема.таблица`` из ``CORPUS_PAGES_TABLE`` (имя в репозиторий не входит)."""
+    load_env()
+    value = _require("CORPUS_PAGES_TABLE")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*", value):
+        raise RuntimeError("CORPUS_PAGES_TABLE должна иметь вид схема.таблица")
+    return value
+
+
+def connect_corpus_db():
+    """Соединение с базой документов корпуса в режиме только чтения."""
     import psycopg
 
     load_env()
@@ -64,7 +74,7 @@ def connect_qdrant(timeout: int = 120):
         prefer_grpc=False,
         https=False,
     )
-    collection = os.environ.get("QDRANT_COLLECTION") or DEFAULT_COLLECTION
+    collection = _require("QDRANT_COLLECTION")
     return client, collection
 
 
@@ -89,13 +99,14 @@ def indexed_webpages(client, collection: str, webpage_ids: Iterable[int], chunks
 
 
 def fetch_pages(conn, webpage_ids: Iterable[int], columns: Sequence[str]) -> dict[int, dict]:
-    """Строки ``webmedia.webpages`` по идентификаторам: ``{id: {column: value}}``."""
+    """Строки таблицы документов по идентификаторам: ``{id: {column: value}}``."""
     cols = ", ".join(["id", *[c for c in columns if c != "id"]])
     ids = sorted(set(webpage_ids))
     rows: dict[int, dict] = {}
+    table = pages_table()
     with conn.cursor() as cur:
         for batch in batched(ids, 20000):
-            cur.execute(f"SELECT {cols} FROM webmedia.webpages WHERE id = ANY(%s)", (list(batch),))
+            cur.execute(f"SELECT {cols} FROM {table} WHERE id = ANY(%s)", (list(batch),))
             names = [d.name for d in cur.description]
             for rec in cur.fetchall():
                 row = dict(zip(names, rec))

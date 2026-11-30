@@ -1,7 +1,7 @@
 r"""Перекладка seed pool ``warc_id`` → ``webpage_id / urn_uuid / uri`` (ADR-023).
 
 Ключ ``warc_id`` вида ``trans_txt_<netloc>-<YYYY-MM>.warc_record_<N>.txt`` — имя файла перевода
-записи WARC; в ``webmedia.webpages`` такого поля нет. URL и WARC-Record-ID статей сохранились
+записи WARC; в таблице документов корпуса такого поля нет. URL и WARC-Record-ID статей сохранились
 в заголовках исходных файлов промышленной системы:
 
 * ``og_<stem>`` (каталог ``old_DB/data_ch_en``) — первая строка файла содержит URL статьи;
@@ -14,7 +14,7 @@ r"""Перекладка seed pool ``warc_id`` → ``webpage_id / urn_uuid / uri
 Стадии:
 
 * ``headers`` — заголовки 143 статей → ``data/seed_pool/warc_headers.csv``;
-* ``match`` — поиск в ``webmedia.webpages`` и проверка индекса Qdrant →
+* ``match`` — поиск в таблице документов корпуса и проверка индекса Qdrant →
   ``data/seed_pool/warc_to_webpage.csv``;
 * ``seedpool`` — 388 вопросов с идентификаторами документов и маркерами правил →
   ``data/seed_pool/seed_pool.jsonl``.
@@ -109,7 +109,7 @@ def extract_headers(og_dir: Path, trans_dir: Path) -> list[dict]:
 
 
 def url_variants(uri: str) -> list[str]:
-    """Варианты написания URL, под которыми документ мог попасть в ``webmedia.webpages``."""
+    """Варианты написания URL, под которыми документ мог попасть в таблицу документов корпуса."""
     parts = urlsplit(uri)
     paths = {parts.path, unquote(parts.path), quote(unquote(parts.path), safe="/%:@!$&'()*+,;=-._~")}
     hosts = {parts.netloc, parts.netloc.removeprefix("www."), "www." + parts.netloc.removeprefix("www.")}
@@ -128,28 +128,29 @@ def _md5(text: str) -> str:
 
 
 def match(headers: list[dict], og_dir: Path) -> list[dict]:
-    from code.annotation.corpus import connect_qdrant, connect_webmedia, indexed_webpages
+    from code.annotation.corpus import connect_corpus_db, connect_qdrant, indexed_webpages, pages_table
 
-    conn = connect_webmedia()
+    conn = connect_corpus_db()
+    table = pages_table()
     rows = []
     cols = "id, uri, urn_uuid::text, date_time, netloc, text_content, text_content_trafilatura"
     with conn.cursor() as cur:
         for h in headers:
             found, method = [], "not_found"
             if h["warc_uuid"]:
-                cur.execute(f"SELECT {cols} FROM webmedia.webpages WHERE urn_uuid = %s::uuid", (h["warc_uuid"],))
+                cur.execute(f"SELECT {cols} FROM {table} WHERE urn_uuid = %s::uuid", (h["warc_uuid"],))
                 found, method = cur.fetchall(), "urn_uuid"
             if not found and h["uri"]:
-                cur.execute(f"SELECT {cols} FROM webmedia.webpages WHERE md5(uri) = %s", (_md5(h["uri"]),))
+                cur.execute(f"SELECT {cols} FROM {table} WHERE md5(uri) = %s", (_md5(h["uri"]),))
                 found, method = cur.fetchall(), "uri_exact"
             if not found and h["uri"]:
                 hashes = [_md5(v) for v in url_variants(h["uri"])]
-                cur.execute(f"SELECT {cols} FROM webmedia.webpages WHERE md5(uri) = ANY(%s)", (hashes,))
+                cur.execute(f"SELECT {cols} FROM {table} WHERE md5(uri) = ANY(%s)", (hashes,))
                 found, method = cur.fetchall(), "uri_variant"
             if not found and h["uri"]:
                 # в корпусе к адресу статьи может быть добавлен заголовок: /article/<номер>/<заголовок>
                 prefix = h["uri"].rstrip("/").replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                cur.execute(f"SELECT {cols} FROM webmedia.webpages WHERE netloc = %s AND uri LIKE %s",
+                cur.execute(f"SELECT {cols} FROM {table} WHERE netloc = %s AND uri LIKE %s",
                             (h["netloc"], prefix + "/%"))
                 found, method = cur.fetchall(), "uri_prefix"
 

@@ -10,7 +10,7 @@ $G^{\bot}$ — вопросы, инвариантные по форме, но н
 
 Обе метрики — агрегаты по системе, а не по отдельному вопросу, поэтому для них
 $I_k(f)$ — вся соответствующая часть выборки; $\mathrm{NA}$, если она пуста.
-Признак отказа определяется ``code.systems.prod_api.detect_abstention`` единообразно для всех систем.
+Признак отказа определяется ``code.systems.abstention.detect_abstention`` единообразно для всех систем.
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ def abstention_indicator(answers: Sequence[str | None]) -> list[int]:
     r"""Вектор $\mathbb{I}[\hat a_i = \bot]$ по ответам (``None`` или маркер «Я не знаю.»).
 
     Отказ — ``None``, пустой ответ либо ответ, нормализованная форма которого равна «я не знаю»
-    или начинается с него (``code.systems.prod_api.detect_abstention``).
+    или начинается с него (``code.systems.abstention.detect_abstention``).
     """
-    from code.systems.prod_api import detect_abstention
+    from code.systems.abstention import detect_abstention
 
     return [1 if a is None or detect_abstention(a) else 0 for a in answers]
 

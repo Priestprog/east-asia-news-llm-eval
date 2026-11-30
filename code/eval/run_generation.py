@@ -1853,7 +1853,7 @@ def import_manual(run_id: str, answers_path: str | Path, *, config_path: str = "
     Ожидаемые пары — все строки файла; уже записанные пары пропускаются; смена модели или версии пакетов
     вопросов (``gen_params_sha256``) запрещена.
     """
-    from code.systems.prod_api import detect_abstention
+    from code.systems.abstention import detect_abstention
 
     cfg = load_config(REPO_ROOT / config_path)
     runs_dir = Path(runs_dir) if runs_dir else REPO_ROOT / "results" / "runs"

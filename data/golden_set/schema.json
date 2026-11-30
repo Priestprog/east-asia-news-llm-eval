@@ -189,7 +189,7 @@
         "webpage_id": {
           "type": "integer",
           "minimum": 1,
-          "description": "Стабильный идентификатор документа ι_j в webmedia.webpages (колонка id)."
+          "description": "Стабильный идентификатор документа ι_j в таблице документов корпуса."
         },
         "urn_uuid": {
           "type": ["string", "null"],

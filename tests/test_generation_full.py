@@ -1210,8 +1210,11 @@ def test_sumi_models_endpoint_outage_does_not_stop_other_blocks(env, fake_prod_m
 
 
 def test_sumi_parameters_have_single_source():
-    """Параметры запроса Sumi — только в code/configs/systems/sumi.yaml (тот же файл читает зонд)."""
-    from code.systems.prod_api import load_sumi_configs
+    """Параметры запроса Sumi — только в code/configs/systems/sumi.yaml (тот же файл читает зонд). Клиент и
+    конфигурация Sumi — закрытые файлы вне репозитория: без них тест пропускается."""
+    if not (REPO_ROOT / "code/configs/systems/sumi.yaml").exists():
+        pytest.skip("закрытая конфигурация Sumi отсутствует")
+    load_sumi_configs = pytest.importorskip("code.systems.prod_api").load_sumi_configs
 
     run_cfg = yaml.safe_load((REPO_ROOT / "code/configs/run_full.yaml").read_text(encoding="utf-8"))
     assert run_cfg["sumi"]["config"] == "code/configs/systems/sumi.yaml" and "request" not in run_cfg["sumi"]

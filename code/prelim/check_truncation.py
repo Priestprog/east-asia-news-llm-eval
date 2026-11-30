@@ -11,7 +11,7 @@ r"""Проверка гипотезы об обрезке эмбеддингов
 1. выборка ``point_id`` из закэшированных топ-20 (``data/_cache/retrieval/{main,pilot}_top20.jsonl``) — $n$ точек
    с наименьшим $\mathrm{sha256}(\text{seed}{:}\text{point\_id})$, либо список из файла ``--point-ids``;
 2. векторы этих точек и текст фрагмента из payload ``chunk`` — ``QdrantClient.retrieve`` с ``with_vectors``
-   (коллекция — ``QDRANT_COLLECTION`` или ``code.annotation.corpus.DEFAULT_COLLECTION``); если в payload текста нет,
+   (коллекция — переменная ``QDRANT_COLLECTION``); если в payload текста нет,
    берётся фрагмент из кэша топ-20 (обрезан до 300 символов, столбец ``text_source``);
 3. те же тексты кодируются локально при ``max_seq_length`` 128 и 512; для каждой точки — число токенов фрагмента
    (со служебными) и косинус сохранённого вектора с локальным при каждой длине (косинус не зависит от нормировки,
@@ -271,7 +271,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--revision", default=None)
     parser.add_argument("--device", default="cpu")
-    parser.add_argument("--collection", default=None, help="по умолчанию QDRANT_COLLECTION или имя коллекции из docs")
+    parser.add_argument("--collection", default=None, help="по умолчанию переменная QDRANT_COLLECTION")
     parser.add_argument("--vector-name", default=None, help="имя вектора, если в коллекции именованные векторы")
     return parser
 

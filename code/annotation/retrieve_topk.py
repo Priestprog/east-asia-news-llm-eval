@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Sequence
 
 from code import REPO_ROOT, load_config, load_env
-from code.annotation.corpus import connect_qdrant, connect_webmedia, fetch_pages, webpage_id_of
+from code.annotation.corpus import connect_corpus_db, connect_qdrant, fetch_pages, webpage_id_of
 from code.annotation.generate_drafts import read_by_position, read_jsonl, round_positions
 from code.annotation.translate_documents import DEFAULT_CONFIG as TRANSLATION_CONFIG
 from code.annotation.translate_documents import Translator
@@ -199,7 +199,7 @@ def retrieve(positions: Sequence[dict], drafts: dict[str, dict], cfg: dict, tr_c
         r.pop("question_ru", None)
 
     # метаданные документов
-    conn = connect_webmedia()
+    conn = connect_corpus_db()
     pages = fetch_pages(conn, {h["webpage_id"] for r in rows for h in r["results"]},
                         ["uri", "date_time", "netloc", "text_content_trafilatura"])
     conn.close()

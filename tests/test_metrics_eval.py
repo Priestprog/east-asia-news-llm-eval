@@ -8,7 +8,7 @@ from code.eval.metrics_citation import (citation_precision_id, citation_recall_i
 from code.eval.metrics_reference import bertscore_f1, bertscore_pair_key, exact_match, token_f1
 from code.eval.stats import cliffs_delta, holm_correction, mcnemar_exact, paired_comparison, wilcoxon_signed_rank
 from code.systems.openai_compat import model_matches, strip_reasoning
-from code.systems.prod_api import detect_abstention
+from code.systems.abstention import detect_abstention
 
 
 def test_exact_match_aliases_and_na():

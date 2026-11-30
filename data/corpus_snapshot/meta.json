@@ -1,6 +1,6 @@
 {
   "t0": "2026-10-23",
-  "collection": "webmedia_sentence_transformers_distiluse_base_multilingual_cased_v2",
+  "collection": "переменная QDRANT_COLLECTION",
   "points_count": 23917369,
   "N": 1563336,
   "ids_sha256": "6f9d98b9ba7ca2f1a3cf88cf47e21fc626046b65fc039502037480ce8674588b",

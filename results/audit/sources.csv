@@ -82,5 +82,5 @@ RGB,65ec39e,data/external/rgb/en.json,https://raw.githubusercontent.com/chen7005
 RGB,65ec39e,data/external/rgb/en_refine.json,https://raw.githubusercontent.com/chen700564/RGB/65ec39e40e7dc9abb50e9bf1b4f32be3f6f16615/data/en_refine.json,1be6ec4b85364b5590c7683ed4df8d47535ae21bc021bbcd3f44a71579f64bcb,300
 RGB,65ec39e,data/external/rgb/zh.json,https://raw.githubusercontent.com/chen700564/RGB/65ec39e40e7dc9abb50e9bf1b4f32be3f6f16615/data/zh.json,7095ec1b833a6cb1ecf851066738037fa076d0bd2351a7af8a39a43ab809e336,300
 RGB,65ec39e,data/external/rgb/zh_refine.json,https://raw.githubusercontent.com/chen700564/RGB/65ec39e40e7dc9abb50e9bf1b4f32be3f6f16615/data/zh_refine.json,7a5c7547dcfa1b83429b53a41644453508f820f502d3817312cbf8051afb4563,300
-seed pool,5676f93,data/seed_pool/EN_rag_questions.json,ivran-lab/chinese-media@5676f93:production/backend/rag/EN_rag_questions.json,fc2ce159e302dba2f743dee9b75cfaab1f581dbe1dbbc5229dd0132381daad37,388
-seed pool,5676f93,data/seed_pool/RU_rag_questions.json,ivran-lab/chinese-media@5676f93:production/backend/rag/RU_rag_questions.json,e588a3207faf43730b68e8d981f97c6fd193d21e3082865021a6dbde19d519b1,388
+seed pool,5676f93,data/seed_pool/EN_rag_questions.json,репозиторий промышленной системы (закрытый)@5676f93:EN_rag_questions.json,fc2ce159e302dba2f743dee9b75cfaab1f581dbe1dbbc5229dd0132381daad37,388
+seed pool,5676f93,data/seed_pool/RU_rag_questions.json,репозиторий промышленной системы (закрытый)@5676f93:RU_rag_questions.json,e588a3207faf43730b68e8d981f97c6fd193d21e3082865021a6dbde19d519b1,388

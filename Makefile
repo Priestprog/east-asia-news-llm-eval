@@ -62,7 +62,7 @@ sample: ## 300 позиций для черновиков, резерв и пи�
 	$(PYTHON) -m code.annotation.sample_documents sample
 	$(PYTHON) -m code.annotation.sample_documents fetch
 
-drafts: ## отбор документов webmedia ∩ Qdrant, черновики генератором g_draft на модели ℓ_draft ∉ L, листы для R=3 аннотаторов
+drafts: ## отбор документов корпуса ∩ Qdrant, черновики генератором g_draft на модели ℓ_draft ∉ L, листы для R=3 аннотаторов
 	$(PYTHON) -m code.annotation.sample_documents sample
 	$(PYTHON) -m code.annotation.generate_drafts
 	$(PYTHON) -m code.annotation.export_sheets --config $(EVAL_CONFIG)

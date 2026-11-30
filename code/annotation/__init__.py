@@ -3,7 +3,7 @@ r"""Построение эталонной выборки $G = G^+ \sqcup G^{\b
 Протокол (см. ``docs/problem_statement.md``, раздел «Протокол разметки»):
 
 1. ``sample_documents`` — стратифицированный отбор документов из
-   ``webmedia.webpages`` $\cap$ Qdrant (домен × месяц × категория), переизбыток ×2;
+   таблица документов корпуса $\cap$ Qdrant (домен × месяц × категория), переизбыток ×2;
 2. ``generate_drafts`` — черновики $(q, a, S, \text{evidence}, \text{тип}, \text{дата})$
    моделью $g_{\mathrm{draft}} \notin \mathcal{L}$; старые 388 вопросов — seed pool
    после перекладки ``warc_id`` → ``webpage_id``;

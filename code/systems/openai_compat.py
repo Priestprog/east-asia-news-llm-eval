@@ -346,7 +346,7 @@ class OpenAICompatSystem(System):
         и при сбое (класс сбоя — ``raw['failure']``).
         """
         from code.eval.metrics_citation import parse_bracket_citations
-        from .prod_api import detect_abstention
+        from .abstention import detect_abstention
 
         contexts = self.contexts_for(question_id)
         messages = self.build_messages(question, contexts)

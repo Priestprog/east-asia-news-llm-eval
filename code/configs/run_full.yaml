@@ -106,7 +106,7 @@ server_guard:
   protected_models:
     - DeepSeek-R1-Distill-Qwen-32B-Q5_K_M
 
-# Sumi (ADR-033a, пп. 2–3): запрос интерфейса Sumi (параметры веб-интерфейса) с temp = 0; модель передаётся явно, модель по
+# Sumi (ADR-033a, пп. 2–3): запрос интерфейса Sumi с temp = 0; модель передаётся явно, модель по
 # умолчанию бэкенда (GET /models) до и после блока должна быть равна expected_default. Все параметры запроса
 # (k, m, treshold, num_docs, tokens, temp, model, промпт, concurrency 2, timeout_s 600) — только в config: тот же
 # файл читает зонд code.eval.probe_sumi, поэтому tokens = 2048 по итогам зонда меняется в одном месте.
