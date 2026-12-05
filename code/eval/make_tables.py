@@ -4,7 +4,7 @@ r"""Таблицы и рисунки статьи по CSV из ``results/tables
   $\{Q(f), m_J^{\mathrm{corr}}, \mathrm{EM}, \mathrm{F1}, \mathrm{CP}_{\mathrm{id}}, \mathrm{CR}_{\mathrm{id}},
   \mathrm{AR}, 1 - \mathrm{FAR}\}$ в процентах из ``system_summary.csv``; $Q$ — по ветви первичной метрики
   (до ADR-034 — по $m_J^{\mathrm{corr}}$, если судьи есть); отметки: ``*`` — установлено сравнение
-  $(f_\rho^{(\ell)}, f_0^{(\ell)})$, ``†`` — установлено сравнение с $f_{\mathrm{prod}}$ (``decisions.csv``,
+  $(f_\rho^{(\ell)}, f_0^{(\ell)})$, ``†`` — установлено сравнение с $f_{\mathrm{S}}$ (``decisions.csv``,
   только окончательный режим), ``‡`` — сбоев больше 5 %;
 * ``tab_comparisons.tex`` — семьи C1 и C2 и вторичное сравнение «Sumi с поиском — без поиска»: $\bar\delta$ с
   95%-м интервалом и $p_{\mathrm{Holm}}$ по первичной метрике и по $Q$, итог по правилу пересечения–объединения,
@@ -39,7 +39,7 @@ HEADERS = {
     "cr_id": r"$\CR_{\mathrm{id}}$", "cr_id_source": r"$\CR_{\mathrm{id}}^{\mathrm{src}}$", "ar": r"$\AR$",
     "one_minus_far": r"$1-\FAR$", "failed": "сбои",
 }
-MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "с выдачей", "f_star__": "оракул"}
+MODE_LABELS = {"f_0__": "без поиска", "f_rho__": "с выдачей", "f_star__": "с опорным фрагментом"}
 MODEL_HEADER = "Модель или система"
 """Заголовок первого столбца главной таблицы: в нём открытые модели и промышленная система Sumi."""
 MODE_SYMBOLS = {"f_0__": r"$f_0$", "f_rho__": r"$f_\rho$", "f_star__": r"$f_\star$"}
@@ -61,7 +61,7 @@ FAILURE_SHARE_FLAG = 0.05
 _LATEX_SPECIAL = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
                   "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
 NA_CELL = r"$\NA$"
-# Строки, не участвующие в выборе лучшего значения столбца: оракул — диагностика, внешний ориентир — вне сравнения
+# Строки, не участвующие в выборе лучшего значения столбца: «с опорным фрагментом» — диагностика, внешний ориентир — вне сравнения
 BEST_EXCLUDED_PREFIXES = ("f_star__", "ext__")
 
 
@@ -308,7 +308,7 @@ def main_table(summary: Sequence[Mapping], cfg: Mapping, registry: Sequence[Mapp
                decisions: Sequence[Mapping] = ()) -> str:
     r"""``tab_main.tex``: окружение ``tabular`` с системами по блокам (Sumi, открытые модели по реестру, внешний
     ориентир) и метриками ``tables.main_columns`` в процентах. Лучшее (наибольшее: все метрики таблицы
-    ориентированы «больше — лучше») значение каждого столбца выделено жирным; оракул и внешний ориентир в выбор
+    ориентированы «больше — лучше») значение каждого столбца выделено жирным; строки с опорным фрагментом и внешний ориентир в выбор
     не входят."""
     values, info = _summary_index(summary)
     labels = Labels(info, cfg, registry)
@@ -322,7 +322,7 @@ def main_table(summary: Sequence[Mapping], cfg: Mapping, registry: Sequence[Mapp
         "% Сгенерировано python -m code.eval.make_tables из results/tables/system_summary.csv; не править вручную.",
         f"% Q(f) — по ветви {branch}{note}; значения в процентах.",
         r"% * — установлено сравнение с той же моделью без поиска, \dagger — с Sumi без поиска в интернете, "
-        r"\ddagger — сбоев больше 5 %; жирным — лучшее значение столбца без оракула.",
+        r"\ddagger — сбоев больше 5 %; жирным — лучшее значение столбца без строк с опорным фрагментом.",
         r"\begin{tabular}{@{}ll" + "c" * len(columns) + "@{}}",
         r"\toprule",
         f"{labels.model_header} & Режим & " + " & ".join(HEADERS.get(c, latex_escape(c)) for c in columns) + r" \\",

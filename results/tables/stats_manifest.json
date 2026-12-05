@@ -2,7 +2,7 @@
   "command": "python -m code.eval.stats --config code/configs/stats.yaml",
   "config": {
     "path": "code/configs/stats.yaml",
-    "sha256": "cc5618ae09c4c0b9196d6135aedc8d5b8c8053967aa36d00f208b0abde90ea5d"
+    "sha256": "f3f5efd8bb04cfef13ed74dda35c36b800ca591b354b0a3f0a7861852c0c9c01"
   },
   "inputs": [
     {
@@ -23,7 +23,7 @@
   "provisional": false,
   "guard": "ADR-034 зафиксирован (коммит ADR-034 найден)",
   "primary_metric": "m_corr",
-  "adr034_sha": "93f468571ff0",
+  "adr034_sha": "bc7ef66babbb",
   "outputs": [
     {
       "path": "results/tables/comparisons.csv",

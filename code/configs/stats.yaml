@@ -96,7 +96,7 @@ tables:
   mode_labels:
     f_0__: без поиска
     f_rho__: с выдачей
-    f_star__: оракул
+    f_star__: с опорным фрагментом
   system_labels:
     sumi__corpus: [Sumi, без поиска в интернете]
     sumi__web: [Sumi, с поиском в интернете]
